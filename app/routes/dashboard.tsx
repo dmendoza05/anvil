@@ -1,0 +1,104 @@
+import { Link } from "react-router"
+import type { Route } from "./+types/dashboard"
+import { IconPlus } from "@tabler/icons-react"
+
+import { AppShell } from "~/components/app-shell"
+import { Button } from "~/components/ui/button"
+import { APPLICATION_STATUSES } from "~/lib/application-status"
+import { getProfile, listApplications } from "~/lib/db/index.server"
+
+export function meta({}: Route.MetaArgs) {
+  return [{ title: "Dashboard · Anvil" }]
+}
+
+export function loader() {
+  const applications = listApplications()
+  const counts = Object.fromEntries(
+    APPLICATION_STATUSES.map((s) => [s, applications.filter((a) => a.status === s).length]),
+  ) as Record<(typeof APPLICATION_STATUSES)[number], number>
+  const profile = getProfile()
+  return {
+    // Only the name: the page doesn't need the rest of the profile.
+    profileName: profile?.name ?? null,
+    counts,
+    recent: applications.slice(0, 5).map(({ id, company, role, status }) => ({ id, company, role, status })),
+  }
+}
+
+export default function Dashboard({ loaderData }: Route.ComponentProps) {
+  const { profileName, counts, recent } = loaderData
+
+  return (
+    <AppShell crumbs={[{ label: "Dashboard" }]}>
+      <header className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-semibold">{profileName ? `Hi, ${profileName}` : "Welcome to Anvil"}</h1>
+          <p className="text-sm text-muted-foreground">
+            Track the jobs you're applying to. Everything is saved on this machine.
+          </p>
+        </div>
+        <Button nativeButton={false} render={<Link to="/applications/new" />}>
+          <IconPlus />
+          Add application
+        </Button>
+      </header>
+
+      {!profileName && (
+        <section className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-primary/30 bg-primary/5 p-4">
+          <div>
+            <p className="font-medium">Set up your profile first</p>
+            <p className="text-sm text-muted-foreground">
+              Anvil tailors your resume from your profile. Upload a resume, import one, or type it in.
+            </p>
+          </div>
+          <Button nativeButton={false} render={<Link to="/user" />}>
+            Set up profile
+          </Button>
+        </section>
+      )}
+
+      <section className="grid gap-4 sm:grid-cols-3">
+        {APPLICATION_STATUSES.map((s) => (
+          <Link
+            key={s}
+            to={`/applications/${s}`}
+            className="rounded-xl border p-4 transition-colors hover:bg-muted/50"
+          >
+            <p className="text-sm text-muted-foreground capitalize">{s}</p>
+            <p className="text-3xl font-semibold tabular-nums">{counts[s]}</p>
+          </Link>
+        ))}
+      </section>
+
+      <section className="rounded-xl border">
+        <div className="flex items-center justify-between border-b p-4">
+          <h2 className="font-medium">Recent applications</h2>
+          <Link to="/applications" className="text-sm text-muted-foreground hover:text-foreground">
+            View all
+          </Link>
+        </div>
+        {recent.length === 0 ? (
+          <p className="p-6 text-center text-sm text-muted-foreground">
+            No applications yet.{" "}
+            <Link to="/applications/new" className="underline underline-offset-4">
+              Add the first job you're applying to
+            </Link>
+            .
+          </p>
+        ) : (
+          <ul className="divide-y">
+            {recent.map((app) => (
+              <li key={app.id} className="flex items-center justify-between gap-3 px-4 py-3">
+                <div className="min-w-0">
+                  <p className="truncate font-medium">{app.role}</p>
+                  <p className="truncate text-sm text-muted-foreground">{app.company}</p>
+                </div>
+                <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-xs capitalize">{app.status}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </AppShell>
+  )
+}

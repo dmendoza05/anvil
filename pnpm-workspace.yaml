@@ -1,0 +1,4 @@
+# esbuild (used by tsx, which runs the MCP server) installs its native binary
+# with a build script; pnpm blocks build scripts unless they're listed here.
+allowBuilds:
+  esbuild: true

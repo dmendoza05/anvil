@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "anvil": {
+      "command": "node",
+      "args": ["mcp/start.mjs"]
+    }
+  }
+}

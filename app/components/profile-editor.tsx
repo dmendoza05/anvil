@@ -1,0 +1,390 @@
+import { useEffect, useMemo, useState } from "react"
+import { Form, Link, useNavigation } from "react-router"
+import { IconPlus, IconTrash } from "@tabler/icons-react"
+
+import { Button } from "~/components/ui/button"
+import { Input } from "~/components/ui/input"
+import { Textarea } from "~/components/ui/textarea"
+import type { Profile } from "~/lib/db/profile.server"
+
+/*
+ * Editing works on a "draft": the profile with lists that people type as text
+ * (bullets one per line, skills and languages separated by commas). It turns
+ * back into a Profile on submit, with blank rows dropped.
+ */
+type ExperienceDraft = {
+  company: string
+  title: string
+  location: string
+  start: string
+  end: string
+  bullets: string
+  technologies: string
+}
+type SkillDraft = { label: string; items: string }
+type ProjectDraft = { name: string; description: string; url: string; technologies: string }
+type EducationDraft = { institution: string; degree: string; location: string; date: string }
+
+type Draft = {
+  name: string
+  headline: string
+  location: string
+  email: string
+  website: string
+  linkedin: string
+  github: string
+  summary: string
+  experience: ExperienceDraft[]
+  skills: SkillDraft[]
+  languages: string
+  projects: ProjectDraft[]
+  education: EducationDraft[]
+}
+
+const emptyExperience: ExperienceDraft = { company: "", title: "", location: "", start: "", end: "", bullets: "", technologies: "" }
+const emptySkill: SkillDraft = { label: "", items: "" }
+const emptyProject: ProjectDraft = { name: "", description: "", url: "", technologies: "" }
+const emptyEducation: EducationDraft = { institution: "", degree: "", location: "", date: "" }
+
+function toDraft(p: Partial<Profile>): Draft {
+  return {
+    name: p.name ?? "",
+    headline: p.headline ?? "",
+    location: p.location ?? "",
+    email: p.email ?? "",
+    website: p.website ?? "",
+    linkedin: p.linkedin ?? "",
+    github: p.github ?? "",
+    summary: p.summary ?? "",
+    experience: p.experience?.length
+      ? p.experience.map((e) => ({
+          company: e.company,
+          title: e.title,
+          location: e.location ?? "",
+          start: e.start ?? "",
+          end: e.end ?? "",
+          bullets: e.bullets.join("\n"),
+          technologies: (e.technologies ?? []).join(", "),
+        }))
+      : [emptyExperience],
+    skills: p.skills?.length
+      ? p.skills.map((s) => ({ label: s.label, items: s.items.join(", ") }))
+      : [emptySkill],
+    languages: (p.languages ?? []).join(", "),
+    projects: p.projects?.length
+      ? p.projects.map((pr) => ({
+          name: pr.name,
+          description: pr.description ?? "",
+          url: pr.url ?? "",
+          technologies: (pr.technologies ?? []).join(", "),
+        }))
+      : [emptyProject],
+    education: p.education?.length
+      ? p.education.map((ed) => ({
+          institution: ed.institution,
+          degree: ed.degree ?? "",
+          location: ed.location ?? "",
+          date: ed.date ?? "",
+        }))
+      : [emptyEducation],
+  }
+}
+
+const list = (text: string, separator: string | RegExp) =>
+  text.split(separator).map((s) => s.trim()).filter(Boolean)
+const isBlank = (row: Record<string, string>) => Object.values(row).every((v) => !v.trim())
+const opt = (v: string) => v.trim() || undefined
+
+function fromDraft(d: Draft): Profile {
+  return {
+    name: d.name.trim(),
+    headline: opt(d.headline),
+    location: opt(d.location),
+    email: opt(d.email),
+    website: opt(d.website),
+    linkedin: opt(d.linkedin),
+    github: opt(d.github),
+    summary: opt(d.summary),
+    experience: d.experience.filter((e) => !isBlank(e)).map((e) => ({
+      company: e.company.trim(),
+      title: e.title.trim(),
+      location: opt(e.location),
+      start: opt(e.start),
+      end: opt(e.end),
+      bullets: list(e.bullets.replace(/^[•\-*]\s*/gm, ""), "\n"),
+      technologies: list(e.technologies, ","),
+    })),
+    skills: d.skills.filter((s) => !isBlank(s)).map((s) => ({ label: s.label.trim(), items: list(s.items, ",") })),
+    languages: list(d.languages, ","),
+    projects: d.projects.filter((p) => !isBlank(p)).map((p) => ({
+      name: p.name.trim(),
+      description: opt(p.description),
+      url: opt(p.url),
+      technologies: list(p.technologies, ","),
+    })),
+    education: d.education.filter((ed) => !isBlank(ed)).map((ed) => ({
+      institution: ed.institution.trim(),
+      degree: opt(ed.degree),
+      location: opt(ed.location),
+      date: opt(ed.date),
+    })),
+  }
+}
+
+/** Turn "experience[0].company is required." into "Position 1: company is required." */
+export function friendlyProfileError(message: string) {
+  const labels: Record<string, string> = { experience: "Position", skills: "Skill group", projects: "Project", education: "School" }
+  const fields: Record<string, string> = { label: "group name", institution: "school name" }
+  return message.replace(/^(experience|skills|projects|education)\[(\d+)\]\.(\w+)/, (_, section: string, i: string, field: string) =>
+    `${labels[section]} ${Number(i) + 1}: ${fields[field] ?? field}`,
+  ).replace(/^name is required/, "Your name is required")
+}
+
+export function ProfileEditor({
+  initial,
+  error,
+  cancelTo,
+  submitLabel = "Save profile",
+  onChange,
+}: {
+  initial: Partial<Profile>
+  error?: string
+  cancelTo: string
+  submitLabel?: string
+  /** Called with the resume as it stands after every edit. */
+  onChange?: (profile: Profile) => void
+}) {
+  const [draft, setDraft] = useState(() => toDraft(initial))
+  const profile = useMemo(() => fromDraft(draft), [draft])
+  useEffect(() => onChange?.(profile), [profile, onChange])
+  const navigation = useNavigation()
+  const saving = navigation.state === "submitting"
+
+  const set = <K extends keyof Draft>(key: K, value: Draft[K]) => setDraft((d) => ({ ...d, [key]: value }))
+
+  function updateRow<K extends "experience" | "skills" | "projects" | "education">(
+    key: K,
+    index: number,
+    patch: Partial<Draft[K][number]>,
+  ) {
+    setDraft((d) => ({
+      ...d,
+      [key]: (d[key] as Draft[K][number][]).map((row, i) => (i === index ? { ...row, ...patch } : row)),
+    }))
+  }
+  function addRow<K extends "experience" | "skills" | "projects" | "education">(key: K, row: Draft[K][number]) {
+    setDraft((d) => ({ ...d, [key]: [...(d[key] as Draft[K][number][]), row] }))
+  }
+  function removeRow(key: "experience" | "skills" | "projects" | "education", index: number) {
+    setDraft((d) => ({ ...d, [key]: d[key].filter((_, i) => i !== index) }))
+  }
+
+  return (
+    <Form method="post" className="flex max-w-3xl flex-col gap-8">
+      <input type="hidden" name="profile" value={JSON.stringify(profile)} />
+
+      <Section title="Basics" id="basics">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Full name" required>
+            <Input value={draft.name} onChange={(e) => set("name", e.target.value)} required autoComplete="name" />
+          </Field>
+          <Field label="Headline" hint="e.g. Senior Software Engineer | TypeScript">
+            <Input value={draft.headline} onChange={(e) => set("headline", e.target.value)} />
+          </Field>
+          <Field label="Location">
+            <Input value={draft.location} onChange={(e) => set("location", e.target.value)} />
+          </Field>
+          <Field label="Email">
+            <Input type="email" value={draft.email} onChange={(e) => set("email", e.target.value)} autoComplete="email" />
+          </Field>
+          <Field label="Website">
+            <Input value={draft.website} onChange={(e) => set("website", e.target.value)} placeholder="example.com" />
+          </Field>
+          <Field label="LinkedIn">
+            <Input value={draft.linkedin} onChange={(e) => set("linkedin", e.target.value)} placeholder="linkedin.com/in/you" />
+          </Field>
+          <Field label="GitHub">
+            <Input value={draft.github} onChange={(e) => set("github", e.target.value)} placeholder="github.com/you" />
+          </Field>
+        </div>
+        <Field label="Summary" hint="2–4 sentences about what you do best">
+          <Textarea rows={4} value={draft.summary} onChange={(e) => set("summary", e.target.value)} />
+        </Field>
+      </Section>
+
+      <Section title="Skills" id="skills">
+        <p className="-mt-2 text-sm text-muted-foreground">
+          Skills come first: recruiters scan them in the first few seconds. Name specific tools, e.g. "AWS (S3, Lambda)" rather than "AWS".
+        </p>
+        {draft.skills.map((skill, i) => (
+          <Row key={i} label={`Skill group ${i + 1}`} onRemove={() => removeRow("skills", i)}>
+            <div className="grid gap-4 sm:grid-cols-[1fr_2fr]">
+              <Field label="Group">
+                <Input value={skill.label} onChange={(e) => updateRow("skills", i, { label: e.target.value })} placeholder="Languages" />
+              </Field>
+              <Field label="Skills" hint="Separate with commas">
+                <Input value={skill.items} onChange={(e) => updateRow("skills", i, { items: e.target.value })} placeholder="TypeScript, React, SQL" />
+              </Field>
+            </div>
+          </Row>
+        ))}
+        <AddButton onClick={() => addRow("skills", emptySkill)}>Add skill group</AddButton>
+      </Section>
+
+      <Section title="Experience" id="experience">
+        <p className="-mt-2 text-sm text-muted-foreground">
+          Most recent first. Start each line with a past-tense verb, say what the business or system was, and add a number where you can, e.g. "Built a claims portal in React serving 40K+ policyholders". No periods at the end.
+        </p>
+        {draft.experience.map((exp, i) => (
+          <Row key={i} label={`Position ${i + 1}`} onRemove={() => removeRow("experience", i)}>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Title">
+                <Input value={exp.title} onChange={(e) => updateRow("experience", i, { title: e.target.value })} />
+              </Field>
+              <Field label="Company">
+                <Input value={exp.company} onChange={(e) => updateRow("experience", i, { company: e.target.value })} />
+              </Field>
+              <Field label="Location">
+                <Input value={exp.location} onChange={(e) => updateRow("experience", i, { location: e.target.value })} placeholder="Los Angeles, CA (Remote)" />
+              </Field>
+              <div className="grid grid-cols-2 gap-4">
+                <Field label="Start">
+                  <Input value={exp.start} onChange={(e) => updateRow("experience", i, { start: e.target.value })} placeholder="Mar 2021" />
+                </Field>
+                <Field label="End">
+                  <Input value={exp.end} onChange={(e) => updateRow("experience", i, { end: e.target.value })} placeholder="Present" />
+                </Field>
+              </div>
+            </div>
+            <Field label="What you did" hint="One accomplishment per line, most impressive first">
+              <Textarea rows={5} value={exp.bullets} onChange={(e) => updateRow("experience", i, { bullets: e.target.value })} />
+            </Field>
+            <Field label="Technologies" hint="Separate with commas">
+              <Input value={exp.technologies} onChange={(e) => updateRow("experience", i, { technologies: e.target.value })} placeholder="React, Node.js, PostgreSQL" />
+            </Field>
+          </Row>
+        ))}
+        <AddButton onClick={() => addRow("experience", emptyExperience)}>Add position</AddButton>
+      </Section>
+
+      <Section title="Projects" id="projects">
+        {draft.projects.map((project, i) => (
+          <Row key={i} label={`Project ${i + 1}`} onRemove={() => removeRow("projects", i)}>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Name">
+                <Input value={project.name} onChange={(e) => updateRow("projects", i, { name: e.target.value })} />
+              </Field>
+              <Field label="Link">
+                <Input value={project.url} onChange={(e) => updateRow("projects", i, { url: e.target.value })} placeholder="github.com/you/project" />
+              </Field>
+            </div>
+            <Field label="Description">
+              <Textarea rows={2} value={project.description} onChange={(e) => updateRow("projects", i, { description: e.target.value })} />
+            </Field>
+            <Field label="Technologies" hint="Separate with commas">
+              <Input value={project.technologies} onChange={(e) => updateRow("projects", i, { technologies: e.target.value })} />
+            </Field>
+          </Row>
+        ))}
+        <AddButton onClick={() => addRow("projects", emptyProject)}>Add project</AddButton>
+      </Section>
+
+      <Section title="Education" id="education">
+        {draft.education.map((ed, i) => (
+          <Row key={i} label={`School ${i + 1}`} onRemove={() => removeRow("education", i)}>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="School">
+                <Input value={ed.institution} onChange={(e) => updateRow("education", i, { institution: e.target.value })} />
+              </Field>
+              <Field label="Degree">
+                <Input value={ed.degree} onChange={(e) => updateRow("education", i, { degree: e.target.value })} placeholder="B.S. Computer Science" />
+              </Field>
+              <Field label="Location">
+                <Input value={ed.location} onChange={(e) => updateRow("education", i, { location: e.target.value })} />
+              </Field>
+              <Field label="Graduated" hint="Month and year only">
+                <Input value={ed.date} onChange={(e) => updateRow("education", i, { date: e.target.value })} placeholder="May 2015" />
+              </Field>
+            </div>
+          </Row>
+        ))}
+        <AddButton onClick={() => addRow("education", emptyEducation)}>Add school</AddButton>
+      </Section>
+
+      <Section title="Languages" id="languages">
+        <Field label="Languages you speak" hint="Separate with commas">
+          <Input value={draft.languages} onChange={(e) => set("languages", e.target.value)} placeholder="English, Spanish" />
+        </Field>
+      </Section>
+
+      <div className="sticky bottom-0 flex items-center gap-3 border-t bg-background py-4">
+        <Button type="submit" size="lg" disabled={saving}>
+          {saving ? "Saving…" : submitLabel}
+        </Button>
+        <Button variant="ghost" size="lg" nativeButton={false} render={<Link to={cancelTo} />}>
+          Cancel
+        </Button>
+        {error && (
+          <p role="alert" className="text-sm text-destructive">
+            {error}
+          </p>
+        )}
+      </div>
+    </Form>
+  )
+}
+
+function Section({ title, id, children }: { title: string; id: string; children: React.ReactNode }) {
+  return (
+    <section id={id} className="flex scroll-mt-4 flex-col gap-4">
+      <h2 className="text-lg font-semibold">{title}</h2>
+      {children}
+    </section>
+  )
+}
+
+function Field({
+  label,
+  hint,
+  required,
+  children,
+}: {
+  label: string
+  hint?: string
+  required?: boolean
+  children: React.ReactNode
+}) {
+  return (
+    <label className="flex flex-col gap-1.5 text-sm">
+      <span className="font-medium">
+        {label}
+        {required && <span className="text-destructive"> *</span>}
+        {hint && <span className="ml-2 font-normal text-muted-foreground">{hint}</span>}
+      </span>
+      {children}
+    </label>
+  )
+}
+
+function Row({ label, onRemove, children }: { label: string; onRemove: () => void; children: React.ReactNode }) {
+  return (
+    <fieldset className="flex flex-col gap-4 rounded-xl border p-4">
+      <div className="flex items-center justify-between">
+        <legend className="text-sm font-medium text-muted-foreground">{label}</legend>
+        <Button type="button" variant="ghost" size="icon-sm" onClick={onRemove} aria-label={`Remove ${label.toLowerCase()}`}>
+          <IconTrash />
+        </Button>
+      </div>
+      {children}
+    </fieldset>
+  )
+}
+
+function AddButton({ onClick, children }: { onClick: () => void; children: React.ReactNode }) {
+  return (
+    <Button type="button" variant="outline" className="self-start" onClick={onClick}>
+      <IconPlus />
+      {children}
+    </Button>
+  )
+}

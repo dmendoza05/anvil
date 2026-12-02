@@ -1,0 +1,8 @@
+node_modules
+build
+.react-router
+.git
+# Keep your personal database out of the image; mount it as a volume instead.
+data
+*.log
+.DS_Store

@@ -1,0 +1,152 @@
+# Anvil
+
+Tailor your resume to every job you apply for, and track where each application stands.
+
+Anvil runs on your own computer. Your data is saved in a single SQLite file inside the
+project's `data/` folder. There is no database server to install, no account to create and
+no API key to set up.
+
+## Quick start
+
+You need [Node.js](https://nodejs.org/) 22.13 or newer.
+
+```bash
+corepack enable   # once, if you don't have pnpm yet
+pnpm install
+pnpm dev
+```
+
+Open http://localhost:5173. The first run creates `data/anvil.sqlite`, an empty database.
+
+## Set up your profile
+
+Your profile is the master resume Anvil tailors for each job. Open **Your details** (`/user`)
+and choose one of three ways to start:
+
+- **Upload a resume.** PDF, Word (.docx) or text, up to 5 MB. Anvil reads the text and fills
+in your name, email, LinkedIn and GitHub. Finish the rest by hand, or let
+[Claude Code](#use-it-with-claude-code) fill it all in.
+- **Import from the web.** Paste a link to a public online resume or personal site.
+LinkedIn doesn't let other apps read profiles, so for LinkedIn use *Resources → Save to PDF*
+on your profile and upload that file.
+- **Enter it by hand.** Type in your basics, skills, experience, projects, education and
+languages.
+
+Once you have a profile, `/user` shows a **resume check** next to it: weak verbs like
+"Responsible for", pronouns, periods at the end of bullets, numbers written as words, bullets
+without a number, "Current" instead of "Present", roles without a technologies line, and more.
+The rules come from the [resume-builder skill](#resume-writing-standards).
+
+## Job applications
+
+Each application on `/applications` shows the date you added it. **Edit** changes the company,
+role, link, job description or status.
+
+**Tailor resume** opens a copy of your master resume for that job, with the skills, bullets
+and projects the posting asks for moved to the top. Nothing is added or reworded. Edit it
+there: the keyword match score and the list of missing keywords update as you type. Saving
+stores it with that application only, so your master resume doesn't change. To have Claude
+rewrite it instead, copy the Claude Code command shown on the same page
+(see [Use it with Claude Code](#use-it-with-claude-code)).
+
+## Keyword match score
+
+Every application with a job description shows a **keyword match score**: the share of the
+posting's skills and terms (TypeScript, GraphQL, accessibility, mentoring…) that your resume
+also contains. It scores the resume tailored for that job if there is one, otherwise your
+master resume. Open the breakdown under an application to see which keywords you have, which
+you're missing, and which appear only in your Skills list. Keywords listed under "Nice to have"
+or "Preferred" count half.
+
+The score reflects how recruiters use an ATS: they search candidates by keywords, and some
+systems rank applicants by how well they overlap with the posting. It isn't a pass or fail.
+Most ATS don't reject resumes automatically, so treat a low score as a list of gaps to check.
+Add a missing keyword only where it describes your real experience. The score is computed on
+your computer from a built-in vocabulary plus the skills in your profile, with no AI model
+involved. A keyword that's in neither isn't scored.
+
+Imports stay on your computer. When Anvil opens a link, it only fetches public web addresses:
+it refuses local and private network addresses (checked again on every redirect), gives up
+after 10 seconds, and stops at 5 MB.
+
+## Your data
+
+- **Where it lives:** `data/anvil.sqlite`. To keep it somewhere else, set `DATA_DIR`:
+`DATA_DIR=~/Documents/anvil pnpm dev`.
+Installs from before the project was renamed to Anvil keep using `data/jobfit.sqlite`.
+To switch, stop the app and any Claude Code session using it, then rename the file (and any
+`-wal` and `-shm` files next to it) to `anvil.sqlite`.
+- **It stays private:** `data/` is listed in `.gitignore` and `.dockerignore`, so it is never
+committed or copied into a Docker image.
+- **Backups:** stop the app and copy `anvil.sqlite`, or run
+`sqlite3 data/anvil.sqlite ".backup anvil-backup.sqlite"` while it is running.
+- **Start over:** stop the app and delete the `data/` folder.
+
+The database uses `node:sqlite`, the SQLite engine built into Node, so there is nothing
+native to compile. The schema upgrades itself when you update the app: migrations live in
+`app/lib/db/migrations.server.ts`.
+
+## Use it with Claude Code
+
+Anvil comes with an MCP server, so [Claude Code](https://claude.com/claude-code) can read your
+profile and applications and save a resume tailored to each job. It uses your existing Claude
+Code login, so you don't need an API key.
+
+Start `claude` in this folder and approve the `anvil` server when asked. Then run:
+
+```
+/mcp__anvil__import_resume        # turn an uploaded resume into your profile
+/mcp__anvil__improve_resume       # review and rewrite your profile with Claude
+/mcp__anvil__tailor_resume Acme   # tailor your profile to an application
+```
+
+See [docs/claude-code.md](docs/claude-code.md) for setup, everything Claude can do, and how it
+stays safe.
+
+## Resume writing standards
+
+Anvil follows the [resume-builder skill](https://github.com/dabydat/resume-builder-skill)
+(MIT), which collects guidance from Harvard Career Services, r/EngineeringResumes and *The Tech
+Resume Inside Out*. It's included in `.claude/skills/resume-builder/`, and Anvil uses it in
+three places:
+
+- **Profile layout:** Skills, Experience, Projects, Education, then Languages, with a location
+and a technologies line for each role.
+- **Resume check:** `app/lib/resume-check.ts` turns the skill's checklist into automatic checks,
+shown on `/user` and available to Claude as the `check_resume` tool.
+- **Claude Code:** the improve and tailor prompts tell Claude to follow the skill: bullets
+that start with an action verb, name the domain and include a number where the facts support
+one. Claude asks you for missing numbers instead of making them up.
+
+## Run with Docker
+
+```bash
+docker build -t anvil .
+docker run -p 3000:3000 -v "$(pwd)/data:/app/data" anvil
+```
+
+The `-v` flag keeps your database on your machine, so it survives rebuilds. Without it your
+data is lost when the container is removed. Open http://localhost:3000.
+
+## Production build without Docker
+
+```bash
+pnpm build
+pnpm start
+```
+
+## Project layout
+
+| Path | What it is |
+|---|---|
+| `app/routes/` | Pages. `home.tsx` is the landing page, `dashboard.tsx` the overview, `applications.tsx` the application list (filterable by status), `applications-new.tsx` and `applications-edit.tsx` the forms for adding and editing one, `applications-resume.tsx` the tailoring page, `user.tsx` your profile (with the first-time setup) and `user-edit.tsx` the profile form. |
+| `app/lib/resume-check.ts` | The resume check (rules from the resume-builder skill). |
+| `app/lib/job-match.ts` | The keyword match score between a resume and a job description. |
+| `.claude/skills/resume-builder/` | The resume-builder skill, unchanged from its repo. See `SOURCE.md` there. |
+| `app/lib/import/` | Reads resumes: text from PDF, Word and web pages, and contact-detail detection. |
+| `app/lib/db/` | Storage: connection, migrations, validation, and functions for the profile and applications. Server-only. |
+| `mcp/` | The MCP server Claude Code uses. See [docs/claude-code.md](docs/claude-code.md). |
+| `app/components/shaders/` | The animated homepage background, built with [Shaders](https://shaders.com). |
+| `app/components/ui/` | UI components (shadcn/ui on Base UI). |
+
+Built with [React Router](https://reactrouter.com/), Tailwind CSS and SQLite.
