@@ -44,11 +44,12 @@ export function meta({ loaderData }: Route.MetaArgs) {
   return [{ title: `${app ? `${app.role} at ${app.company}` : "Application"} · Anvil` }]
 }
 
-export function loader({ params, request }: Route.LoaderArgs) {
+export async function loader({ params, request }: Route.LoaderArgs) {
   const app = getApplication(parseId(params.id))
   if (!app) throw data("Not found", { status: 404 })
   const { resume, ...application } = app
   const profile = getProfile()
+  const claudeAvailable = await canRunClaude(request)
 
   return {
     application,
@@ -67,7 +68,7 @@ export function loader({ params, request }: Route.LoaderArgs) {
             /** For the before/after comparison. */
             master: profile,
             /** A Claude run already tailoring this application (another tab, or before a reload). */
-            claudeJobId: canRunClaude(request)
+            claudeJobId: claudeAvailable
               ? (findRunningJob({ kind: "tailor", applicationId: app.id })?.id ?? null)
               : null,
           }

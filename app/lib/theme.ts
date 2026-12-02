@@ -1,3 +1,5 @@
+import { PREF_KEYS, writePref } from "~/lib/preferences"
+
 /** Light, dark, or follow the operating system. Saved in a cookie so the server renders the right one. */
 export type Theme = "light" | "dark" | "system"
 
@@ -27,11 +29,17 @@ export const themeScript = `(() => {
   mq.addEventListener("change", apply);
 })();`
 
-/** Switches the page right away and remembers the choice for a year. */
+/** Whether the theme cookie is set, i.e. the server knows the choice. */
+export function hasThemeCookie(): boolean {
+  return /(?:^|;\s*)theme=/.test(document.cookie)
+}
+
+/** Switches the page right away and remembers the choice for a year (cookie and localStorage). */
 export function applyTheme(theme: Theme) {
   const html = document.documentElement
   html.dataset.theme = theme
   const dark = theme === "dark" || (theme === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches)
   html.classList.toggle("dark", dark)
   document.cookie = `${THEME_COOKIE}=${theme}; path=/; max-age=31536000; SameSite=Lax`
+  writePref(PREF_KEYS.theme, theme)
 }

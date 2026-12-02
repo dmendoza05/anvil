@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { useRouteLoaderData } from "react-router"
 import { IconDeviceDesktop, IconMoon, IconSun } from "@tabler/icons-react"
 
@@ -17,6 +17,8 @@ import type { loader as rootLoader } from "~/root"
 export function ModeToggle() {
   const saved = useRouteLoaderData<typeof rootLoader>("root")?.theme
   const [theme, setTheme] = useState<Theme>(parseTheme(saved))
+  // Follow the server's value when it changes (the startup screen may restore it).
+  useEffect(() => setTheme(parseTheme(saved)), [saved])
 
   return (
     <DropdownMenu>

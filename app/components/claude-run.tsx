@@ -15,6 +15,7 @@ import {
 import { Button } from "~/components/ui/button"
 import { Checkbox } from "~/components/ui/checkbox"
 import { Label } from "~/components/ui/label"
+import { PREF_KEYS, readPref, writePref } from "~/lib/preferences"
 import type { loader as rootLoader } from "~/root"
 import type { ClaudeJobView } from "~/routes/api.claude"
 
@@ -41,7 +42,6 @@ function setJobParam(setSearchParams: ReturnType<typeof useSearchParams>[1], id:
   )
 }
 
-const skipKey = (task: string) => `anvil:skip-claude-confirm:${task}`
 
 /**
  * Starts Claude Code on this computer. The run's id goes in the URL (?claude=…),
@@ -93,7 +93,7 @@ export function AskClaudeButton({
     )
 
   const onClick = () => {
-    if (confirm && localStorage.getItem(skipKey(task)) !== "1") {
+    if (confirm && readPref(PREF_KEYS.skipClaudeConfirm(task)) !== "1") {
       setDontAsk(false)
       setAsking(true)
     } else {
@@ -122,7 +122,7 @@ export function AskClaudeButton({
               <AlertDialogCancel>Cancel</AlertDialogCancel>
               <AlertDialogAction
                 onClick={() => {
-                  if (dontAsk) localStorage.setItem(skipKey(task), "1")
+                  if (dontAsk) writePref(PREF_KEYS.skipClaudeConfirm(task), "1")
                   setAsking(false)
                   run()
                 }}

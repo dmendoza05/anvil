@@ -19,6 +19,27 @@ html.dark {
   color-scheme: dark;
 }
 
+/* Already started this session (see bootScript): skip the startup screen. */
+html[data-booted] .boot-screen {
+  display: none;
+}
+
+/*
+ * Failsafe: if the app's JavaScript never runs (a failed download, a crash), the
+ * startup screen must not cover the page for good. It normally finishes well
+ * before this (BootScreen gives each step at most 8 seconds).
+ */
+.boot-screen {
+  animation: boot-screen-failsafe 0.4s ease-out 12s forwards;
+}
+
+@keyframes boot-screen-failsafe {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
 @theme inline {
   --font-heading: var(--font-sans);
   --font-sans: 'Inter Variable', sans-serif;

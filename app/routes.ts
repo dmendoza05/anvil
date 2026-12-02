@@ -10,4 +10,5 @@ export default [
   route("user", "routes/user.tsx"),
   route("user/edit", "routes/user-edit.tsx"),
   route("api/claude", "routes/api.claude.ts"),
+  route("api/claude/status", "routes/api.claude-status.ts"),
 ] satisfies RouteConfig;

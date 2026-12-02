@@ -12,14 +12,15 @@ import type { Route } from "./+types/root";
 import { canRunClaude } from "~/lib/claude-runner.server";
 import { getCurrentUser } from "~/lib/current-user.server";
 import { themeFromCookieHeader, themeScript } from "~/lib/theme";
+import { BootScreen, bootScript } from "~/components/boot-screen";
 import "./app.css";
 
-export function loader({ request }: Route.LoaderArgs) {
+export async function loader({ request }: Route.LoaderArgs) {
   return {
     user: getCurrentUser(request),
     theme: themeFromCookieHeader(request.headers.get("Cookie")),
     /** Show "Ask Claude" buttons: the local user, with Claude Code installed. */
-    canRunClaude: canRunClaude(request),
+    canRunClaude: await canRunClaude(request),
   };
 }
 
@@ -54,6 +55,11 @@ export function Layout({ children }: { children: React.ReactNode }) {
       <head>
         <meta charSet="utf-8" />
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <script dangerouslySetInnerHTML={{ __html: bootScript }} />
+        {/* The startup screen waits on JavaScript: without it, never show it. */}
+        <noscript>
+          <style>{".boot-screen{display:none}"}</style>
+        </noscript>
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <Meta />
         <Links />
@@ -68,7 +74,12 @@ export function Layout({ children }: { children: React.ReactNode }) {
 }
 
 export default function App() {
-  return <Outlet />;
+  return (
+    <>
+      <Outlet />
+      <BootScreen />
+    </>
+  );
 }
 
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {

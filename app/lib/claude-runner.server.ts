@@ -7,7 +7,7 @@
  * access to the resume-builder skill, and anything else is refused without
  * asking (permission mode dontAsk).
  */
-import { spawn, spawnSync } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import path from "node:path";
 
@@ -33,20 +33,30 @@ const KEEP_FINISHED_MS = 60 * 60 * 1000;
 // Kept on globalThis so dev-server reloads don't lose runs in progress.
 const store = ((globalThis as { __anvilClaudeJobs?: Map<string, ClaudeJob> }).__anvilClaudeJobs ??= new Map());
 
-let installed: boolean | undefined;
+export type ClaudeInstall = { installed: boolean; version: string | null };
 
-/** Whether the `claude` command is on this machine (never in the Docker image). */
-export function isClaudeInstalled(): boolean {
-  if (installed === undefined) {
-    const res = spawnSync("claude", ["--version"], { stdio: "ignore", timeout: 10_000 });
-    installed = res.status === 0;
+let install: Promise<ClaudeInstall> | undefined;
+
+/**
+ * Whether the `claude` command is on this machine (never in the Docker image),
+ * and its version. Checked once and cached, without blocking the server; pass
+ * refresh to look again (say, after installing Claude Code while Anvil runs).
+ */
+export function getClaudeInstall({ refresh = false } = {}): Promise<ClaudeInstall> {
+  if (refresh || !install) {
+    install = new Promise((resolve) => {
+      execFile("claude", ["--version"], { timeout: 10_000 }, (error, stdout) => {
+        // "2.1.334 (Claude Code)" -> "2.1.334"
+        resolve(error ? { installed: false, version: null } : { installed: true, version: stdout.trim().split(/\s+/)[0] || null });
+      });
+    });
   }
-  return installed;
+  return install;
 }
 
 /** The buttons are offered only to someone using Anvil on this computer who has Claude Code. */
-export function canRunClaude(request: Request): boolean {
-  return getCurrentUser(request).kind === "local" && isClaudeInstalled();
+export async function canRunClaude(request: Request): Promise<boolean> {
+  return getCurrentUser(request).kind === "local" && (await getClaudeInstall()).installed;
 }
 
 /**

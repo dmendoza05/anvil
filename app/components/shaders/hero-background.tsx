@@ -1,16 +1,34 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 
-const ZippyBoulder = lazy(() => import("./zippy-boulder"));
+import { reportBackground } from "~/lib/boot-signals";
+
+// If the shader's code fails to load, keep the gradient instead of breaking the page.
+const ZippyBoulder = lazy(() =>
+  import("./zippy-boulder").catch(() => {
+    reportBackground("fallback");
+    return { default: (() => null) as unknown as typeof import("./zippy-boulder").default };
+  }),
+);
 
 /**
  * A static gradient in the shader's colours, server-rendered so the page looks
  * finished at once. The shader loads after hydration and fades in over it once
- * its first frame is ready; without WebGPU the gradient simply stays.
+ * its first frame is ready; without WebGPU the gradient simply stays. Either way
+ * it tells the startup screen (reportBackground).
  */
 export function HeroBackground({ className }: { className?: string }) {
   const [mounted, setMounted] = useState(false);
   const [ready, setReady] = useState(false);
-  useEffect(() => setMounted(true), []);
+  const [supported, setSupported] = useState(true);
+
+  useEffect(() => {
+    // No WebGPU at all: don't download the shader.
+    if (!("gpu" in navigator)) {
+      setSupported(false);
+      reportBackground("fallback");
+    }
+    setMounted(true);
+  }, []);
 
   return (
     <div className={className}>
@@ -27,12 +45,19 @@ export function HeroBackground({ className }: { className?: string }) {
           ].join(", "),
         }}
       />
-      {mounted && (
+      {mounted && supported && (
         <Suspense fallback={null}>
           <ZippyBoulder
             className="absolute inset-0 h-full w-full"
             style={{ opacity: ready ? 1 : 0, transition: "opacity 0.6s ease-out" }}
-            onReady={() => setReady(true)}
+            onReady={() => {
+              setReady(true);
+              reportBackground("ready");
+            }}
+            onUnavailable={() => {
+              setSupported(false);
+              reportBackground("fallback");
+            }}
           />
         </Suspense>
       )}

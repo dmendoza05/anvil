@@ -18,15 +18,15 @@ function view(job: ClaudeJob) {
 export type ClaudeJobView = ReturnType<typeof view>;
 
 /** GET /api/claude?job=<id>: how a run is going. */
-export function loader({ request }: Route.LoaderArgs) {
-  if (!canRunClaude(request)) throw data("Not found", { status: 404 });
+export async function loader({ request }: Route.LoaderArgs) {
+  if (!(await canRunClaude(request))) throw data("Not found", { status: 404 });
   const job = getClaudeJob(new URL(request.url).searchParams.get("job") ?? "");
   return { job: job ? view(job) : null };
 }
 
 /** POST /api/claude: start a run. Takes task=import, or task=tailor with applicationId. */
 export async function action({ request }: Route.ActionArgs) {
-  if (!canRunClaude(request)) throw data("Not found", { status: 404 });
+  if (!(await canRunClaude(request))) throw data("Not found", { status: 404 });
   if (!isSameOrigin(request)) throw data("Forbidden", { status: 403 });
 
   const form = await request.formData();

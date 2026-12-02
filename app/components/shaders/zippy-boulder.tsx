@@ -6,13 +6,16 @@ export default function ZippyBoulder({
   className,
   style,
   onReady,
+  onUnavailable,
 }: {
   className?: string;
   style?: React.CSSProperties;
   onReady?: () => void;
+  /** The GPU can't run it here; the caller keeps its fallback. */
+  onUnavailable?: () => void;
 }) {
   return (
-    <Shader className={className} style={style} onReady={onReady}>
+    <Shader className={className} style={style} onReady={onReady} onUnavailable={onUnavailable}>
       <MeshGradient
         drift={0.93}
         smoothness={1.03}
