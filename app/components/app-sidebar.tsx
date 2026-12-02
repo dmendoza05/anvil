@@ -16,9 +16,7 @@ import {
   SidebarMenuItem,
   SidebarRail,
 } from "~/components/ui/sidebar"
-import { GITHUB_URL } from "~/lib/links"
 import {
-  IconBrandGithub,
   IconBriefcase,
   IconLayoutDashboard,
   IconUser,
@@ -64,7 +62,8 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton size="lg" render={<Link to="/dashboard" />}>
-              <AppLogo className="size-8 shrink-0" decorative />
+              {/* size-8! beats the menu button's 16px icon rule, so the logo is 32px expanded and collapsed. */}
+              <AppLogo className="size-8! shrink-0" decorative />
               <span className="truncate font-semibold">Anvil</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
@@ -74,19 +73,6 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         <NavMain items={data.navMain} />
       </SidebarContent>
       <SidebarFooter>
-        <SidebarMenu>
-          <SidebarMenuItem>
-            <SidebarMenuButton
-              size="sm"
-              tooltip="Anvil on GitHub"
-              render={<a href={GITHUB_URL} target="_blank" rel="noreferrer" />}
-              className="text-muted-foreground"
-            >
-              <IconBrandGithub />
-              <span>Anvil on GitHub</span>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-        </SidebarMenu>
         <NavUser />
       </SidebarFooter>
       <SidebarRail />

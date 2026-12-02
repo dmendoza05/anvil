@@ -11,6 +11,7 @@ import {
 import type { Route } from "./+types/root";
 import { getAvailableAgents } from "~/lib/agents/jobs.server";
 import { getCurrentUser } from "~/lib/current-user.server";
+import { sidebarOpenFromCookie } from "~/lib/sidebar-state";
 import { themeFromCookieHeader, themeScript } from "~/lib/theme";
 import { BootScreen, bootScript } from "~/components/boot-screen";
 import "./app.css";
@@ -19,6 +20,8 @@ export async function loader({ request }: Route.LoaderArgs) {
   return {
     user: getCurrentUser(request),
     theme: themeFromCookieHeader(request.headers.get("Cookie")),
+    /** False when the sidebar was last collapsed, so the server renders it that way. */
+    sidebarOpen: sidebarOpenFromCookie(request.headers.get("Cookie")),
     /** Which agents the "Ask Claude" buttons can use: none unless Anvil is open on this computer. */
     agents: await getAvailableAgents(request),
   };
