@@ -33,6 +33,11 @@ html[data-booted] .boot-screen {
   animation: boot-screen-failsafe 0.4s ease-out 12s forwards;
 }
 
+/* The app is running: the screen hides itself, and may wait on the user. */
+.boot-screen[data-hydrated] {
+  animation: none;
+}
+
 @keyframes boot-screen-failsafe {
   to {
     opacity: 0;

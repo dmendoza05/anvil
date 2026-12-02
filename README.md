@@ -14,6 +14,7 @@
 [![SQLite](https://img.shields.io/badge/SQLite-node%3Asqlite-003B57?logo=sqlite&logoColor=white)](https://nodejs.org/api/sqlite.html)
 [![MCP server](https://img.shields.io/badge/MCP-server-6B4FBB)](https://modelcontextprotocol.io/)
 [![Works with Claude Code](https://img.shields.io/badge/works_with-Claude_Code-D97757?logo=claude&logoColor=white)](https://claude.com/claude-code)
+[![OpenRouter optional](https://img.shields.io/badge/optional-OpenRouter-6467F2?logo=openrouter&logoColor=white)](#use-a-model-from-openrouter)
 
 Tailor your resume to every job you apply for, and track where each application stands.
 
@@ -61,9 +62,10 @@ page, which has three tabs:
   projects the posting asks for moved to the top. Nothing is added or reworded. Edit it next to
   a live preview: the keyword match score and the list of missing keywords update as you type.
   Saving stores it with that application only, so your master resume doesn't change.
-  **Download PDF** saves the resume as a PDF. To have Claude rewrite it instead, use
-  **Tailor with Claude** or the Claude Code command shown on the page
-  (see [Use it with Claude Code](#use-it-with-claude-code)).
+  **Download PDF** saves the resume as a PDF. To have AI rewrite it instead, use
+  **Tailor with Claude** or **Tailor with OpenRouter**, or the Claude Code command shown on the
+  page (see [Use it with Claude Code](#use-it-with-claude-code) and
+  [Use a model from OpenRouter](#use-a-model-from-openrouter)).
 - **Before and after** shows your master resume and the tailored one side by side, with what
   was added and left out highlighted.
 - **Job details** changes the company, role, link, job description or status.
@@ -121,8 +123,35 @@ Start `claude` in this folder and approve the `anvil` server when asked. Then ru
 /mcp__anvil__tailor_resume Acme   # tailor your profile to an application
 ```
 
+Opened on this computer, Anvil also shows buttons that run these for you (**Fill in with
+Claude**, **Tailor with Claude**), and checks for Claude Code when it starts. If Claude Code
+isn't installed, the startup screen shows how to install it; you can skip that for good.
+
 See [docs/claude-code.md](docs/claude-code.md) for setup, everything Claude can do, and how it
 stays safe.
+
+## Use a model from OpenRouter
+
+No Claude account? Anvil can run the same tasks with any model on
+[OpenRouter](https://openrouter.ai) that supports tool calling. This is optional, and it works
+alongside Claude Code.
+
+1. Create an API key at [openrouter.ai/keys](https://openrouter.ai/keys).
+2. Copy `.env.example` to `.env` in the Anvil folder and set `OPENROUTER_API_KEY`. Optionally
+   set `OPENROUTER_MODEL`; it defaults to `anthropic/claude-sonnet-5.5`.
+3. Reload Anvil. No restart needed.
+
+The AI buttons then show a **Run with** menu (if Claude Code is also installed) and an
+**OpenRouter model** field that suggests every model that can use tools, with its price. Your
+choice is saved in this browser.
+
+Anvil runs the agent itself: the model gets the same Anvil tools Claude Code does, limited to
+the task (a tailoring run can't change your master resume), plus read access to the
+resume-writing guide. Before the first run, Anvil asks you to confirm, because your resume is
+sent to the model's provider. OpenRouter charges your account; Anvil shows what a run cost when
+it finishes. The key stays on the server: `.env` is in `.gitignore` and `.dockerignore`, and the
+browser only learns that a key is set. With Docker, pass it with
+`docker run -e OPENROUTER_API_KEY=...`.
 
 ## Resume writing standards
 
@@ -160,13 +189,15 @@ pnpm start
 
 | Path | What it is |
 |---|---|
-| `app/routes/` | Pages. `home.tsx` is the landing page, `dashboard.tsx` the overview, `applications.tsx` the application list (filterable by status), `applications-new.tsx` and `applications-edit.tsx` the forms for adding and editing one, `applications-resume.tsx` the tailoring page, `user.tsx` your profile (with the first-time setup) and `user-edit.tsx` the profile form. |
+| `app/routes/` | Pages. `home.tsx` is the landing page, `dashboard.tsx` the overview, `applications.tsx` the application list (sort and filter), `applications-new.tsx` the form for adding one, `applications-edit.tsx` an application's page (tailored resume, before and after, job details), `user.tsx` your profile (with the first-time setup) and `user-edit.tsx` the profile form. `api.*.ts` are the endpoints the AI buttons use. |
+| `app/lib/agents/` | The AI runs behind the buttons: Claude Code (`claude-code.server.ts`), OpenRouter (`openrouter.server.ts`) and the shared run store (`jobs.server.ts`). |
+| `app/lib/anvil-tools.server.ts` | The Anvil tools an AI agent can use, shared by the MCP server and the OpenRouter agent. |
 | `app/lib/resume-check.ts` | The resume check (rules from the resume-builder skill). |
 | `app/lib/job-match.ts` | The keyword match score between a resume and a job description. |
 | `.claude/skills/resume-builder/` | The resume-builder skill, unchanged from its repo. See `SOURCE.md` there. |
 | `app/lib/import/` | Reads resumes: text from PDF, Word and web pages, and contact-detail detection. |
 | `app/lib/db/` | Storage: connection, migrations, validation, and functions for the profile and applications. Server-only. |
-| `mcp/` | The MCP server Claude Code uses. See [docs/claude-code.md](docs/claude-code.md). |
+| `mcp/` | The MCP server Claude Code uses (its tools come from `app/lib/anvil-tools.server.ts`). See [docs/claude-code.md](docs/claude-code.md). |
 | `app/components/shaders/` | The animated homepage background, built with [Shaders](https://shaders.com). |
 | `app/components/ui/` | UI components (shadcn/ui on Base UI). |
 

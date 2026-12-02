@@ -11,7 +11,7 @@ import { DownloadPdfButton, ResumePreviewPanel } from "~/components/resume-previ
 import { ClaudeCodeTailor, KeywordMatchCard } from "~/components/tailor-panels"
 import { Button } from "~/components/ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "~/components/ui/tabs"
-import { canRunClaude, findRunningJob } from "~/lib/claude-runner.server"
+import { findRunningJob, isLocalUser } from "~/lib/agents/jobs.server"
 import {
   clearTailoredResume,
   getApplication,
@@ -49,7 +49,7 @@ export async function loader({ params, request }: Route.LoaderArgs) {
   if (!app) throw data("Not found", { status: 404 })
   const { resume, ...application } = app
   const profile = getProfile()
-  const claudeAvailable = await canRunClaude(request)
+  const claudeAvailable = isLocalUser(request)
 
   return {
     application,

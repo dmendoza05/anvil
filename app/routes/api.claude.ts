@@ -2,35 +2,41 @@ import { data } from "react-router";
 import type { Route } from "./+types/api.claude";
 
 import {
-  canRunClaude,
-  getClaudeJob,
+  getAgentJob,
+  getAvailableAgents,
+  isLocalUser,
   isSameOrigin,
-  startClaudeJob,
-  type ClaudeJob,
-  type ClaudeTask,
-} from "~/lib/claude-runner.server";
+  startAgentJob,
+  type AgentChoice,
+  type AgentJob,
+  type AgentTask,
+} from "~/lib/agents/jobs.server";
+import { isModelId } from "~/lib/agents/openrouter.server";
 
-function view(job: ClaudeJob) {
-  const { id, status, steps, result } = job;
-  return { id, status, steps, result };
+function view(job: AgentJob) {
+  const { id, agent, status, steps, result } = job;
+  return { id, agent, status, steps, result };
 }
 
-export type ClaudeJobView = ReturnType<typeof view>;
+export type AgentJobView = ReturnType<typeof view>;
 
 /** GET /api/claude?job=<id>: how a run is going. */
-export async function loader({ request }: Route.LoaderArgs) {
-  if (!(await canRunClaude(request))) throw data("Not found", { status: 404 });
-  const job = getClaudeJob(new URL(request.url).searchParams.get("job") ?? "");
+export function loader({ request }: Route.LoaderArgs) {
+  if (!isLocalUser(request)) throw data("Not found", { status: 404 });
+  const job = getAgentJob(new URL(request.url).searchParams.get("job") ?? "");
   return { job: job ? view(job) : null };
 }
 
-/** POST /api/claude: start a run. Takes task=import, or task=tailor with applicationId. */
+/**
+ * POST /api/claude: start a run. Takes task=import, or task=tailor with
+ * applicationId; and agent=claude (the default), or agent=openrouter with model.
+ */
 export async function action({ request }: Route.ActionArgs) {
-  if (!(await canRunClaude(request))) throw data("Not found", { status: 404 });
+  if (!isLocalUser(request)) throw data("Not found", { status: 404 });
   if (!isSameOrigin(request)) throw data("Forbidden", { status: 403 });
 
   const form = await request.formData();
-  let task: ClaudeTask;
+  let task: AgentTask;
   if (form.get("task") === "import") {
     task = { kind: "import" };
   } else if (form.get("task") === "tailor") {
@@ -40,5 +46,17 @@ export async function action({ request }: Route.ActionArgs) {
   } else {
     throw data("Unknown task", { status: 400 });
   }
-  return { job: view(startClaudeJob(task)) };
+
+  const available = await getAvailableAgents(request);
+  let agent: AgentChoice;
+  if (form.get("agent") === "openrouter") {
+    if (!available.openrouter) throw data("OpenRouter isn't set up", { status: 400 });
+    const model = String(form.get("model") ?? "").trim() || available.openrouter.defaultModel;
+    if (!isModelId(model)) throw data("Bad model id", { status: 400 });
+    agent = { kind: "openrouter", model };
+  } else {
+    if (!available.claude) throw data("Claude Code isn't installed", { status: 400 });
+    agent = { kind: "claude" };
+  }
+  return { job: view(startAgentJob(task, agent)) };
 }

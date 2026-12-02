@@ -16,7 +16,9 @@ import {
   SidebarMenuItem,
   SidebarRail,
 } from "~/components/ui/sidebar"
+import { GITHUB_URL } from "~/lib/links"
 import {
+  IconBrandGithub,
   IconBriefcase,
   IconLayoutDashboard,
   IconUser,
@@ -72,6 +74,19 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         <NavMain items={data.navMain} />
       </SidebarContent>
       <SidebarFooter>
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton
+              size="sm"
+              tooltip="Anvil on GitHub"
+              render={<a href={GITHUB_URL} target="_blank" rel="noreferrer" />}
+              className="text-muted-foreground"
+            >
+              <IconBrandGithub />
+              <span>Anvil on GitHub</span>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
         <NavUser />
       </SidebarFooter>
       <SidebarRail />

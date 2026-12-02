@@ -6,3 +6,7 @@ build
 data
 *.log
 .DS_Store
+
+# API keys: pass them with docker run -e instead.
+.env
+.env.*

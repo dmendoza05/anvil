@@ -1,0 +1,184 @@
+/**
+ * Background agent runs for the "Ask Claude" buttons: the run store, the tasks,
+ * and who may start one. The agents themselves live next to this file:
+ * Claude Code (claude-code.server.ts) and OpenRouter (openrouter.server.ts).
+ *
+ * Only for the local user, and locked down: the server picks the prompt, and
+ * each task gets only the Anvil tools it needs (TOOLS). A tailoring run has no
+ * update_profile, so it can only save to the application, never change the
+ * master resume.
+ */
+import { randomUUID } from "node:crypto";
+
+import { importResumePrompt, tailorResumePrompt } from "~/lib/claude-prompts";
+import { getCurrentUser } from "~/lib/current-user.server";
+import type { AnvilToolName } from "~/lib/anvil-tools.server";
+import { getClaudeInstall, runClaudeCode } from "./claude-code.server";
+import { getOpenRouterConfig, runOpenRouter } from "./openrouter.server";
+
+export type AgentTask = { kind: "import" } | { kind: "tailor"; applicationId: number };
+export type AgentChoice = { kind: "claude" } | { kind: "openrouter"; model: string };
+
+export type AgentJob = {
+  id: string;
+  key: string;
+  /** Who's doing the work, for the progress panel: "Claude Code" or the model id. */
+  agent: string;
+  status: "running" | "done" | "failed";
+  /** Short, human labels for what the agent has done so far. */
+  steps: string[];
+  /** The agent's final message, or why the run failed. */
+  result: string | null;
+  startedAt: number;
+};
+
+/** What a runner reports back while it works. */
+export type JobReporter = {
+  step: (label: string) => void;
+  finish: (status: "done" | "failed", result: string) => void;
+  /** Aborted when the run times out. */
+  signal: AbortSignal;
+};
+
+export const TIMEOUT_MS = 10 * 60 * 1000;
+const KEEP_FINISHED_MS = 60 * 60 * 1000;
+
+// Kept on globalThis so dev-server reloads don't lose runs in progress.
+const store = ((globalThis as { __anvilAgentJobs?: Map<string, AgentJob> }).__anvilAgentJobs ??= new Map());
+
+export function isLocalUser(request: Request): boolean {
+  return getCurrentUser(request).kind === "local";
+}
+
+export type AgentAvailability = {
+  claude: boolean;
+  /** Set when an OpenRouter API key is configured. */
+  openrouter: { defaultModel: string } | null;
+};
+
+/** Which agents this browser may run: none unless Anvil is open on this computer. */
+export async function getAvailableAgents(request: Request): Promise<AgentAvailability> {
+  if (!isLocalUser(request)) return { claude: false, openrouter: null };
+  const config = getOpenRouterConfig();
+  return {
+    claude: (await getClaudeInstall()).installed,
+    openrouter: config ? { defaultModel: config.defaultModel } : null,
+  };
+}
+
+/**
+ * Refuses requests made by other websites. A page elsewhere can make your browser
+ * POST to localhost, but the browser always says where the request came from.
+ */
+export function isSameOrigin(request: Request): boolean {
+  const site = request.headers.get("Sec-Fetch-Site");
+  if (site && site !== "same-origin") return false;
+  const origin = request.headers.get("Origin");
+  return origin !== null && origin === new URL(request.url).origin;
+}
+
+const HEADLESS_NOTE = [
+  "",
+  "You are running from a button in the Anvil app, not in a chat: I can't answer questions until you finish.",
+  "Don't ask me anything. Where you would ask, make the safe choice (leave a number out rather than guess, keep what's already there) and list what you need from me in your final message.",
+  "Save your work with the tools before you finish. Keep the final message short: what you changed and what's left for me.",
+  "Anvil shows the final message as plain text, so write it without Markdown (no **bold**, no # headings); simple \"- \" lists are fine.",
+  "I can't reply to you here: phrase what you need from me as things I can add in Anvil myself.",
+].join("\n");
+
+export function promptFor(task: AgentTask): string {
+  const base = task.kind === "tailor" ? tailorResumePrompt(String(task.applicationId)) : importResumePrompt();
+  return base + "\n" + HEADLESS_NOTE;
+}
+
+/** The Anvil tools each run may use; everything else is refused. */
+export const TOOLS: Record<AgentTask["kind"], AnvilToolName[]> = {
+  import: ["get_resume_import", "get_profile", "update_profile", "finish_resume_import", "check_resume"],
+  tailor: ["list_applications", "get_application", "get_profile", "match_job", "check_resume", "save_tailored_resume"],
+};
+
+const STEP_LABELS: Record<string, string> = {
+  get_resume_import: "Reading your uploaded resume",
+  get_profile: "Reading your profile",
+  update_profile: "Saving your profile",
+  finish_resume_import: "Finishing the import",
+  check_resume: "Checking the resume",
+  list_applications: "Finding the application",
+  get_application: "Reading the job description",
+  match_job: "Scoring keyword match",
+  save_tailored_resume: "Saving the tailored resume",
+  update_application: "Updating the application",
+  read_guide: "Reading the resume-writing guide",
+  Read: "Reading the resume-writing guide",
+};
+
+export function stepLabel(tool: string): string {
+  const name = tool.replace(/^mcp__anvil__/, "");
+  return STEP_LABELS[name] ?? name.replace(/_/g, " ");
+}
+
+function taskKey(task: AgentTask): string {
+  return task.kind === "tailor" ? `tailor:${task.applicationId}` : task.kind;
+}
+
+function prune() {
+  const now = Date.now();
+  for (const [id, job] of store) {
+    if (job.status !== "running" && now - job.startedAt > KEEP_FINISHED_MS) store.delete(id);
+  }
+}
+
+export function getAgentJob(id: string): AgentJob | undefined {
+  return store.get(id);
+}
+
+/** The run in progress for this task, with any agent. */
+export function findRunningJob(task: AgentTask): AgentJob | undefined {
+  const key = taskKey(task);
+  for (const job of store.values()) {
+    if (job.key === key && job.status === "running") return job;
+  }
+}
+
+/** Starts a run, or returns the one already running for the same task (whichever agent it uses). */
+export function startAgentJob(task: AgentTask, agent: AgentChoice): AgentJob {
+  prune();
+  const running = findRunningJob(task);
+  if (running) return running;
+
+  const job: AgentJob = {
+    id: randomUUID(),
+    key: taskKey(task),
+    agent: agent.kind === "claude" ? "Claude Code" : agent.model,
+    status: "running",
+    steps: [],
+    result: null,
+    startedAt: Date.now(),
+  };
+  store.set(job.id, job);
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => {
+    controller.abort();
+    finish("failed", `${job.agent} took longer than 10 minutes, so Anvil stopped it. Try again.`);
+  }, TIMEOUT_MS);
+
+  function finish(status: "done" | "failed", result: string) {
+    if (job.status !== "running") return;
+    job.status = status;
+    job.result = result;
+    clearTimeout(timer);
+  }
+
+  const reporter: JobReporter = {
+    step: (label) => {
+      if (job.status === "running" && job.steps.at(-1) !== label) job.steps.push(label);
+    },
+    finish,
+    signal: controller.signal,
+  };
+
+  const run = agent.kind === "claude" ? runClaudeCode(task, reporter) : runOpenRouter(task, agent.model, reporter);
+  run.catch((error: unknown) => finish("failed", `Something went wrong: ${error instanceof Error ? error.message : String(error)}`));
+  return job;
+}

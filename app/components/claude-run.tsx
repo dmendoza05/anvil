@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useId, useRef, useState } from "react"
 import { useFetcher, useRouteLoaderData, useSearchParams } from "react-router"
 import { IconAlertTriangle, IconCircleCheck, IconLoader2, IconSparkles, IconX } from "@tabler/icons-react"
 
@@ -14,21 +14,72 @@ import {
 } from "~/components/ui/alert-dialog"
 import { Button } from "~/components/ui/button"
 import { Checkbox } from "~/components/ui/checkbox"
+import { Input } from "~/components/ui/input"
 import { Label } from "~/components/ui/label"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "~/components/ui/select"
 import { PREF_KEYS, readPref, writePref } from "~/lib/preferences"
 import type { loader as rootLoader } from "~/root"
-import type { ClaudeJobView } from "~/routes/api.claude"
+import type { AgentJobView } from "~/routes/api.claude"
+import type { loader as modelsLoader } from "~/routes/api.openrouter-models"
 
 const PARAM = "claude"
 const POLL_MS = 1500
 /** One fetcher, shared by the button and the status panel, holds the run's latest state. */
 const JOB_FETCHER = "claude-job"
 
-type JobData = { job: ClaudeJobView | null }
+type JobData = { job: AgentJobView | null }
 
-/** Whether to show "Ask Claude" buttons: Anvil is open on this computer and Claude Code is installed. */
-export function useCanRunClaude(): boolean {
-  return useRouteLoaderData<typeof rootLoader>("root")?.canRunClaude ?? false
+export type AgentKind = "claude" | "openrouter"
+
+const AGENT_NAMES: Record<AgentKind, string> = { claude: "Claude", openrouter: "OpenRouter" }
+
+function useAgents() {
+  return useRouteLoaderData<typeof rootLoader>("root")?.agents ?? { claude: false, openrouter: null }
+}
+
+/**
+ * Whether to show the agent buttons: Anvil is open on this computer, with Claude
+ * Code installed or an OpenRouter API key set.
+ */
+export function useCanRunAgent(): boolean {
+  const agents = useAgents()
+  return agents.claude || agents.openrouter !== null
+}
+
+/**
+ * The agent to run with, and for OpenRouter the model: the choice saved in this
+ * browser when that agent is available, else whichever one is.
+ */
+function useAgentChoice() {
+  const agents = useAgents()
+  const [saved, setSaved] = useState<{ agent: string | null; model: string | null }>({ agent: null, model: null })
+  useEffect(() => {
+    setSaved({ agent: readPref(PREF_KEYS.agent), model: readPref(PREF_KEYS.openrouterModel) })
+  }, [])
+
+  const agent: AgentKind | null =
+    saved.agent === "openrouter" && agents.openrouter
+      ? "openrouter"
+      : agents.claude
+        ? "claude"
+        : agents.openrouter
+          ? "openrouter"
+          : null
+  const model = saved.model || agents.openrouter?.defaultModel || ""
+
+  return {
+    agents,
+    agent,
+    model,
+    setAgent: (next: AgentKind) => {
+      writePref(PREF_KEYS.agent, next)
+      setSaved((s) => ({ ...s, agent: next }))
+    },
+    setModel: (next: string) => {
+      writePref(PREF_KEYS.openrouterModel, next.trim() || null)
+      setSaved((s) => ({ ...s, model: next.trim() || null }))
+    },
+  }
 }
 
 function setJobParam(setSearchParams: ReturnType<typeof useSearchParams>[1], id: string | null) {
@@ -56,16 +107,22 @@ export function AskClaudeButton({
   task,
   applicationId,
   activeJobId,
-  confirm,
-  children,
+  confirm: confirmFor,
+  label,
 }: {
   task: "import" | "tailor"
   applicationId?: number
   activeJobId?: string | null
-  confirm?: { title: string; description: React.ReactNode; action: string }
-  children: React.ReactNode
+  /** The dialog shown first, worded for the agent that will run. */
+  confirm?: (agent: AgentKind) => { title: string; description: React.ReactNode; action: string } | undefined
+  /** The button text for an agent, e.g. (name) => `Tailor with ${name}`. */
+  label: (agentName: string) => string
 }) {
-  const start = useFetcher<{ job: ClaudeJobView }>()
+  const choice = useAgentChoice()
+  const agent = choice.agent ?? "claude"
+  const confirm = confirmFor?.(agent)
+  const skipKey = PREF_KEYS.skipClaudeConfirm(agent === "claude" ? task : `${task}:openrouter`)
+  const start = useFetcher<{ job: AgentJobView }>()
   const tracked = useFetcher<JobData>({ key: JOB_FETCHER })
   const [searchParams, setSearchParams] = useSearchParams()
   const jobId = searchParams.get(PARAM)
@@ -88,12 +145,19 @@ export function AskClaudeButton({
 
   const run = () =>
     start.submit(
-      { task, ...(applicationId !== undefined && { applicationId: String(applicationId) }) },
+      {
+        task,
+        agent,
+        ...(agent === "openrouter" && { model: choice.model }),
+        ...(applicationId !== undefined && { applicationId: String(applicationId) }),
+      },
       { method: "post", action: "/api/claude" },
     )
 
+  const workingName = trackedJob?.agent ?? (agent === "claude" ? "Claude" : choice.model)
+
   const onClick = () => {
-    if (confirm && readPref(PREF_KEYS.skipClaudeConfirm(task)) !== "1") {
+    if (confirm && readPref(skipKey) !== "1") {
       setDontAsk(false)
       setAsking(true)
     } else {
@@ -103,10 +167,13 @@ export function AskClaudeButton({
 
   return (
     <>
-      <Button type="button" disabled={busy} onClick={onClick}>
-        {busy ? <IconLoader2 className="animate-spin" /> : <IconSparkles />}
-        {busy ? "Claude is working…" : children}
-      </Button>
+      <div className="flex flex-wrap items-end gap-2">
+        <AgentPicker choice={choice} disabled={busy} />
+        <Button type="button" disabled={busy || (agent === "openrouter" && !choice.model)} onClick={onClick}>
+          {busy ? <IconLoader2 className="animate-spin" /> : <IconSparkles />}
+          {busy ? `${workingName} is working…` : label(AGENT_NAMES[agent])}
+        </Button>
+      </div>
       {confirm && (
         <AlertDialog open={asking} onOpenChange={setAsking}>
           <AlertDialogContent>
@@ -122,7 +189,7 @@ export function AskClaudeButton({
               <AlertDialogCancel>Cancel</AlertDialogCancel>
               <AlertDialogAction
                 onClick={() => {
-                  if (dontAsk) writePref(PREF_KEYS.skipClaudeConfirm(task), "1")
+                  if (dontAsk) writePref(skipKey, "1")
                   setAsking(false)
                   run()
                 }}
@@ -138,7 +205,77 @@ export function AskClaudeButton({
   )
 }
 
-/** Follows the Claude run named in ?claude=…: progress while it runs, then Claude's summary. */
+/**
+ * Picks who runs the task when OpenRouter is set up: Claude Code (if installed)
+ * or OpenRouter, and the OpenRouter model. Hidden when Claude Code is the only
+ * choice. The choice is saved in this browser.
+ */
+function AgentPicker({ choice, disabled }: { choice: ReturnType<typeof useAgentChoice>; disabled: boolean }) {
+  const { agents, agent, model, setAgent, setModel } = choice
+  const models = useFetcher<typeof modelsLoader>()
+  const listId = useId()
+  const modelId = useId()
+  const [draft, setDraft] = useState<string | null>(null)
+  if (!agents.openrouter || !agent) return null
+
+  const loadModels = () => {
+    if (models.state === "idle" && !models.data) models.load("/api/openrouter/models")
+  }
+
+  return (
+    <>
+      {agents.claude && (
+        <Select
+          value={agent}
+          items={{ claude: "Claude Code", openrouter: "OpenRouter" }}
+          onValueChange={(value) => value && setAgent(value as AgentKind)}
+          disabled={disabled}
+        >
+          <SelectTrigger aria-label="Run with" className="min-w-36">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="claude">Claude Code</SelectItem>
+            <SelectItem value="openrouter">OpenRouter</SelectItem>
+          </SelectContent>
+        </Select>
+      )}
+      {agent === "openrouter" && (
+        <div className="flex min-w-0 flex-col gap-1">
+          <Label htmlFor={modelId} className="text-xs text-muted-foreground">
+            OpenRouter model
+          </Label>
+          <Input
+            id={modelId}
+            list={listId}
+            value={draft ?? model}
+            disabled={disabled}
+            spellCheck={false}
+            autoComplete="off"
+            placeholder={agents.openrouter.defaultModel}
+            className="w-64 max-w-full font-mono text-xs"
+            onFocus={loadModels}
+            onChange={(e) => setDraft(e.target.value)}
+            onBlur={() => {
+              if (draft !== null) setModel(draft)
+              setDraft(null)
+            }}
+          />
+          <datalist id={listId}>
+            {models.data?.models.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.promptPerMillion !== null ? `${m.name} · $${m.promptPerMillion.toFixed(2)}/M input` : m.name}
+              </option>
+            ))}
+          </datalist>
+          {models.data?.error && <p className="text-xs text-muted-foreground">{models.data.error}</p>}
+        </div>
+      )}
+    </>
+  )
+}
+
+/** Follows the agent run named in ?claude=…: progress while it runs, then Claude's summary. */
 export function ClaudeJobStatus() {
   const [searchParams, setSearchParams] = useSearchParams()
   const jobId = searchParams.get(PARAM)
@@ -170,7 +307,7 @@ export function ClaudeJobStatus() {
       const t = setTimeout(() => load(url), POLL_MS)
       return () => clearTimeout(t)
     }
-    // Claude saved its changes: reload so every form on the page shows them.
+    // The agent saved its changes: reload so every form on the page shows them.
     if (job.status === "done" && sawRunning.current) window.location.reload()
   }, [jobId, data, state, gone, job, load])
 
@@ -194,14 +331,14 @@ export function ClaudeJobStatus() {
       <div className="flex min-w-0 flex-1 flex-col gap-2">
         <p className="font-medium">
           {job.status === "running"
-            ? "Claude is working on it…"
+            ? `${job.agent} is working on it…`
             : job.status === "done"
-              ? "Claude is done"
-              : "Claude couldn't finish"}
+              ? `${job.agent} is done`
+              : `${job.agent} couldn't finish`}
         </p>
         {job.status === "running" && (
           <p className="text-muted-foreground">
-            {job.steps.at(-1) ?? "Starting Claude Code"}… This usually takes a few minutes. The page reloads when it's
+            {job.steps.at(-1) ?? `Starting ${job.agent}`}… This usually takes a few minutes. The page reloads when it's
             done.
           </p>
         )}

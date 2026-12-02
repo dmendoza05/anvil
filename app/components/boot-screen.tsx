@@ -1,10 +1,23 @@
 import { useEffect, useRef, useState } from "react"
 import { useLocation, useRevalidator, useRouteLoaderData } from "react-router"
-import { IconAlertTriangle, IconCircleCheck, IconInfoCircle, IconLoader2 } from "@tabler/icons-react"
+import {
+  IconAlertTriangle,
+  IconCheck,
+  IconCircleCheck,
+  IconCopy,
+  IconDownload,
+  IconExternalLink,
+  IconInfoCircle,
+  IconLoader2,
+  IconRefresh,
+} from "@tabler/icons-react"
 
 import { AppLogo } from "~/components/app-logo"
+import { Button } from "~/components/ui/button"
+import { Checkbox } from "~/components/ui/checkbox"
+import { Label } from "~/components/ui/label"
 import { onBackgroundSettled } from "~/lib/boot-signals"
-import { loadPreferences } from "~/lib/preferences"
+import { loadPreferences, PREF_KEYS, writePref } from "~/lib/preferences"
 import { applyTheme, hasThemeCookie } from "~/lib/theme"
 import type { loader as rootLoader } from "~/root"
 import type { ClaudeStatus } from "~/routes/api.claude-status"
@@ -15,7 +28,9 @@ import type { ClaudeStatus } from "~/routes/api.claude-status"
  *
  * 1. the landing page's background (the WebGPU shader, or its gradient fallback),
  * 2. preferences saved in this browser (localStorage),
- * 3. whether Claude Code can run here (GET /api/claude/status).
+ * 3. whether Claude Code can run here (GET /api/claude/status). If it isn't
+ *    installed, the screen waits on how to install it, until the user checks
+ *    again or skips (for good, with "Don't show this again").
  *
  * The server renders it, so nothing shows before it. Later loads in the same
  * session hide it before the first paint (BOOTED_KEY, set by bootScript).
@@ -27,12 +42,18 @@ export const BOOTED_KEY = "anvil:booted"
 export const bootScript = `try{if(sessionStorage.getItem(${JSON.stringify(BOOTED_KEY)}))document.documentElement.dataset.booted=""}catch(e){}`
 
 const MIN_VISIBLE_MS = 900
-/** The longest any step may take (see the failsafe in app.css). */
+/** The longest any step may take on its own (see the failsafe in app.css). */
 const STEP_TIMEOUT_MS = 8000
 const FADE_MS = 400
 
+const INSTALL = {
+  unix: { label: "macOS, Linux or WSL", command: "curl -fsSL https://claude.ai/install.sh | bash" },
+  windows: { label: "Windows PowerShell", command: "irm https://claude.ai/install.ps1 | iex" },
+} as const
+
 type StepId = "background" | "preferences" | "claude"
-type StepState = "pending" | "done" | "info" | "warn"
+/** "waiting": needs the user (the Claude Code install instructions). */
+type StepState = "pending" | "waiting" | "done" | "info" | "warn"
 type Step = { state: StepState; label: string; detail?: string }
 
 const LABELS: Record<StepId, string> = {
@@ -53,13 +74,42 @@ export function BootScreen() {
     claude: { state: "pending", label: LABELS.claude },
   }))
   const [phase, setPhase] = useState<"running" | "leaving" | "gone">("running")
+  // The app's JavaScript is running, so the CSS failsafe can stand down.
+  const [hydrated, setHydrated] = useState(false)
+  const [openrouter, setOpenrouter] = useState(false)
   const startedAt = useRef(0)
-  const knownCanRun = useRef(root?.canRunClaude ?? false)
+  const knownCanRun = useRef(Boolean(root?.agents.claude || root?.agents.openrouter))
 
-  const settle = (id: StepId, state: StepState, detail: string) =>
+  const settle = (id: StepId, state: StepState, detail?: string) =>
     setSteps((s) => ({ ...s, [id]: { state, label: LABELS[id], detail } }))
 
+  /** Asks the server about Claude Code (and OpenRouter), and settles step 3. */
+  const checkClaude = (skipInstall: boolean, isCancelled: () => boolean = () => false) =>
+    fetch("/api/claude/status?refresh=1", {
+      headers: { Accept: "application/json" },
+      signal: AbortSignal.timeout(STEP_TIMEOUT_MS),
+    })
+      .then((res) => (res.ok ? (res.json() as Promise<ClaudeStatus>) : Promise.reject(new Error(String(res.status)))))
+      .then((status) => {
+        if (isCancelled()) return
+        setOpenrouter(status.openrouter)
+        if (!status.local) settle("claude", "info", "Not on this computer, so Claude Code commands are shown instead")
+        else if (status.installed)
+          settle("claude", "done", status.version ? `Claude Code ${status.version} found` : "Claude Code found")
+        else if (skipInstall) settle("claude", "info", notInstalledNote(status.openrouter))
+        else settle("claude", "waiting", "Not installed")
+        // The agent buttons appear or disappear with it.
+        if (status.canRun !== knownCanRun.current) {
+          knownCanRun.current = status.canRun
+          return true
+        }
+      })
+      .catch(() => {
+        if (!isCancelled()) settle("claude", "warn", "Couldn't check, so Claude Code commands are shown instead")
+      })
+
   useEffect(() => {
+    setHydrated(true)
     let booted = false
     try {
       booted = sessionStorage.getItem(BOOTED_KEY) !== null
@@ -101,26 +151,15 @@ export function BootScreen() {
       }
       const theme = prefs.theme ?? "system"
       const parts = [`${theme[0].toUpperCase()}${theme.slice(1)} theme`]
+      if (prefs.agent === "openrouter") parts.push("OpenRouter agent")
       if (prefs.skipClaudeConfirm.length) parts.push("Claude confirmations off")
       settle("preferences", "done", parts.join(" · "))
     }
 
     // 3. Claude Code, looked up again in case it was installed since Anvil started.
-    fetch("/api/claude/status?refresh=1", { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(STEP_TIMEOUT_MS) })
-      .then((res) => (res.ok ? (res.json() as Promise<ClaudeStatus>) : Promise.reject(new Error(String(res.status)))))
-      .then((status) => {
-        if (cancelled) return
-        if (!status.local) settle("claude", "info", "Not on this computer, so Claude Code commands are shown instead")
-        else if (status.installed)
-          settle("claude", "done", status.version ? `Claude Code ${status.version} found` : "Claude Code found")
-        else settle("claude", "info", "Not installed, so Claude Code commands are shown instead")
-        // The buttons appear or disappear with it.
-        if (status.canRun !== knownCanRun.current) needsReload = true
-      })
-      .catch(() => !cancelled && settle("claude", "warn", "Couldn't check, so Claude Code commands are shown instead"))
-      .finally(() => {
-        if (needsReload && !cancelled) revalidate()
-      })
+    checkClaude(prefs.skipClaudeInstall, () => cancelled).then((changed) => {
+      if ((needsReload || changed) && !cancelled) revalidate()
+    })
 
     return () => {
       cancelled = true
@@ -130,7 +169,7 @@ export function BootScreen() {
   }, [])
 
   // When every step has settled: stay up at least MIN_VISIBLE_MS, then fade out.
-  const allSettled = Object.values(steps).every((step) => step.state !== "pending")
+  const allSettled = Object.values(steps).every((step) => step.state !== "pending" && step.state !== "waiting")
   useEffect(() => {
     if (phase !== "running" || !allSettled) return
     const wait = Math.max(0, MIN_VISIBLE_MS - (performance.now() - startedAt.current))
@@ -154,9 +193,12 @@ export function BootScreen() {
 
   if (phase === "gone") return null
 
+  const installing = steps.claude?.state === "waiting"
+
   return (
     <div
-      className="boot-screen fixed inset-0 z-[100] flex items-center justify-center px-6 text-white transition-opacity ease-out"
+      data-hydrated={hydrated ? "" : undefined}
+      className="boot-screen fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto px-6 py-10 text-white transition-opacity ease-out"
       style={{
         transitionDuration: `${FADE_MS}ms`,
         opacity: phase === "leaving" ? 0 : 1,
@@ -169,37 +211,173 @@ export function BootScreen() {
         ].join(", "),
       }}
     >
-      <div className="flex w-full max-w-sm flex-col items-center gap-8">
+      <div className={`m-auto flex w-full flex-col items-center gap-8 ${installing ? "max-w-lg" : "max-w-sm"}`}>
         <div className="flex flex-col items-center gap-3">
           <AppLogo className="size-16 drop-shadow-lg" decorative />
           <p className="text-3xl font-bold tracking-tight drop-shadow-sm">Anvil</p>
         </div>
-        <ul
-          role="status"
-          aria-live="polite"
-          aria-busy={!allSettled}
-          aria-label="Starting Anvil"
-          className="flex w-full flex-col gap-3 rounded-2xl bg-black/25 p-5 text-sm shadow-lg ring-1 ring-white/15 backdrop-blur-sm"
-        >
-          {Object.entries(steps).map(([id, step]) => (
-            <li key={id} className="flex gap-3">
-              <StepIcon state={step.state} />
-              <div className="min-w-0">
-                <p className="font-medium">{step.label}</p>
-                {step.detail && <p className="text-xs text-white/75">{step.detail}</p>}
-              </div>
-            </li>
-          ))}
-        </ul>
+        <div className="flex w-full flex-col gap-4 rounded-2xl bg-black/25 p-5 text-sm shadow-lg ring-1 ring-white/15 backdrop-blur-sm">
+          <ul role="status" aria-live="polite" aria-busy={!allSettled} aria-label="Starting Anvil" className="flex flex-col gap-3">
+            {Object.entries(steps).map(([id, step]) => (
+              <li key={id} className="flex gap-3">
+                <StepIcon state={step.state} />
+                <div className="min-w-0">
+                  <p className="font-medium">{step.label}</p>
+                  {step.detail && <p className="text-xs text-white/75">{step.detail}</p>}
+                </div>
+              </li>
+            ))}
+          </ul>
+          {installing && (
+            <InstallClaude
+              openrouter={openrouter}
+              onCheck={() =>
+                checkClaude(false).then((changed) => {
+                  if (changed) revalidate()
+                })
+              }
+              onSkip={(forGood) => {
+                if (forGood) writePref(PREF_KEYS.skipClaudeInstall, "1")
+                settle("claude", "info", notInstalledNote(openrouter))
+              }}
+            />
+          )}
+        </div>
       </div>
     </div>
   )
 }
 
+function notInstalledNote(openrouter: boolean): string {
+  return openrouter
+    ? "Not installed, so tasks run with OpenRouter"
+    : "Not installed, so Claude Code commands are shown instead"
+}
+
+/** How to install Claude Code, with "Check again" and "Skip". */
+function InstallClaude({
+  openrouter,
+  onCheck,
+  onSkip,
+}: {
+  openrouter: boolean
+  onCheck: () => Promise<unknown>
+  onSkip: (forGood: boolean) => void
+}) {
+  const [os, setOs] = useState<keyof typeof INSTALL>("unix")
+  const [copied, setCopied] = useState(false)
+  const [checking, setChecking] = useState(false)
+  const [notYet, setNotYet] = useState(false)
+  const [forGood, setForGood] = useState(false)
+
+  useEffect(() => {
+    if (/Windows/i.test(navigator.userAgent)) setOs("windows")
+  }, [])
+
+  const { command } = INSTALL[os]
+  const other = os === "unix" ? "windows" : "unix"
+
+  return (
+    <section aria-labelledby="install-claude-title" className="flex flex-col gap-3 border-t border-white/15 pt-4">
+      <h2 id="install-claude-title" className="flex items-center gap-2 font-semibold">
+        <IconDownload className="size-4" aria-hidden />
+        Install Claude Code
+      </h2>
+      <p className="text-white/80">
+        Anvil can ask Claude Code to fill in your profile and tailor your resume to each job. It runs on this computer
+        with your Claude account. To install it, run this in a terminal ({INSTALL[os].label}):
+      </p>
+      <div className="flex items-center gap-2">
+        <code className="min-w-0 flex-1 overflow-x-auto rounded-lg bg-black/40 px-3 py-2 font-mono text-xs whitespace-nowrap">
+          {command}
+        </code>
+        <Button
+          type="button"
+          size="icon-sm"
+          variant="ghost"
+          className="text-white hover:bg-white/15 hover:text-white"
+          aria-label={copied ? "Copied" : "Copy command"}
+          onClick={async () => {
+            await navigator.clipboard.writeText(command)
+            setCopied(true)
+            setTimeout(() => setCopied(false), 2000)
+          }}
+        >
+          {copied ? <IconCheck /> : <IconCopy />}
+        </Button>
+      </div>
+      <p className="text-xs text-white/70">
+        Then run <code className="font-mono">claude</code> once to sign in.{" "}
+        <button type="button" className="underline underline-offset-2 hover:text-white" onClick={() => setOs(other)}>
+          Using {INSTALL[other].label}?
+        </button>{" "}
+        <a
+          href="https://claude.com/claude-code"
+          target="_blank"
+          rel="noreferrer"
+          className="inline-flex items-center gap-0.5 underline underline-offset-2 hover:text-white"
+        >
+          More ways to install
+          <IconExternalLink className="size-3" aria-hidden />
+        </a>
+      </p>
+      <p className="text-xs text-white/70">
+        {openrouter ? (
+          <>An OpenRouter API key is set, so you can skip this and use a model from OpenRouter instead.</>
+        ) : (
+          <>
+            No Claude account? Add <code className="font-mono">OPENROUTER_API_KEY</code> to a{" "}
+            <code className="font-mono">.env</code> file in the Anvil folder to use a model from OpenRouter instead.
+          </>
+        )}
+      </p>
+      {notYet && (
+        <p role="alert" className="text-xs text-amber-200">
+          Still not found. Finish the install, then check again. You may need to restart Anvil if it can't see the new
+          command.
+        </p>
+      )}
+      <div className="flex flex-wrap items-center gap-3">
+        <Button
+          type="button"
+          size="sm"
+          className="bg-white text-[#144a67] hover:bg-white/90"
+          disabled={checking}
+          onClick={async () => {
+            setChecking(true)
+            setNotYet(false)
+            await onCheck()
+            setChecking(false)
+            setNotYet(true)
+          }}
+        >
+          {checking ? <IconLoader2 className="animate-spin" /> : <IconRefresh />}
+          Check again
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          variant="ghost"
+          className="text-white hover:bg-white/15 hover:text-white"
+          onClick={() => onSkip(forGood)}
+        >
+          Skip
+        </Button>
+        <Label className="ml-auto flex items-center gap-2 text-xs font-normal text-white/80">
+          <Checkbox checked={forGood} onCheckedChange={(checked) => setForGood(checked === true)} />
+          Don't show this again
+        </Label>
+      </div>
+    </section>
+  )
+}
+
 function StepIcon({ state }: { state: StepState }) {
   const cls = "mt-0.5 size-4 shrink-0"
-  if (state === "pending") return <IconLoader2 className={`${cls} animate-spin motion-reduce:animate-none`} aria-label="In progress" />
+  if (state === "pending")
+    return <IconLoader2 className={`${cls} animate-spin motion-reduce:animate-none`} aria-label="In progress" />
   if (state === "done") return <IconCircleCheck className={`${cls} text-lime-300`} aria-label="Done" />
-  if (state === "warn") return <IconAlertTriangle className={`${cls} text-amber-300`} aria-label="Warning" />
+  if (state === "warn" || state === "waiting")
+    return <IconAlertTriangle className={`${cls} text-amber-300`} aria-label="Needs attention" />
   return <IconInfoCircle className={`${cls} text-sky-200`} aria-label="Note" />
 }

@@ -9,7 +9,7 @@ import {
 } from "react-router";
 
 import type { Route } from "./+types/root";
-import { canRunClaude } from "~/lib/claude-runner.server";
+import { getAvailableAgents } from "~/lib/agents/jobs.server";
 import { getCurrentUser } from "~/lib/current-user.server";
 import { themeFromCookieHeader, themeScript } from "~/lib/theme";
 import { BootScreen, bootScript } from "~/components/boot-screen";
@@ -19,8 +19,8 @@ export async function loader({ request }: Route.LoaderArgs) {
   return {
     user: getCurrentUser(request),
     theme: themeFromCookieHeader(request.headers.get("Cookie")),
-    /** Show "Ask Claude" buttons: the local user, with Claude Code installed. */
-    canRunClaude: await canRunClaude(request),
+    /** Which agents the "Ask Claude" buttons can use: none unless Anvil is open on this computer. */
+    agents: await getAvailableAgents(request),
   };
 }
 

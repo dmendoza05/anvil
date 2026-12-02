@@ -11,5 +11,10 @@ build/
 # Your Anvil data (SQLite database). Never commit it.
 data/
 
+# Your API keys (OPENROUTER_API_KEY). Never commit them.
+.env
+.env.*
+!.env.example
+
 # Personal Claude Code settings (the shared skill in .claude/skills is committed)
 .claude/settings.local.json

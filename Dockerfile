@@ -21,6 +21,8 @@ ENV DATA_DIR=/app/data
 COPY package.json pnpm-lock.yaml ./
 COPY --from=production-dependencies-env /app/node_modules ./node_modules
 COPY --from=build-env /app/build ./build
+# The resume-writing guide the OpenRouter agent reads.
+COPY .claude/skills ./.claude/skills
 RUN mkdir -p /app/data && chown node:node /app/data
 USER node
 # Your SQLite database lives here: mount a volume so it survives rebuilds.

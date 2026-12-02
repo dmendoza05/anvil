@@ -1,7 +1,7 @@
 import { useState } from "react"
 import { IconCheck, IconCopy } from "@tabler/icons-react"
 
-import { AskClaudeButton, useCanRunClaude } from "~/components/claude-run"
+import { AskClaudeButton, useCanRunAgent } from "~/components/claude-run"
 import { JobMatchBadge } from "~/components/job-match"
 import { Button } from "~/components/ui/button"
 import type { JobMatch } from "~/lib/job-match"
@@ -79,40 +79,59 @@ export function ClaudeCodeTailor({ applicationId, activeJobId }: { applicationId
   const command = `/mcp__anvil__tailor_resume ${applicationId}`
   const [copied, setCopied] = useState(false)
 
-  if (useCanRunClaude()) {
+  if (useCanRunAgent()) {
     return (
       <section className="flex flex-col items-start gap-2 rounded-xl border p-4 text-sm">
-        <h2 className="font-semibold">Let Claude tailor it</h2>
+        <h2 className="font-semibold">Let AI tailor it</h2>
         <p className="text-muted-foreground">
-          Claude rewrites bullets in the posting's terms, using only facts from your profile. Where it needs a number
+          The agent rewrites bullets in the posting's terms, using only facts from your profile. Where it needs a number
           you haven't given, it leaves it out and tells you.
         </p>
         <AskClaudeButton
           task="tailor"
           applicationId={applicationId}
           activeJobId={activeJobId}
-          confirm={{
-            title: "Run Claude Code on this computer?",
-            action: "Tailor with Claude",
-            description: (
-              <div className="flex flex-col gap-2">
-                <p>
-                  Anvil starts Claude Code in the background. It reads your master resume and this job description,
-                  then saves a tailored copy to this application only. Your master resume, skills included, stays as
-                  it is.
-                </p>
-                <p>
-                  It uses your Claude account's usage and takes a few minutes. Unsaved edits on this page are replaced
-                  when it saves.
-                </p>
-              </div>
-            ),
-          }}
-        >
-          Tailor with Claude
-        </AskClaudeButton>
+          label={(name) => `Tailor with ${name}`}
+          confirm={(agent) =>
+            agent === "claude"
+              ? {
+                  title: "Run Claude Code on this computer?",
+                  action: "Tailor with Claude",
+                  description: (
+                    <div className="flex flex-col gap-2">
+                      <p>
+                        Anvil starts Claude Code in the background. It reads your master resume and this job
+                        description, then saves a tailored copy to this application only. Your master resume, skills
+                        included, stays as it is.
+                      </p>
+                      <p>
+                        It uses your Claude account's usage and takes a few minutes. Unsaved edits on this page are
+                        replaced when it saves.
+                      </p>
+                    </div>
+                  ),
+                }
+              : {
+                  title: "Send your resume to OpenRouter?",
+                  action: "Tailor with OpenRouter",
+                  description: (
+                    <div className="flex flex-col gap-2">
+                      <p>
+                        Anvil sends your master resume and this job description to the model you picked, through
+                        OpenRouter. It saves a tailored copy to this application only. Your master resume, skills
+                        included, stays as it is.
+                      </p>
+                      <p>
+                        OpenRouter charges your account for it, and it takes a minute or two. Unsaved edits on this
+                        page are replaced when it saves.
+                      </p>
+                    </div>
+                  ),
+                }
+          }
+        />
         <p className="text-xs text-muted-foreground">
-          Unsaved edits on this page are replaced when Claude saves. To answer Claude's questions as it works, run{" "}
+          Unsaved edits on this page are replaced when the agent saves. To answer Claude's questions as it works, run{" "}
           <code className="font-mono">{command}</code> in Claude Code instead.
         </p>
       </section>

@@ -1,8 +1,10 @@
 import { Link } from "react-router";
+import { IconBrandGithub } from "@tabler/icons-react";
 import type { Route } from "./+types/home";
 import { AppLogo } from "~/components/app-logo";
 import { Button } from "~/components/ui/button";
 import { HeroBackground } from "~/components/shaders/hero-background";
+import { GITHUB_URL } from "~/lib/links";
 
 export function meta({}: Route.MetaArgs) {
   return [
@@ -34,6 +36,17 @@ export default function Home() {
           Let&apos;s customize your resume
         </Button>
       </div>
+      <footer className="absolute inset-x-0 bottom-0 flex justify-center p-6">
+        <a
+          href={GITHUB_URL}
+          target="_blank"
+          rel="noreferrer"
+          className="inline-flex items-center gap-2 rounded-full bg-black/20 px-4 py-2 text-sm font-medium text-white/90 ring-1 ring-white/20 backdrop-blur-sm transition-colors hover:bg-black/30 hover:text-white"
+        >
+          <IconBrandGithub className="size-4" aria-hidden />
+          View on GitHub
+        </a>
+      </footer>
     </main>
   );
 }
