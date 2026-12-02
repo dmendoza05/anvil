@@ -4,6 +4,7 @@ import { IconCircleCheck, IconFileUpload, IconListCheck, IconPencil, IconWorld }
 
 import { AppShell } from "~/components/app-shell"
 import { ClaudeImportHint } from "~/components/claude-import-hint"
+import { ResumePreviewPanel } from "~/components/resume-preview-panel"
 import { Button } from "~/components/ui/button"
 import { Input } from "~/components/ui/input"
 import {
@@ -227,7 +228,7 @@ function ProfileOverview({ profile, findings }: { profile: Profile; findings: Fi
   const education = profile.education ?? []
 
   return (
-    <div className="grid items-start gap-8 xl:grid-cols-[minmax(0,48rem)_22rem]">
+    <div className="grid items-start gap-8 xl:grid-cols-2">
       <div className="flex flex-col gap-8">
         <header className="flex flex-wrap items-start justify-between gap-4">
           <div>
@@ -240,6 +241,8 @@ function ProfileOverview({ profile, findings }: { profile: Profile; findings: Fi
             Edit profile
           </Button>
         </header>
+
+        <ResumeCheck findings={findings} />
 
         {profile.summary && <p className="leading-relaxed">{profile.summary}</p>}
 
@@ -323,7 +326,11 @@ function ProfileOverview({ profile, findings }: { profile: Profile; findings: Fi
         </OverviewSection>
       </div>
 
-      <ResumeCheck findings={findings} />
+      <ResumePreviewPanel
+        profile={profile}
+        title="Preview"
+        note="Your master resume as recruiters see it. Each job gets its own tailored copy."
+      />
     </div>
   )
 }
@@ -334,7 +341,7 @@ function ResumeCheck({ findings }: { findings: Finding[] }) {
   const suggestions = findings.length - fixes
 
   return (
-    <aside aria-labelledby="resume-check" className="flex flex-col gap-3 rounded-xl border p-4 xl:sticky xl:top-0">
+    <aside aria-labelledby="resume-check" className="flex flex-col gap-3 rounded-xl border p-4">
       <div className="flex items-center gap-2">
         {findings.length === 0 ? (
           <IconCircleCheck className="size-5 text-emerald-600 dark:text-emerald-400" />

@@ -1,9 +1,12 @@
+import { useState } from "react"
 import { data, redirect } from "react-router"
 import type { Route } from "./+types/user-edit"
 
 import { AppShell } from "~/components/app-shell"
 import { ClaudeImportHint } from "~/components/claude-import-hint"
 import { friendlyProfileError, ProfileEditor } from "~/components/profile-editor"
+import { ResumePreviewPanel } from "~/components/resume-preview-panel"
+import type { Profile } from "~/lib/db/profile.server"
 import { getProfile, getResumeImport, saveProfile, ValidationError } from "~/lib/db/index.server"
 import { detectBasics } from "~/lib/import/detect"
 
@@ -37,6 +40,8 @@ export async function action({ request }: Route.ActionArgs) {
 
 export default function EditProfile({ loaderData, actionData }: Route.ComponentProps) {
   const { isNew, initial, resumeImport } = loaderData
+  // The editor reports the whole profile on every change (and once on mount).
+  const [draft, setDraft] = useState<Profile | null>(null)
 
   return (
     <AppShell crumbs={[{ label: "Your details", to: "/user" }, { label: isNew ? "Set up" : "Edit" }]}>
@@ -62,7 +67,16 @@ export default function EditProfile({ loaderData, actionData }: Route.ComponentP
         </details>
       )}
 
-      <ProfileEditor initial={initial} error={actionData?.error} cancelTo="/user" />
+      <div className="grid items-start gap-8 xl:grid-cols-2">
+        <ProfileEditor initial={initial} error={actionData?.error} cancelTo="/user" onChange={setDraft} />
+        {draft && (
+          <ResumePreviewPanel
+            profile={draft}
+            title="Preview"
+            note="Updates as you edit, including changes you haven't saved."
+          />
+        )}
+      </div>
     </AppShell>
   )
 }
