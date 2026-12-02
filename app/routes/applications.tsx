@@ -1,10 +1,26 @@
-import { data, Form, Link, NavLink } from "react-router"
+import { data, Form, Link, NavLink, useLocation, useSearchParams } from "react-router"
 import type { Route } from "./+types/applications"
-import { IconPencil, IconPlus, IconSparkles } from "@tabler/icons-react"
+import { IconPencil, IconPlus, IconSortAscending, IconSortDescending, IconSparkles } from "@tabler/icons-react"
 
 import { AppShell } from "~/components/app-shell"
 import { JobMatchBadge, JobMatchDetails } from "~/components/job-match"
 import { Button } from "~/components/ui/button"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "~/components/ui/select"
+import {
+  applyListOptions,
+  defaultDir,
+  isFiltered,
+  parseListOptions,
+  type ListOptions,
+  type SortField,
+  type TailoredFilter,
+} from "~/lib/application-list"
 import { APPLICATION_STATUSES, type ApplicationStatus } from "~/lib/application-status"
 import {
   deleteApplication,
@@ -31,7 +47,9 @@ export function meta({ params }: Route.MetaArgs) {
 export function loader({ params, request }: Route.LoaderArgs) {
   const status = parseStatusParam(params.status)
   const profile = getProfile()
-  const applications = listApplications(status).map(({ resume, jobDescription, ...app }) => {
+  const url = new URL(request.url)
+  const options = parseListOptions(url.searchParams)
+  const all = listApplications(status).map(({ resume, jobDescription, ...app }) => {
     // Score the tailored resume if there is one, otherwise the master resume.
     const scored = resume ?? profile
     return {
@@ -42,9 +60,10 @@ export function loader({ params, request }: Route.LoaderArgs) {
       match: scored && jobDescription ? matchJob(scored, jobDescription) : null,
     }
   })
+  const applications = applyListOptions(all, options)
   // Set by the add-application page, to open the new application's breakdown.
-  const opened = Number(new URL(request.url).searchParams.get("match")) || null
-  return { status, applications, hasProfile: Boolean(profile), opened }
+  const opened = Number(url.searchParams.get("match")) || null
+  return { status, applications, total: all.length, options, hasProfile: Boolean(profile), opened }
 }
 
 export async function action({ request }: Route.ActionArgs) {
@@ -68,7 +87,12 @@ export async function action({ request }: Route.ActionArgs) {
 }
 
 export default function Applications({ loaderData, actionData }: Route.ComponentProps) {
-  const { status, applications, hasProfile, opened } = loaderData
+  const { status, applications, total, options, hasProfile, opened } = loaderData
+  const { search } = useLocation()
+  // Keep sort and filter when switching status tabs (but not the one-off ?match=).
+  const keep = new URLSearchParams(search)
+  keep.delete("match")
+  const keptSearch = keep.size ? `?${keep}` : ""
 
   return (
     <AppShell
@@ -94,7 +118,7 @@ export default function Applications({ loaderData, actionData }: Route.Component
           (tab) => (
             <NavLink
               key={tab.to}
-              to={tab.to}
+              to={{ pathname: tab.to, search: keptSearch }}
               end
               className={({ isActive }) =>
                 `-mb-px border-b-2 px-3 py-2 text-sm font-medium transition-colors ${
@@ -108,6 +132,8 @@ export default function Applications({ loaderData, actionData }: Route.Component
         )}
       </nav>
 
+      <ListToolbar options={options} shown={applications.length} total={total} />
+
       {actionData?.error && (
         <p role="alert" className="text-sm text-destructive">
           {actionData.error}
@@ -115,7 +141,12 @@ export default function Applications({ loaderData, actionData }: Route.Component
       )}
 
       <section className="rounded-xl border">
-        {applications.length === 0 ? (
+        {applications.length === 0 && total > 0 ? (
+          <div className="flex flex-col items-center gap-3 p-10 text-center">
+            <p className="text-sm text-muted-foreground">No applications match this filter.</p>
+            <ClearFilterButton />
+          </div>
+        ) : applications.length === 0 ? (
           <div className="flex flex-col items-center gap-3 p-10 text-center">
             <p className="text-sm text-muted-foreground">
               {status ? `No ${status} applications.` : "No applications yet."}
@@ -132,7 +163,9 @@ export default function Applications({ loaderData, actionData }: Route.Component
               <li key={app.id} className="flex flex-wrap items-center gap-3 p-4">
                 <div className="min-w-0 flex-1">
                   <p className="flex items-center gap-2 font-medium">
-                    <span className="truncate">{app.role}</span>
+                    <Link to={`/applications/${app.id}/edit`} className="truncate hover:underline underline-offset-4">
+                      {app.role}
+                    </Link>
                     {app.match && <JobMatchBadge match={app.match} />}
                     {app.tailored && (
                       <span className="shrink-0 rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300">
@@ -169,13 +202,13 @@ export default function Applications({ loaderData, actionData }: Route.Component
                     ))}
                   </select>
                 </Form>
-                <Button variant="outline" size="sm" nativeButton={false} render={<Link to={`/applications/${app.id}/resume`} />}>
+                <Button variant="outline" size="sm" nativeButton={false} render={<Link to={`/applications/${app.id}/edit`} />}>
                   <IconSparkles />
                   {app.tailored ? "Edit tailored resume" : "Tailor resume"}
                 </Button>
-                <Button variant="ghost" size="sm" nativeButton={false} render={<Link to={`/applications/${app.id}/edit`} />}>
+                <Button variant="ghost" size="sm" nativeButton={false} render={<Link to={`/applications/${app.id}/edit?tab=details`} />}>
                   <IconPencil />
-                  Edit
+                  Edit details
                 </Button>
                 <Form
                   method="post"
@@ -206,5 +239,105 @@ export default function Applications({ loaderData, actionData }: Route.Component
         )}
       </section>
     </AppShell>
+  )
+}
+
+const SORT_LABELS: Record<SortField, string> = { added: "Date added", title: "Title", score: "Match score" }
+const TAILORED_LABELS: Record<TailoredFilter, string> = { all: "All resumes", yes: "Tailored", no: "Not tailored" }
+
+/** Puts list options in the URL, leaving out defaults so plain /applications stays plain. */
+function useSetListOption() {
+  const [, setSearchParams] = useSearchParams()
+  return (patch: Partial<ListOptions>) =>
+    setSearchParams(
+      (params) => {
+        const next = { ...parseListOptions(params), ...patch }
+        // A new sort field starts in its natural direction.
+        if (patch.sort && !patch.dir) next.dir = defaultDir(patch.sort)
+        params.delete("match")
+        const set = (key: string, value: string, fallback: string) =>
+          value === fallback ? params.delete(key) : params.set(key, value)
+        set("sort", next.sort, "added")
+        set("dir", next.dir, defaultDir(next.sort))
+        set("tailored", next.tailored, "all")
+        return params
+      },
+      { preventScrollReset: true },
+    )
+}
+
+function ClearFilterButton() {
+  const setOption = useSetListOption()
+  return (
+    <Button variant="outline" size="sm" onClick={() => setOption({ tailored: "all" })}>
+      Clear filter
+    </Button>
+  )
+}
+
+/** Sort field, direction, and the tailored filter. */
+function ListToolbar({ options, shown, total }: { options: ListOptions; shown: number; total: number }) {
+  const setOption = useSetListOption()
+  const asc = options.dir === "asc"
+  const dirLabel =
+    options.sort === "title"
+      ? asc ? "A to Z" : "Z to A"
+      : options.sort === "score"
+        ? asc ? "Lowest first" : "Highest first"
+        : asc ? "Oldest first" : "Newest first"
+
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <Select
+        value={options.sort}
+        items={SORT_LABELS}
+        onValueChange={(value) => value && setOption({ sort: value as SortField })}
+      >
+        <SelectTrigger size="sm" aria-label="Sort by" className="min-w-40">
+          <span className="text-muted-foreground">Sort:</span>
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {Object.entries(SORT_LABELS).map(([value, text]) => (
+            <SelectItem key={value} value={value}>
+              {text}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+
+      <Button
+        variant="outline"
+        size="sm"
+        onClick={() => setOption({ dir: asc ? "desc" : "asc" })}
+        aria-label={`Sort direction: ${dirLabel}. Click to reverse.`}
+      >
+        {asc ? <IconSortAscending /> : <IconSortDescending />}
+        {dirLabel}
+      </Button>
+
+      <Select
+        value={options.tailored}
+        items={TAILORED_LABELS}
+        onValueChange={(value) => value && setOption({ tailored: value as TailoredFilter })}
+      >
+        <SelectTrigger size="sm" aria-label="Filter by tailored resume" className="min-w-40">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {Object.entries(TAILORED_LABELS).map(([value, text]) => (
+            <SelectItem key={value} value={value}>
+              {text}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+
+      {isFiltered(options) && (
+        <p className="text-sm text-muted-foreground tabular-nums">
+          Showing {shown} of {total}
+        </p>
+      )}
+    </div>
   )
 }

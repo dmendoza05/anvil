@@ -39,15 +39,21 @@ The rules come from the [resume-builder skill](#resume-writing-standards).
 
 ## Job applications
 
-Each application on `/applications` shows the date you added it. **Edit** changes the company,
-role, link, job description or status.
+Each application on `/applications` shows the date you added it. Click its title to open its
+page, which has three tabs:
 
-**Tailor resume** opens a copy of your master resume for that job, with the skills, bullets
-and projects the posting asks for moved to the top. Nothing is added or reworded. Edit it
-there: the keyword match score and the list of missing keywords update as you type. Saving
-stores it with that application only, so your master resume doesn't change. To have Claude
-rewrite it instead, copy the Claude Code command shown on the same page
-(see [Use it with Claude Code](#use-it-with-claude-code)).
+- **Resume** opens a copy of your master resume for that job, with the skills, bullets and
+  projects the posting asks for moved to the top. Nothing is added or reworded. Edit it next to
+  a live preview: the keyword match score and the list of missing keywords update as you type.
+  Saving stores it with that application only, so your master resume doesn't change.
+  **Download PDF** saves the resume as a PDF. To have Claude rewrite it instead, use
+  **Tailor with Claude** or the Claude Code command shown on the page
+  (see [Use it with Claude Code](#use-it-with-claude-code)).
+- **Before and after** shows your master resume and the tailored one side by side, with what
+  was added and left out highlighted.
+- **Job details** changes the company, role, link, job description or status.
+
+Unsaved edits on one tab are kept when you switch to another.
 
 ## Keyword match score
 

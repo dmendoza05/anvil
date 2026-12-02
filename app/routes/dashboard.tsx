@@ -90,7 +90,11 @@ export default function Dashboard({ loaderData }: Route.ComponentProps) {
             {recent.map((app) => (
               <li key={app.id} className="flex items-center justify-between gap-3 px-4 py-3">
                 <div className="min-w-0">
-                  <p className="truncate font-medium">{app.role}</p>
+                  <p className="truncate font-medium">
+                    <Link to={`/applications/${app.id}/edit`} className="hover:underline underline-offset-4">
+                      {app.role}
+                    </Link>
+                  </p>
                   <p className="truncate text-sm text-muted-foreground">{app.company}</p>
                 </div>
                 <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-xs capitalize">{app.status}</span>

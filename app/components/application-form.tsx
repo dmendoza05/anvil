@@ -26,7 +26,8 @@ export function ApplicationForm({
   error?: string | null
 }) {
   const navigation = useNavigation()
-  const saving = navigation.state === "submitting"
+  // Only this form's submission: the application page also holds the resume editor.
+  const saving = navigation.state === "submitting" && navigation.formData?.has("company") === true
 
   return (
     <Form method="post" className="flex max-w-2xl flex-col gap-5">

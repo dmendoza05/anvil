@@ -158,7 +158,8 @@ export function ProfileEditor({
   const profile = useMemo(() => fromDraft(draft), [draft])
   useEffect(() => onChange?.(profile), [profile, onChange])
   const navigation = useNavigation()
-  const saving = navigation.state === "submitting"
+  // Only this form's submission: a page can hold other forms (the application page does).
+  const saving = navigation.state === "submitting" && navigation.formData?.has("profile") === true
 
   const set = <K extends keyof Draft>(key: K, value: Draft[K]) => setDraft((d) => ({ ...d, [key]: value }))
 
@@ -317,7 +318,8 @@ export function ProfileEditor({
         </Field>
       </Section>
 
-      <div className="sticky bottom-0 flex items-center gap-3 border-t bg-background py-4">
+      {/* The shadow covers the scroll area's bottom padding, so nothing shows below the bar. */}
+      <div className="sticky bottom-0 z-10 flex items-center gap-3 border-t bg-background py-4 shadow-[0_1rem_0_0_var(--background)]">
         <Button type="submit" size="lg" disabled={saving}>
           {saving ? "Saving…" : submitLabel}
         </Button>
