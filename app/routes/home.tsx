@@ -2,7 +2,7 @@ import { Link } from "react-router";
 import type { Route } from "./+types/home";
 import { AppLogo } from "~/components/app-logo";
 import { Button } from "~/components/ui/button";
-import { ZippyBoulder } from "~/components/shaders/zippy-boulder";
+import { HeroBackground } from "~/components/shaders/hero-background";
 
 export function meta({}: Route.MetaArgs) {
   return [
@@ -17,7 +17,7 @@ export function meta({}: Route.MetaArgs) {
 export default function Home() {
   return (
     <main className="relative isolate flex min-h-svh items-center justify-center overflow-hidden">
-      <ZippyBoulder className="absolute inset-0 -z-10 h-full w-full" />
+      <HeroBackground className="absolute inset-0 -z-10" />
       <div className="flex flex-col items-center gap-8 px-6 text-center text-white">
         <div className="flex flex-col items-center gap-5">
           <AppLogo className="size-20 drop-shadow-lg sm:size-24" decorative />

@@ -1,9 +1,10 @@
-import { data, redirect } from "react-router"
+import { data, Link, redirect } from "react-router"
 import type { Route } from "./+types/applications-edit"
 
 import { ApplicationForm } from "~/components/application-form"
 import { AppShell } from "~/components/app-shell"
-import { getApplication, updateApplication, ValidationError } from "~/lib/db/index.server"
+import { ResumePreviewPanel } from "~/components/resume-preview-panel"
+import { getApplication, getProfile, updateApplication, ValidationError } from "~/lib/db/index.server"
 import { formatDate } from "~/lib/format-date"
 
 function parseId(id: string): number {
@@ -20,7 +21,14 @@ export function loader({ params }: Route.LoaderArgs) {
   const app = getApplication(parseId(params.id))
   if (!app) throw data("Not found", { status: 404 })
   const { resume, ...application } = app
-  return { application, added: formatDate(app.createdAt), updated: formatDate(app.updatedAt) }
+  return {
+    application,
+    added: formatDate(app.createdAt),
+    updated: formatDate(app.updatedAt),
+    // The resume you'd send for this job: the tailored one, or the master until it's tailored.
+    preview: resume ?? getProfile(),
+    tailored: Boolean(resume),
+  }
 }
 
 export async function action({ params, request }: Route.ActionArgs) {
@@ -36,7 +44,7 @@ export async function action({ params, request }: Route.ActionArgs) {
 }
 
 export default function EditApplication({ loaderData, actionData }: Route.ComponentProps) {
-  const { application, added, updated } = loaderData
+  const { application, added, updated, preview, tailored } = loaderData
 
   return (
     <AppShell crumbs={[{ label: "Job Applications", to: "/applications" }, { label: "Edit" }]}>
@@ -48,12 +56,36 @@ export default function EditApplication({ loaderData, actionData }: Route.Compon
         </p>
       </header>
 
-      <ApplicationForm
-        initial={application}
-        submitLabel="Save changes"
-        cancelTo="/applications"
-        error={actionData?.error}
-      />
+      <div className="grid items-start gap-8 xl:grid-cols-2">
+        <ApplicationForm
+          initial={application}
+          submitLabel="Save changes"
+          cancelTo="/applications"
+          error={actionData?.error}
+        />
+        {preview ? (
+          <ResumePreviewPanel
+            profile={preview}
+            company={application.company}
+            title={tailored ? "Your resume for this job" : "Your master resume"}
+            note={
+              <>
+                {tailored ? "Tailored for this application. " : "Not tailored for this job yet. "}
+                <Link to={`/applications/${application.id}/resume`} className="underline underline-offset-4">
+                  {tailored ? "Edit tailored resume" : "Tailor it"}
+                </Link>
+              </>
+            }
+          />
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            <Link to="/user" className="underline underline-offset-4">
+              Set up your profile
+            </Link>{" "}
+            to see your resume here.
+          </p>
+        )}
+      </div>
     </AppShell>
   )
 }

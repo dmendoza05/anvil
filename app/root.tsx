@@ -5,14 +5,22 @@ import {
   Outlet,
   Scripts,
   ScrollRestoration,
+  useRouteLoaderData,
 } from "react-router";
 
 import type { Route } from "./+types/root";
+import { canRunClaude } from "~/lib/claude-runner.server";
 import { getCurrentUser } from "~/lib/current-user.server";
+import { themeFromCookieHeader, themeScript } from "~/lib/theme";
 import "./app.css";
 
 export function loader({ request }: Route.LoaderArgs) {
-  return { user: getCurrentUser(request) };
+  return {
+    user: getCurrentUser(request),
+    theme: themeFromCookieHeader(request.headers.get("Cookie")),
+    /** Show "Ask Claude" buttons: the local user, with Claude Code installed. */
+    canRunClaude: canRunClaude(request),
+  };
 }
 
 export const links: Route.LinksFunction = () => [
@@ -33,10 +41,19 @@ export const links: Route.LinksFunction = () => [
 ];
 
 export function Layout({ children }: { children: React.ReactNode }) {
+  // Missing when the root loader failed (error page): fall back to the OS setting.
+  const theme = useRouteLoaderData<typeof loader>("root")?.theme ?? "system";
   return (
-    <html lang="en">
+    <html
+      lang="en"
+      data-theme={theme}
+      className={theme === "dark" ? "dark" : undefined}
+      // The head script may add "dark" for the system theme before React hydrates.
+      suppressHydrationWarning
+    >
       <head>
         <meta charSet="utf-8" />
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <Meta />
         <Links />

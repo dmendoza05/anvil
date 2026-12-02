@@ -1,9 +1,18 @@
 import { Shader, CursorRipples, MeshGradient, Truchet } from "shaders/react";
 
 // "Zippy Boulder" — saved shader 4753735 from the Shaders editor.
-export function ZippyBoulder({ className }: { className?: string }) {
+// Loaded lazily by HeroBackground: the shaders library is ~1.5 MB.
+export default function ZippyBoulder({
+  className,
+  style,
+  onReady,
+}: {
+  className?: string;
+  style?: React.CSSProperties;
+  onReady?: () => void;
+}) {
   return (
-    <Shader className={className}>
+    <Shader className={className} style={style} onReady={onReady}>
       <MeshGradient
         drift={0.93}
         smoothness={1.03}

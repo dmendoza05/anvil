@@ -2,6 +2,8 @@ import { Fragment } from "react"
 import { Link } from "react-router"
 
 import { AppSidebar } from "~/components/app-sidebar"
+import { ClaudeJobStatus } from "~/components/claude-run"
+import { ModeToggle } from "~/components/mode-toggle"
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -30,8 +32,9 @@ export function AppShell({
   return (
     <SidebarProvider>
       <AppSidebar />
-      <SidebarInset>
-        <header className="flex h-16 shrink-0 items-center gap-2 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12">
+      {/* The page fills the window: the header stays put and only the content below it scrolls. */}
+      <SidebarInset className="h-svh overflow-hidden">
+        <header className="flex h-16 shrink-0 items-center gap-2 border-b transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12">
           <div className="flex items-center gap-2 px-4">
             <SidebarTrigger className="-ml-1" />
             <Separator
@@ -57,8 +60,15 @@ export function AppShell({
               </BreadcrumbList>
             </Breadcrumb>
           </div>
+          <div className="ml-auto px-4">
+            <ModeToggle />
+          </div>
         </header>
-        <div className="flex flex-1 flex-col gap-6 p-4 pt-0">{children}</div>
+        {/* A size container, so pages can fit a workspace to the visible height (100cqh). */}
+        <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto p-4 [container-type:size]">
+          <ClaudeJobStatus />
+          {children}
+        </div>
       </SidebarInset>
     </SidebarProvider>
   )

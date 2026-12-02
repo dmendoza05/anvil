@@ -4,6 +4,11 @@ import type { Route } from "./+types/applications-resume"
 import { IconCheck, IconCopy } from "@tabler/icons-react"
 
 import { AppShell } from "~/components/app-shell"
+import { AskClaudeButton, useCanRunClaude } from "~/components/claude-run"
+import { DiffLegend, ResumePreview } from "~/components/resume-preview"
+import { DownloadPdfButton, ResumePreviewPanel } from "~/components/resume-preview-panel"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "~/components/ui/tabs"
+import { canRunClaude, findRunningJob } from "~/lib/claude-runner.server"
 import { JobMatchBadge } from "~/components/job-match"
 import { friendlyProfileError, ProfileEditor } from "~/components/profile-editor"
 import { Button } from "~/components/ui/button"
@@ -28,7 +33,7 @@ export function meta({ loaderData }: Route.MetaArgs) {
   return [{ title: `Tailor resume${app ? ` for ${app.role} at ${app.company}` : ""} · Anvil` }]
 }
 
-export function loader({ params }: Route.LoaderArgs) {
+export function loader({ params, request }: Route.LoaderArgs) {
   const app = getApplication(parseId(params.id))
   if (!app) throw data("Not found", { status: 404 })
   const profile = getProfile()
@@ -45,6 +50,10 @@ export function loader({ params }: Route.LoaderArgs) {
     initial: app.resume ?? prioritizeForJob(profile, app.jobDescription),
     saved: Boolean(app.resume),
     masterScore: matchJob(profile, app.jobDescription)?.score ?? null,
+    /** For the before/after comparison. */
+    master: profile,
+    /** A Claude run already tailoring this application (from another tab, or before a reload). */
+    claudeJobId: canRunClaude(request) ? (findRunningJob({ kind: "tailor", applicationId: app.id })?.id ?? null) : null,
   }
 }
 
@@ -90,6 +99,9 @@ export default function TailorResume({ loaderData, actionData }: Route.Component
           initial={loaderData.initial}
           saved={loaderData.saved}
           masterScore={loaderData.masterScore}
+          master={loaderData.master}
+          claudeJobId={loaderData.claudeJobId}
+          company={application.company}
           error={actionData?.error}
         />
       ) : (
@@ -118,6 +130,9 @@ function Tailor({
   initial,
   saved,
   masterScore,
+  master,
+  claudeJobId,
+  company,
   error,
 }: {
   applicationId: number
@@ -125,26 +140,20 @@ function Tailor({
   initial: Profile
   saved: boolean
   masterScore: number | null
+  master: Profile
+  claudeJobId: string | null
+  company: string
   error?: string
 }) {
   const [resume, setResume] = useState(initial)
+  const [view, setView] = useState<"edit" | "compare">("edit")
   // matchJob is plain TypeScript, so the score updates as you type.
   const match = useMemo(() => matchJob(resume, jobDescription), [resume, jobDescription])
   const skillsOnly = match?.matched.filter((k) => k.skillsOnly) ?? []
 
   return (
-    <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,48rem)_20rem]">
-      <div className="order-2 lg:order-1">
-        <ProfileEditor
-          initial={initial}
-          error={error}
-          cancelTo="/applications"
-          submitLabel="Save tailored resume"
-          onChange={setResume}
-        />
-      </div>
-
-      <aside className="order-1 flex flex-col gap-4 lg:sticky lg:top-4 lg:order-2">
+    <div className="flex flex-col gap-6">
+      <div className="grid items-start gap-4 lg:grid-cols-2">
         <section className="flex flex-col gap-3 rounded-xl border p-4 text-sm">
           <h2 className="font-semibold">Keyword match</h2>
           {match ? (
@@ -196,30 +205,132 @@ function Tailor({
           )}
         </section>
 
-        <ClaudeCodeTailor applicationId={applicationId} />
+        <div className="flex flex-col gap-2">
+          <ClaudeCodeTailor applicationId={applicationId} activeJobId={claudeJobId} />
+          {saved && (
+            <Form
+              method="post"
+              onSubmit={(e) => {
+                if (!confirm("Discard this tailored resume and start again from your master resume?")) e.preventDefault()
+              }}
+            >
+              <input type="hidden" name="intent" value="reset" />
+              <Button type="submit" variant="ghost" size="sm">
+                Start over from master resume
+              </Button>
+            </Form>
+          )}
+        </div>
+      </div>
 
-        {saved && (
-          <Form
-            method="post"
-            onSubmit={(e) => {
-              if (!confirm("Discard this tailored resume and start again from your master resume?")) e.preventDefault()
-            }}
-          >
-            <input type="hidden" name="intent" value="reset" />
-            <Button type="submit" variant="ghost" size="sm">
-              Start over from master resume
-            </Button>
-          </Form>
-        )}
-      </aside>
+      {/*
+        On wide screens the workspace is exactly the visible height (100cqh): scrolled
+        into view, the tabs sit at the top and the editor and preview scroll on their
+        own below them. Narrower, everything flows and the tabs stick to the top.
+      */}
+      <Tabs
+        value={view}
+        onValueChange={(v) => setView(v as typeof view)}
+        className="gap-4 xl:h-[100cqh] xl:min-h-0"
+      >
+        <TabsList className="sticky top-0 z-10 shrink-0 xl:static">
+          <TabsTrigger value="edit">Edit</TabsTrigger>
+          <TabsTrigger value="compare">Before and after</TabsTrigger>
+        </TabsList>
+
+        {/* Kept mounted so unsaved edits survive a look at the comparison. */}
+        <TabsContent value="edit" keepMounted className="xl:min-h-0">
+          <div className="grid items-start gap-8 xl:h-full xl:grid-cols-2">
+            <div className="xl:h-full xl:overflow-y-auto xl:pr-3">
+              <ProfileEditor
+                initial={initial}
+                error={error}
+                cancelTo="/applications"
+                submitLabel="Save tailored resume"
+                onChange={setResume}
+              />
+            </div>
+            <ResumePreviewPanel
+              profile={resume}
+              title="Preview"
+              note="Updates as you edit, including changes you haven't saved."
+              company={company}
+              fill
+            />
+          </div>
+        </TabsContent>
+
+        <TabsContent value="compare" className="flex flex-col gap-4 xl:min-h-0 xl:overflow-y-auto">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <DiffLegend />
+            <DownloadPdfButton profile={resume} company={company} />
+          </div>
+          <div className="grid items-start gap-6 xl:grid-cols-2">
+            <div className="flex flex-col gap-2">
+              <h2 className="text-sm font-semibold">Before: your master resume</h2>
+              <ResumePreview profile={master} compareTo={resume} side="before" />
+            </div>
+            <div className="flex flex-col gap-2">
+              <h2 className="text-sm font-semibold">After: tailored for {company}</h2>
+              <ResumePreview profile={resume} compareTo={master} side="after" />
+            </div>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            Your master resume doesn't change: the tailored copy is saved to this application only.
+          </p>
+        </TabsContent>
+      </Tabs>
     </div>
   )
 }
 
-/** The Claude Code command that tailors this application, with a copy button. */
-function ClaudeCodeTailor({ applicationId }: { applicationId: number }) {
+/**
+ * Lets Claude Code tailor this application: a button when Anvil is open on this
+ * computer with Claude Code installed, otherwise the command with a copy button.
+ */
+function ClaudeCodeTailor({ applicationId, activeJobId }: { applicationId: number; activeJobId: string | null }) {
   const command = `/mcp__anvil__tailor_resume ${applicationId}`
   const [copied, setCopied] = useState(false)
+
+  if (useCanRunClaude()) {
+    return (
+      <section className="flex flex-col items-start gap-2 rounded-xl border p-4 text-sm">
+        <h2 className="font-semibold">Let Claude tailor it</h2>
+        <p className="text-muted-foreground">
+          Claude rewrites bullets in the posting's terms, using only facts from your profile. Where it needs a number
+          you haven't given, it leaves it out and tells you.
+        </p>
+        <AskClaudeButton
+          task="tailor"
+          applicationId={applicationId}
+          activeJobId={activeJobId}
+          confirm={{
+            title: "Run Claude Code on this computer?",
+            action: "Tailor with Claude",
+            description: (
+              <div className="flex flex-col gap-2">
+                <p>
+                  Anvil starts Claude Code in the background. It reads your master resume and this job description,
+                  then saves a tailored copy to this application only. Your master resume, skills included, stays as
+                  it is.
+                </p>
+                <p>
+                  It uses your Claude account's usage and takes a few minutes. Unsaved edits on this page are replaced
+                  when it saves.
+                </p>
+              </div>
+            ),
+          }}
+        >
+          Tailor with Claude
+        </AskClaudeButton>
+        <p className="text-xs text-muted-foreground">
+          Unsaved edits on this page are replaced when Claude saves. To answer Claude's questions as it works, run{" "}
+          <code className="font-mono">{command}</code> in Claude Code instead.
+        </p>
+      </section>
+    )
+  }
 
   return (
     <section className="flex flex-col gap-2 rounded-xl border p-4 text-sm">

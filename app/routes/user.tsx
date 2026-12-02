@@ -334,10 +334,10 @@ function ResumeCheck({ findings }: { findings: Finding[] }) {
   const suggestions = findings.length - fixes
 
   return (
-    <aside aria-labelledby="resume-check" className="flex flex-col gap-3 rounded-xl border p-4 xl:sticky xl:top-4">
+    <aside aria-labelledby="resume-check" className="flex flex-col gap-3 rounded-xl border p-4 xl:sticky xl:top-0">
       <div className="flex items-center gap-2">
         {findings.length === 0 ? (
-          <IconCircleCheck className="size-5 text-emerald-600" />
+          <IconCircleCheck className="size-5 text-emerald-600 dark:text-emerald-400" />
         ) : (
           <IconListCheck className="size-5 text-muted-foreground" />
         )}
