@@ -23,6 +23,8 @@ export type Application = {
   resume: Profile | null;
   createdAt: string;
   updatedAt: string;
+  /** When it was archived, or null while it's active. */
+  archivedAt: string | null;
 };
 
 export type ApplicationInput = {
@@ -43,6 +45,7 @@ type Row = {
   resume: string | null;
   created_at: string;
   updated_at: string;
+  archived_at: string | null;
 };
 
 function fromRow(row: Row): Application {
@@ -56,6 +59,7 @@ function fromRow(row: Row): Application {
     resume: row.resume ? (JSON.parse(row.resume) as Profile) : null,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
+    archivedAt: row.archived_at,
   };
 }
 
@@ -76,14 +80,25 @@ export function parseApplicationInput(input: Record<string, unknown>): Applicati
   };
 }
 
-export function listApplications(status?: ApplicationStatus): Application[] {
-  const db = getDb();
-  const rows = (
-    status
-      ? db.prepare("SELECT * FROM applications WHERE status = ? ORDER BY created_at DESC").all(status)
-      : db.prepare("SELECT * FROM applications ORDER BY created_at DESC").all()
-  ) as Row[];
-  return rows.map(fromRow);
+/**
+ * Applications, newest first, optionally of one status. Archived ones are left
+ * out unless `archived` asks for them: "only" lists just those, "include" lists everything.
+ */
+export function listApplications(
+  status?: ApplicationStatus,
+  { archived = "exclude" }: { archived?: "exclude" | "only" | "include" } = {},
+): Application[] {
+  const where: string[] = [];
+  const args: string[] = [];
+  if (status) {
+    where.push("status = ?");
+    args.push(status);
+  }
+  if (archived === "exclude") where.push("archived_at IS NULL");
+  if (archived === "only") where.push("archived_at IS NOT NULL");
+  const sql = `SELECT * FROM applications ${where.length ? `WHERE ${where.join(" AND ")}` : ""}
+    ORDER BY ${archived === "only" ? "archived_at" : "created_at"} DESC`;
+  return (getDb().prepare(sql).all(...args) as Row[]).map(fromRow);
 }
 
 export function getApplication(id: number): Application | null {
@@ -143,6 +158,18 @@ export function clearTailoredResume(id: number): boolean {
     .prepare(
       `UPDATE applications SET resume = NULL, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
        WHERE id = ?`,
+    )
+    .run(id);
+  return Number(result.changes) > 0;
+}
+
+/** Archive an application, or bring it back. Leaves its updated_at alone: archiving doesn't change it. */
+export function setApplicationArchived(id: number, archived: boolean): boolean {
+  const result = getDb()
+    .prepare(
+      archived
+        ? "UPDATE applications SET archived_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ? AND archived_at IS NULL"
+        : "UPDATE applications SET archived_at = NULL WHERE id = ?",
     )
     .run(id);
   return Number(result.changes) > 0;

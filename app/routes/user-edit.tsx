@@ -44,7 +44,7 @@ export default function EditProfile({ loaderData, actionData }: Route.ComponentP
   const [draft, setDraft] = useState<Profile | null>(null)
 
   return (
-    <AppShell crumbs={[{ label: "Your details", to: "/user" }, { label: isNew ? "Set up" : "Edit" }]}>
+    <AppShell crumbs={[{ label: "Master Resume", to: "/user" }, { label: isNew ? "Set up" : "Edit" }]}>
       <header className="max-w-3xl">
         <h1 className="text-2xl font-semibold">{isNew ? "Finish your profile" : "Edit profile"}</h1>
         {isNew && resumeImport && (
@@ -67,7 +67,7 @@ export default function EditProfile({ loaderData, actionData }: Route.ComponentP
         </details>
       )}
 
-      <div className="grid items-start gap-8 xl:grid-cols-2">
+      <div className="grid grid-cols-1 items-start gap-8 xl:grid-cols-2">
         <ProfileEditor initial={initial} error={actionData?.error} cancelTo="/user" onChange={setDraft} />
         {draft && (
           <ResumePreviewPanel

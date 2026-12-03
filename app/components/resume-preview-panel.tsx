@@ -1,6 +1,7 @@
 import { useState } from "react"
 import { IconDownload, IconLoader2 } from "@tabler/icons-react"
 
+import { PaneHeading, usePaneToggle } from "~/components/collapsible-pane"
 import { ResumePreview } from "~/components/resume-preview"
 import { Button } from "~/components/ui/button"
 import type { Profile } from "~/lib/db/profile.server"
@@ -53,6 +54,7 @@ export function ResumePreviewPanel({
   note,
   company,
   fill = false,
+  collapsible = false,
   className,
 }: {
   profile: Profile
@@ -61,8 +63,11 @@ export function ResumePreviewPanel({
   company?: string
   /** Fill the parent's height and scroll inside it, instead of sticking to the top of the page. */
   fill?: boolean
+  /** While the page's columns are stacked (below xl), the title shows and hides the preview. */
+  collapsible?: boolean
   className?: string
 }) {
+  const { open, toggle, id, bodyProps } = usePaneToggle()
   return (
     <section
       aria-label="Resume preview"
@@ -74,13 +79,23 @@ export function ResumePreviewPanel({
       )}
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <div>
-          <h2 className="font-semibold">{title}</h2>
+        <div className={collapsible ? "min-w-0 flex-1" : undefined}>
+          {collapsible ? (
+            <PaneHeading title={title} open={open} onToggle={toggle} controls={id} />
+          ) : (
+            <h2 className="font-semibold">{title}</h2>
+          )}
           {note && <p className="text-xs text-muted-foreground">{note}</p>}
         </div>
         <DownloadPdfButton profile={profile} company={company} />
       </div>
-      <ResumePreview profile={profile} />
+      {collapsible ? (
+        <div {...bodyProps}>
+          <ResumePreview profile={profile} />
+        </div>
+      ) : (
+        <ResumePreview profile={profile} />
+      )}
     </section>
   )
 }

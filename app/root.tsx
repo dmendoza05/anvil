@@ -9,7 +9,7 @@ import {
 } from "react-router";
 
 import type { Route } from "./+types/root";
-import { getAvailableAgents } from "~/lib/agents/jobs.server";
+import { getAgentSetup, getAvailableAgents } from "~/lib/agents/jobs.server";
 import { getCurrentUser } from "~/lib/current-user.server";
 import { sidebarOpenFromCookie } from "~/lib/sidebar-state";
 import { themeFromCookieHeader, themeScript } from "~/lib/theme";
@@ -24,6 +24,8 @@ export async function loader({ request }: Route.LoaderArgs) {
     sidebarOpen: sidebarOpenFromCookie(request.headers.get("Cookie")),
     /** Which agents the "Ask Claude" buttons can use: none unless Anvil is open on this computer. */
     agents: await getAvailableAgents(request),
+    /** Each agent's setup and on/off switch, for the Settings menu. */
+    agentSetup: await getAgentSetup(request),
   };
 }
 
@@ -32,16 +34,6 @@ export const links: Route.LinksFunction = () => [
   { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
   // iOS needs a PNG here; it ignores SVG touch icons.
   { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
-  { rel: "preconnect", href: "https://fonts.googleapis.com" },
-  {
-    rel: "preconnect",
-    href: "https://fonts.gstatic.com",
-    crossOrigin: "anonymous",
-  },
-  {
-    rel: "stylesheet",
-    href: "https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap",
-  },
 ];
 
 export function Layout({ children }: { children: React.ReactNode }) {

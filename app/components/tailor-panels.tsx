@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { IconCheck, IconCopy } from "@tabler/icons-react"
+import { IconCheck, IconChevronDown, IconCopy } from "@tabler/icons-react"
 
 import { AskClaudeButton, useCanRunAgent } from "~/components/claude-run"
 import { JobMatchBadge } from "~/components/job-match"
@@ -17,34 +17,49 @@ export function KeywordMatchCard({
   saved: boolean
 }) {
   const skillsOnly = match?.matched.filter((k) => k.skillsOnly) ?? []
+  const [missingOpen, setMissingOpen] = useState(true)
   return (
     <section className="flex flex-col gap-3 rounded-xl border p-4 text-sm">
-      <h2 className="font-semibold">Keyword match</h2>
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="font-semibold">Keyword match</h2>
+        {match && <JobMatchBadge match={match} />}
+      </div>
       {match ? (
         <>
-          <p className="flex flex-wrap items-center gap-2">
-            <JobMatchBadge match={match} />
-            {masterScore !== null && match.score !== masterScore && (
-              <span className="text-muted-foreground tabular-nums">
-                {match.score > masterScore ? "up" : "down"} from {masterScore}% on your master resume
-              </span>
-            )}
-          </p>
+          {masterScore !== null && match.score !== masterScore && (
+            <p className="text-muted-foreground tabular-nums">
+              {match.score > masterScore ? "Up" : "Down"} from {masterScore}% on your master resume
+            </p>
+          )}
+          <hr className="border-border" />
           {match.missing.length > 0 ? (
             <div>
-              <p className="mb-1.5 font-medium">Missing from this resume</p>
-              <ul className="flex flex-wrap gap-1.5">
-                {match.missing.map((k) => (
-                  <li key={k.term} className="rounded-md border border-dashed px-2 py-0.5 text-xs">
-                    {k.term}
-                    {k.importance === "preferred" && <span className="text-muted-foreground"> · nice to have</span>}
-                  </li>
-                ))}
-              </ul>
-              <p className="mt-2 text-xs text-muted-foreground">
-                Add one only where it's true: in a bullet that shows where you used it, or in your skills if you
-                have it. Recruiters ask about everything on your resume.
-              </p>
+              <button
+                type="button"
+                aria-expanded={missingOpen}
+                aria-controls="missing-keywords"
+                onClick={() => setMissingOpen((o) => !o)}
+                className="flex w-full items-center justify-between gap-2 text-left font-medium hover:text-foreground/80"
+              >
+                Missing from this resume
+                <IconChevronDown
+                  className={`size-4 shrink-0 text-muted-foreground transition-transform ${missingOpen ? "rotate-180" : ""}`}
+                />
+              </button>
+              <div id="missing-keywords" hidden={!missingOpen} className="mt-1.5">
+                <ul className="flex flex-wrap gap-1.5">
+                  {match.missing.map((k) => (
+                    <li key={k.term} className="rounded-md border border-dashed px-2 py-0.5 text-xs">
+                      {k.term}
+                      {k.importance === "preferred" && <span className="text-muted-foreground"> · nice to have</span>}
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-2 text-xs text-muted-foreground">
+                  Add one only where it's true: in a bullet that shows where you used it, or in your skills if you have
+                  it. Recruiters ask about everything on your resume.
+                </p>
+              </div>
             </div>
           ) : (
             <p className="text-muted-foreground">This resume names every keyword Anvil found in the posting.</p>
@@ -81,8 +96,7 @@ export function ClaudeCodeTailor({ applicationId, activeJobId }: { applicationId
 
   if (useCanRunAgent()) {
     return (
-      <section className="flex flex-col items-start gap-2 rounded-xl border p-4 text-sm">
-        <h2 className="font-semibold">Let AI tailor it</h2>
+      <DrawerCard id="tailor-with-ai" title="Let AI tailor it" className="items-start">
         <p className="text-muted-foreground">
           The agent rewrites bullets in the posting's terms, using only facts from your profile. Where it needs a number
           you haven't given, it leaves it out and tells you.
@@ -134,13 +148,12 @@ export function ClaudeCodeTailor({ applicationId, activeJobId }: { applicationId
           Unsaved edits on this page are replaced when the agent saves. To answer Claude's questions as it works, run{" "}
           <code className="font-mono">{command}</code> in Claude Code instead.
         </p>
-      </section>
+      </DrawerCard>
     )
   }
 
   return (
-    <section className="flex flex-col gap-2 rounded-xl border p-4 text-sm">
-      <h2 className="font-semibold">Let Claude Code tailor it</h2>
+    <DrawerCard id="tailor-with-claude-code" title="Let Claude Code tailor it">
       <p className="text-muted-foreground">
         Claude rewrites bullets in the posting's terms, using only facts from your profile, and asks you for any
         numbers it needs. Run this in Claude Code from the Anvil folder, then refresh this page.
@@ -162,6 +175,43 @@ export function ClaudeCodeTailor({ applicationId, activeJobId }: { applicationId
         </Button>
       </div>
       <p className="text-xs text-muted-foreground">Unsaved edits on this page are replaced when Claude saves.</p>
+    </DrawerCard>
+  )
+}
+
+/** A card whose title is a toggle, with a chevron at its right edge, that shows or hides the rest. */
+function DrawerCard({
+  id,
+  title,
+  className = "",
+  children,
+}: {
+  id: string
+  title: string
+  /** Classes for the collapsible body. */
+  className?: string
+  children: React.ReactNode
+}) {
+  const [open, setOpen] = useState(true)
+  return (
+    <section className="rounded-xl border p-4 text-sm">
+      <h2>
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={id}
+          onClick={() => setOpen((o) => !o)}
+          className="flex w-full items-center justify-between gap-2 text-left font-semibold hover:text-foreground/80"
+        >
+          {title}
+          <IconChevronDown
+            className={`size-4 shrink-0 text-muted-foreground transition-transform ${open ? "rotate-180" : ""}`}
+          />
+        </button>
+      </h2>
+      <div id={id} hidden={!open} className={`mt-2 flex flex-col gap-2 ${className}`}>
+        {children}
+      </div>
     </section>
   )
 }

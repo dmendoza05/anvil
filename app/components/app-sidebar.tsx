@@ -5,7 +5,7 @@ import { Link } from "react-router"
 
 import { AppLogo } from "~/components/app-logo"
 import { NavMain } from "~/components/nav-main"
-import { NavUser } from "~/components/nav-user"
+import { NavSettings } from "~/components/nav-settings"
 import {
   Sidebar,
   SidebarContent,
@@ -18,8 +18,13 @@ import {
 } from "~/components/ui/sidebar"
 import {
   IconBriefcase,
+  IconCode,
+  IconFileCv,
+  IconLanguage,
   IconLayoutDashboard,
-  IconUser,
+  IconSchool,
+  IconTimeline,
+  IconTools,
 } from "@tabler/icons-react"
 
 const data = {
@@ -38,20 +43,22 @@ const data = {
         { title: "Pending", url: "/applications/pending" },
         { title: "Approved", url: "/applications/approved" },
         { title: "Declined", url: "/applications/declined" },
+        { title: "Archived", url: "/applications/archived" },
       ],
     },
     {
-      title: "Your details",
+      title: "Master Resume",
       url: "/user",
-      icon: <IconUser />,
-      items: [
-        { title: "Skills", url: "/user#skills" },
-        { title: "Experience", url: "/user#experience" },
-        { title: "Projects", url: "/user#projects" },
-        { title: "Education", url: "/user#education" },
-        { title: "Languages", url: "/user#languages" },
-      ],
+      icon: <IconFileCv />,
     },
+  ],
+  /** The master resume's sections, each a link to it on the Master Resume page. */
+  forge: [
+    { title: "Skills", url: "/user#skills", icon: <IconTools /> },
+    { title: "Experience", url: "/user#experience", icon: <IconTimeline /> },
+    { title: "Projects", url: "/user#projects", icon: <IconCode /> },
+    { title: "Education", url: "/user#education", icon: <IconSchool /> },
+    { title: "Languages", url: "/user#languages", icon: <IconLanguage /> },
   ],
 }
 
@@ -71,9 +78,10 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
       </SidebarHeader>
       <SidebarContent>
         <NavMain items={data.navMain} />
+        <NavMain label="The Forge" items={data.forge} />
       </SidebarContent>
       <SidebarFooter>
-        <NavUser />
+        <NavSettings />
       </SidebarFooter>
       <SidebarRail />
     </Sidebar>

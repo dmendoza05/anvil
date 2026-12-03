@@ -18,12 +18,12 @@ export function meta({}: Route.MetaArgs) {
 
 export default function Home() {
   return (
-    <main className="relative isolate flex min-h-svh items-center justify-center overflow-hidden">
+    <main className="relative isolate flex min-h-svh flex-col overflow-x-hidden">
       <HeroBackground className="absolute inset-0 -z-10" />
-      <div className="flex flex-col items-center gap-8 px-6 text-center text-white">
+      <div className="flex flex-1 flex-col items-center justify-center gap-8 px-6 pt-12 text-center text-white">
         <div className="flex flex-col items-center gap-5">
           <AppLogo className="size-20 drop-shadow-lg sm:size-24" decorative />
-          <h1 className="text-6xl font-bold tracking-tight drop-shadow-sm sm:text-8xl">
+          <h1 className="text-5xl font-bold tracking-tight drop-shadow-sm min-[400px]:text-6xl sm:text-8xl">
             Anvil
           </h1>
         </div>
@@ -31,12 +31,12 @@ export default function Home() {
           size="lg"
           nativeButton={false}
           render={<Link to="/dashboard" />}
-          className="h-12 rounded-full bg-white px-6 text-base text-[#144a67] hover:bg-white/90"
+          className="h-12 max-w-full rounded-full bg-white px-6 text-base whitespace-normal text-[#144a67] hover:bg-white/90"
         >
           Let&apos;s customize your resume
         </Button>
       </div>
-      <footer className="absolute inset-x-0 bottom-0 flex justify-center p-6">
+      <footer className="flex shrink-0 justify-center p-6">
         <a
           href={GITHUB_URL}
           target="_blank"

@@ -19,7 +19,7 @@ import { checkResume, type Finding } from "~/lib/resume-check"
 import { ACCEPTED_FILE_TYPES, MAX_UPLOAD_BYTES } from "~/lib/import/limits"
 
 export function meta({}: Route.MetaArgs) {
-  return [{ title: "Your details · Anvil" }]
+  return [{ title: "Master Resume · Anvil" }]
 }
 
 export function loader() {
@@ -75,7 +75,7 @@ export default function UserDetails({ loaderData, actionData }: Route.ComponentP
   const { profile, findings, pendingImport } = loaderData
 
   return (
-    <AppShell crumbs={[{ label: "Your details" }]}>
+    <AppShell crumbs={[{ label: "Master Resume" }]}>
       {pendingImport && <PendingImport sourceName={pendingImport.sourceName} hasProfile={Boolean(profile)} />}
       {profile ? (
         <ProfileOverview profile={profile} findings={findings} />
@@ -228,13 +228,13 @@ function ProfileOverview({ profile, findings }: { profile: Profile; findings: Fi
   const education = profile.education ?? []
 
   return (
-    <div className="grid items-start gap-8 xl:grid-cols-2">
+    <div className="grid grid-cols-1 items-start gap-8 xl:grid-cols-2">
       <div className="flex flex-col gap-8">
         <header className="flex flex-wrap items-start justify-between gap-4">
-          <div>
+          <div className="min-w-0">
             <h1 className="text-2xl font-semibold">{profile.name}</h1>
             {profile.headline && <p className="text-muted-foreground">{profile.headline}</p>}
-            {contacts.length > 0 && <p className="mt-1 text-sm text-muted-foreground">{contacts.join(" | ")}</p>}
+            {contacts.length > 0 && <p className="mt-1 text-sm wrap-anywhere text-muted-foreground">{contacts.join(" | ")}</p>}
           </div>
           <Button variant="outline" nativeButton={false} render={<Link to="/user/edit" />}>
             <IconPencil />
@@ -247,7 +247,7 @@ function ProfileOverview({ profile, findings }: { profile: Profile; findings: Fi
         {profile.summary && <p className="leading-relaxed">{profile.summary}</p>}
 
         <OverviewSection id="skills" title="Skills" empty={profile.skills.length === 0}>
-          <dl className="grid gap-2 text-sm sm:grid-cols-[10rem_1fr]">
+          <dl className="grid gap-2 text-sm sm:grid-cols-[minmax(6rem,10rem)_minmax(0,1fr)]">
             {profile.skills.map((group, i) => (
               <div key={i} className="contents">
                 <dt className="font-medium">{group.label}</dt>
@@ -291,7 +291,7 @@ function ProfileOverview({ profile, findings }: { profile: Profile; findings: Fi
           <ul className="flex flex-col gap-3 text-sm">
             {profile.projects.map((project, i) => (
               <li key={i}>
-                <p className="font-medium">
+                <p className="font-medium break-words">
                   {project.name}
                   {project.url && <span className="font-normal text-muted-foreground"> | {project.url}</span>}
                 </p>

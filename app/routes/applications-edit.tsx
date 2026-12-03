@@ -1,22 +1,36 @@
 import { useMemo, useState } from "react"
 import { data, Form, Link, redirect, useSearchParams } from "react-router"
 import type { Route } from "./+types/applications-edit"
-import { IconCircleCheck } from "@tabler/icons-react"
+import { IconArchive, IconArchiveOff, IconCircleCheck, IconTrash } from "@tabler/icons-react"
 
 import { ApplicationForm } from "~/components/application-form"
 import { AppShell } from "~/components/app-shell"
 import { friendlyProfileError, ProfileEditor } from "~/components/profile-editor"
 import { DiffLegend, ResumePreview } from "~/components/resume-preview"
 import { DownloadPdfButton, ResumePreviewPanel } from "~/components/resume-preview-panel"
+import { CollapsiblePane } from "~/components/collapsible-pane"
+import { JobMatchComparison } from "~/components/job-match"
 import { ClaudeCodeTailor, KeywordMatchCard } from "~/components/tailor-panels"
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "~/components/ui/alert-dialog"
 import { Button } from "~/components/ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "~/components/ui/tabs"
 import { findRunningJob, isLocalUser } from "~/lib/agents/jobs.server"
 import {
   clearTailoredResume,
+  deleteApplication,
   getApplication,
   getProfile,
   saveTailoredResume,
+  setApplicationArchived,
   updateApplication,
   ValidationError,
 } from "~/lib/db/index.server"
@@ -55,6 +69,7 @@ export async function loader({ params, request }: Route.LoaderArgs) {
     application,
     added: formatDate(app.createdAt),
     updated: formatDate(app.updatedAt),
+    archived: app.archivedAt ? formatDate(app.archivedAt) : null,
     hasProfile: Boolean(profile),
     tailoring:
       profile && app.jobDescription
@@ -84,9 +99,17 @@ export async function action({ params, request }: Route.ActionArgs) {
   const id = parseId(params.id)
   const form = await request.formData()
 
-  if (form.get("intent") === "reset") {
-    clearTailoredResume(id)
-    return redirect(`/applications/${id}/edit`)
+  switch (form.get("intent")) {
+    case "reset":
+      clearTailoredResume(id)
+      return redirect(`/applications/${id}/edit`)
+    case "archive":
+    case "unarchive":
+      setApplicationArchived(id, form.get("intent") === "archive")
+      return redirect(`/applications/${id}/edit`)
+    case "delete":
+      deleteApplication(id)
+      return redirect("/applications")
   }
 
   // The resume editor posts the whole resume as "profile"; the details form posts the fields.
@@ -111,7 +134,7 @@ export async function action({ params, request }: Route.ActionArgs) {
 }
 
 export default function ApplicationPage({ loaderData, actionData }: Route.ComponentProps) {
-  const { application, added, updated, tailoring, fallbackPreview, hasProfile } = loaderData
+  const { application, added, updated, archived, tailoring, fallbackPreview, hasProfile } = loaderData
   const result = actionData as ActionResult | undefined
   const [searchParams, setSearchParams] = useSearchParams()
 
@@ -133,19 +156,32 @@ export default function ApplicationPage({ loaderData, actionData }: Route.Compon
     () => (tailoring && resume ? matchJob(resume, tailoring.jobDescription) : null),
     [resume, tailoring],
   )
+  const masterMatch = useMemo(
+    () => (tailoring ? matchJob(tailoring.master, tailoring.jobDescription) : null),
+    [tailoring],
+  )
   const preview = resume ?? fallbackPreview
 
   return (
     <AppShell crumbs={[{ label: "Job Applications", to: "/applications" }, { label: application.company }]}>
       <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold">
-          {application.role} <span className="font-normal text-muted-foreground">at {application.company}</span>
-        </h1>
+        <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+          <h1 className="text-2xl font-semibold">
+            {application.role} <span className="font-normal text-muted-foreground">at {application.company}</span>
+          </h1>
+          <ApplicationActions role={application.role} company={application.company} archived={archived !== null} />
+        </div>
         <p className="text-sm text-muted-foreground">
           <span className="capitalize">{application.status}</span> · Added {added}
           {updated !== added && ` · last changed ${updated}`}. The tailored resume is saved to this application only;
           your master resume stays as it is.
         </p>
+        {archived && (
+          <p className="flex items-center gap-1.5 text-sm text-amber-700 dark:text-amber-400">
+            <IconArchive className="size-4" aria-hidden />
+            Archived {archived}: it's hidden from your lists and dashboard until you unarchive it.
+          </p>
+        )}
         {result?.saved && (
           <p role="status" className="flex items-center gap-1.5 text-sm text-emerald-700 dark:text-emerald-400">
             <IconCircleCheck className="size-4" aria-hidden />
@@ -154,29 +190,6 @@ export default function ApplicationPage({ loaderData, actionData }: Route.Compon
         )}
       </header>
 
-      {tailoring && (
-        <div className="grid items-start gap-4 lg:grid-cols-2">
-          <KeywordMatchCard match={match} masterScore={tailoring.masterScore} saved={tailoring.saved} />
-          <div className="flex flex-col gap-2">
-            <ClaudeCodeTailor applicationId={application.id} activeJobId={tailoring.claudeJobId} />
-            {tailoring.saved && (
-              <Form
-                method="post"
-                onSubmit={(e) => {
-                  if (!confirm("Discard this tailored resume and start again from your master resume?"))
-                    e.preventDefault()
-                }}
-              >
-                <input type="hidden" name="intent" value="reset" />
-                <Button type="submit" variant="ghost" size="sm">
-                  Start over from master resume
-                </Button>
-              </Form>
-            )}
-          </div>
-        </div>
-      )}
-
       {/*
         On wide screens the workspace is exactly the visible height (100cqh): scrolled
         into view, the tabs sit at the top and each column scrolls on its own below
@@ -184,21 +197,46 @@ export default function ApplicationPage({ loaderData, actionData }: Route.Compon
       */}
       <Tabs value={tab} onValueChange={(v) => setTab(v as Tab)} className="gap-4 xl:h-[100cqh] xl:min-h-0">
         {/* Narrow screens: a full-width band, its shadow covering the scroll area's top padding. */}
-        <div className="sticky top-0 z-10 -mx-4 shrink-0 bg-background px-4 pb-2 shadow-[0_-1rem_0_0_var(--background)] xl:static xl:m-0 xl:p-0 xl:shadow-none">
-          <TabsList>
+        <div className="sticky top-0 z-10 -mx-(--shell-pad) shrink-0 bg-background px-(--shell-pad) pb-2 shadow-[0_calc(-1*var(--shell-pad))_0_0_var(--background)] xl:static xl:m-0 xl:p-0 xl:shadow-none">
+          <TabsList className="max-w-full overflow-x-auto overflow-y-hidden">
             <TabsTrigger value="resume">Resume</TabsTrigger>
             <TabsTrigger value="compare" disabled={!tailoring}>
-              Before and after
+              <span className="sm:hidden">Compare</span>
+              <span className="hidden sm:inline">Before and after</span>
             </TabsTrigger>
             <TabsTrigger value="details">Job details</TabsTrigger>
           </TabsList>
         </div>
 
+        {/* The score and the AI tailor are about the resume, so the Job details tab leaves them out. */}
+        {tailoring && tab !== "details" && (
+          <div className="grid shrink-0 items-start gap-4 lg:grid-cols-2">
+            <KeywordMatchCard match={match} masterScore={tailoring.masterScore} saved={tailoring.saved} />
+            <div className="flex flex-col gap-2">
+              <ClaudeCodeTailor applicationId={application.id} activeJobId={tailoring.claudeJobId} />
+              {tailoring.saved && (
+                <Form
+                  method="post"
+                  onSubmit={(e) => {
+                    if (!confirm("Discard this tailored resume and start again from your master resume?"))
+                      e.preventDefault()
+                  }}
+                >
+                  <input type="hidden" name="intent" value="reset" />
+                  <Button type="submit" variant="ghost" size="sm">
+                    Start over from master resume
+                  </Button>
+                </Form>
+              )}
+            </div>
+          </div>
+        )}
+
         {/* Resume and details stay mounted, so unsaved edits survive switching tabs. */}
         <TabsContent value="resume" keepMounted className="xl:min-h-0">
           {tailoring && resume ? (
             <div className="grid items-start gap-8 xl:h-full xl:grid-cols-2">
-              <div className="xl:h-full xl:overflow-y-auto xl:pr-3">
+              <CollapsiblePane title="Resume" className="xl:h-full xl:overflow-y-auto xl:pr-3">
                 <ProfileEditor
                   // A fresh editor when the saved resume is discarded.
                   key={String(tailoring.saved)}
@@ -208,13 +246,14 @@ export default function ApplicationPage({ loaderData, actionData }: Route.Compon
                   submitLabel="Save tailored resume"
                   onChange={setResume}
                 />
-              </div>
+              </CollapsiblePane>
               <ResumePreviewPanel
                 profile={resume}
                 title="Preview"
                 note="Updates as you edit, including changes you haven't saved."
                 company={application.company}
                 fill
+                collapsible
               />
             </div>
           ) : (
@@ -239,33 +278,32 @@ export default function ApplicationPage({ loaderData, actionData }: Route.Compon
 
         {tailoring && resume && (
           <TabsContent value="compare" className="flex flex-col gap-4 xl:min-h-0 xl:overflow-y-auto">
+            {masterMatch && match && <JobMatchComparison before={masterMatch} after={match} />}
             <div className="flex flex-wrap items-center justify-between gap-2">
               <DiffLegend />
               <DownloadPdfButton profile={resume} company={application.company} />
             </div>
             <div className="grid items-start gap-6 xl:grid-cols-2">
-              <div className="flex flex-col gap-2">
-                <h2 className="text-sm font-semibold">Before: your master resume</h2>
+              <CollapsiblePane title="Before: your master resume" headingClassName="text-sm">
                 <ResumePreview profile={tailoring.master} compareTo={resume} side="before" />
-              </div>
-              <div className="flex flex-col gap-2">
-                <h2 className="text-sm font-semibold">After: tailored for {application.company}</h2>
+              </CollapsiblePane>
+              <CollapsiblePane title={`After: tailored for ${application.company}`} headingClassName="text-sm">
                 <ResumePreview profile={resume} compareTo={tailoring.master} side="after" />
-              </div>
+              </CollapsiblePane>
             </div>
           </TabsContent>
         )}
 
         <TabsContent value="details" keepMounted className="xl:min-h-0">
           <div className="grid items-start gap-8 xl:h-full xl:grid-cols-2">
-            <div className="xl:h-full xl:overflow-y-auto xl:pr-3">
+            <CollapsiblePane title="Job details" className="xl:h-full xl:overflow-y-auto xl:pr-3">
               <ApplicationForm
                 initial={application}
                 submitLabel="Save job details"
                 cancelTo="/applications"
                 error={result?.errorFor === "details" ? result.error : undefined}
               />
-            </div>
+            </CollapsiblePane>
             {preview ? (
               <ResumePreviewPanel
                 profile={preview}
@@ -275,6 +313,7 @@ export default function ApplicationPage({ loaderData, actionData }: Route.Compon
                   tailoring ? "The resume on the Resume tab, including unsaved edits." : "Not tailored for this job yet."
                 }
                 fill
+                collapsible
               />
             ) : (
               <p className="text-sm text-muted-foreground">
@@ -288,5 +327,47 @@ export default function ApplicationPage({ loaderData, actionData }: Route.Compon
         </TabsContent>
       </Tabs>
     </AppShell>
+  )
+}
+
+/** Archive (or unarchive) and delete, at the top of the application's page. */
+function ApplicationActions({ role, company, archived }: { role: string; company: string; archived: boolean }) {
+  return (
+    <div className="flex shrink-0 items-center gap-2">
+      <Form method="post">
+        <input type="hidden" name="intent" value={archived ? "unarchive" : "archive"} />
+        <Button type="submit" variant="outline" size="sm">
+          {archived ? <IconArchiveOff /> : <IconArchive />}
+          {archived ? "Unarchive" : "Archive"}
+        </Button>
+      </Form>
+      <AlertDialog>
+        <AlertDialogTrigger render={<Button variant="ghost" size="sm" className="text-destructive hover:text-destructive" />}>
+          <IconTrash />
+          Delete
+        </AlertDialogTrigger>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              Delete {role} at {company}?
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              This deletes the application, its job details and its tailored resume for good. Your master resume stays
+              as it is.{!archived && " To hide it without losing anything, archive it instead."}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <Form method="post">
+              <input type="hidden" name="intent" value="delete" />
+              <Button type="submit" variant="destructive">
+                <IconTrash />
+                Delete application
+              </Button>
+            </Form>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
   )
 }

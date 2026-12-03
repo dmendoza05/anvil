@@ -36,7 +36,7 @@ Open http://localhost:5173. The first run creates `data/anvil.sqlite`, an empty 
 
 ## Set up your profile
 
-Your profile is the master resume Anvil tailors for each job. Open **Your details** (`/user`)
+Your profile is the master resume Anvil tailors for each job. Open **Master Resume** (`/user`)
 and choose one of three ways to start:
 
 - **Upload a resume.** PDF, Word (.docx) or text, up to 5 MB. Anvil reads the text and fills

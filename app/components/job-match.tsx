@@ -90,3 +90,42 @@ function KeywordList({
     </div>
   )
 }
+
+/** The master resume's score next to the tailored one's, with the change in percentage points. */
+export function JobMatchComparison({ before, after }: { before: JobMatch; after: JobMatch }) {
+  const delta = after.score - before.score
+  const total = (m: JobMatch) => m.matched.length + m.missing.length
+  return (
+    <section
+      aria-label="Keyword match, before and after"
+      className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border p-4 text-sm"
+    >
+      <h2 className="font-semibold">Keyword match</h2>
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-muted-foreground">Before</span>
+        <JobMatchBadge match={before} />
+        <span aria-hidden className="text-muted-foreground">
+          →
+        </span>
+        <span className="text-muted-foreground">After</span>
+        <JobMatchBadge match={after} />
+      </div>
+      <span
+        className={`font-medium tabular-nums ${
+          delta > 0
+            ? "text-emerald-700 dark:text-emerald-400"
+            : delta < 0
+              ? "text-red-700 dark:text-red-400"
+              : "text-muted-foreground"
+        }`}
+      >
+        {delta === 0 ? "No change" : `${delta > 0 ? "+" : "−"}${Math.abs(delta)} points`}
+      </span>
+      <span className="text-muted-foreground tabular-nums sm:ml-auto">
+        {total(before) === total(after)
+          ? `${before.matched.length} → ${after.matched.length} of ${total(after)} keywords`
+          : `${before.matched.length} of ${total(before)} → ${after.matched.length} of ${total(after)} keywords`}
+      </span>
+    </section>
+  )
+}

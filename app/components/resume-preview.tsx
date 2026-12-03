@@ -28,7 +28,7 @@ export function ResumePreview({
     <article
       className={cn(
         // Paper stays white in dark mode: this is what the resume looks like.
-        "rounded-lg bg-white px-8 py-10 text-[13px] leading-relaxed text-neutral-900 shadow-sm ring-1 ring-black/10 sm:px-10",
+        "rounded-lg bg-white px-4 py-8 text-sm leading-relaxed break-words text-neutral-900 shadow-sm ring-1 ring-black/10 sm:px-10 sm:py-10 sm:text-[13px]",
         className,
       )}
     >

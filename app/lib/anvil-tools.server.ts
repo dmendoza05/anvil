@@ -101,6 +101,7 @@ function summarize(app: ReturnType<typeof db.listApplications>[number]) {
     jobUrl: app.jobUrl,
     hasJobDescription: Boolean(app.jobDescription),
     hasTailoredResume: Boolean(app.resume),
+    archived: app.archivedAt !== null,
     updatedAt: app.updatedAt,
   };
 }
@@ -126,10 +127,15 @@ export const ANVIL_TOOLS = {
 
   list_applications: tool({
     title: "List applications",
-    description: "List the jobs the user is applying to, newest first. Optionally filter by status.",
-    input: { status: statusSchema.optional() },
+    description:
+      "List the jobs the user is applying to, newest first. Optionally filter by status. Archived applications are left out unless includeArchived is true.",
+    input: {
+      status: statusSchema.optional(),
+      includeArchived: z.boolean().optional().describe("Also list applications the user archived."),
+    },
     annotations: { readOnlyHint: true },
-    run: ({ status }) => db.listApplications(status).map(summarize),
+    run: ({ status, includeArchived }) =>
+      db.listApplications(status, { archived: includeArchived ? "include" : "exclude" }).map(summarize),
   }),
 
   get_application: tool({

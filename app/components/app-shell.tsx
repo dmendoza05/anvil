@@ -45,32 +45,36 @@ export function AppShell({
       {/* The page fills the window: the header stays put and only the content below it scrolls. */}
       <SidebarInset className="h-svh overflow-hidden">
         <header className="flex h-16 shrink-0 items-center gap-2 border-b transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12">
-          <div className="flex items-center gap-2 px-4">
+          <div className="flex min-w-0 items-center gap-2 px-3 sm:px-4">
             <SidebarTrigger className="-ml-1" />
             <Separator
               orientation="vertical"
               className="mr-2 data-vertical:h-4 data-vertical:self-auto"
             />
-            <Breadcrumb>
-              <BreadcrumbList>
-                {crumbs.map((crumb, i) => (
+            <Breadcrumb className="min-w-0">
+              <BreadcrumbList className="flex-nowrap">
+                {crumbs.map((crumb, i) => {
+                  // On phones only the current page shows, so a long trail never widens the header.
+                  const last = i === crumbs.length - 1
+                  return (
                   <Fragment key={crumb.label}>
-                    {i > 0 && <BreadcrumbSeparator />}
-                    <BreadcrumbItem>
+                    {i > 0 && <BreadcrumbSeparator className="hidden sm:block" />}
+                    <BreadcrumbItem className={last ? "min-w-0" : "hidden shrink-0 sm:inline-flex"}>
                       {crumb.to ? (
-                        <BreadcrumbLink render={<Link to={crumb.to} />}>
+                        <BreadcrumbLink render={<Link to={crumb.to} />} className="truncate">
                           {crumb.label}
                         </BreadcrumbLink>
                       ) : (
-                        <BreadcrumbPage>{crumb.label}</BreadcrumbPage>
+                        <BreadcrumbPage className="truncate">{crumb.label}</BreadcrumbPage>
                       )}
                     </BreadcrumbItem>
                   </Fragment>
-                ))}
+                  )
+                })}
               </BreadcrumbList>
             </Breadcrumb>
           </div>
-          <div className="ml-auto flex items-center gap-3 px-4">
+          <div className="ml-auto flex shrink-0 items-center gap-2 px-3 sm:gap-3 sm:px-4">
             <ModeToggle />
             <Button
               variant="ghost"
@@ -85,7 +89,8 @@ export function AppShell({
           </div>
         </header>
         {/* A size container, so pages can fit a workspace to the visible height (100cqh). */}
-        <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto p-4 [container-type:size]">
+        {/* --shell-pad is the padding, so a page can bleed to the edges with -mx-(--shell-pad). */}
+        <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto p-(--shell-pad) [--shell-pad:0.75rem] [container-type:size] sm:[--shell-pad:1rem] lg:[--shell-pad:1.5rem]">
           <ClaudeJobStatus />
           {children}
         </div>

@@ -1,6 +1,6 @@
 import { data, Form, Link, NavLink, useLocation, useSearchParams } from "react-router"
 import type { Route } from "./+types/applications"
-import { IconPencil, IconPlus, IconSortAscending, IconSortDescending, IconSparkles } from "@tabler/icons-react"
+import { IconPlus, IconSortAscending, IconSortDescending } from "@tabler/icons-react"
 
 import { AppShell } from "~/components/app-shell"
 import { JobMatchBadge, JobMatchDetails } from "~/components/job-match"
@@ -34,9 +34,12 @@ import { matchJob } from "~/lib/job-match"
 
 const label = (s: string) => s[0].toUpperCase() + s.slice(1)
 
-function parseStatusParam(status: string | undefined): ApplicationStatus | undefined {
+/** The list's tab: one status, or the archived applications (/applications/archived). */
+type View = ApplicationStatus | "archived"
+
+function parseStatusParam(status: string | undefined): View | undefined {
   if (status === undefined) return undefined
-  if (APPLICATION_STATUSES.includes(status as ApplicationStatus)) return status as ApplicationStatus
+  if (status === "archived" || APPLICATION_STATUSES.includes(status as ApplicationStatus)) return status as View
   throw data("Not found", { status: 404 })
 }
 
@@ -49,12 +52,15 @@ export function loader({ params, request }: Route.LoaderArgs) {
   const profile = getProfile()
   const url = new URL(request.url)
   const options = parseListOptions(url.searchParams)
-  const all = listApplications(status).map(({ resume, jobDescription, ...app }) => {
+  const all = (
+    status === "archived" ? listApplications(undefined, { archived: "only" }) : listApplications(status)
+  ).map(({ resume, jobDescription, ...app }) => {
     // Score the tailored resume if there is one, otherwise the master resume.
     const scored = resume ?? profile
     return {
       ...app,
       added: formatDate(app.createdAt),
+      archived: app.archivedAt ? formatDate(app.archivedAt) : null,
       tailored: Boolean(resume),
       hasJobDescription: Boolean(jobDescription),
       match: scored && jobDescription ? matchJob(scored, jobDescription) : null,
@@ -113,15 +119,19 @@ export default function Applications({ loaderData, actionData }: Route.Component
         </Button>
       </header>
 
-      <nav aria-label="Filter by status" className="flex gap-1 border-b">
-        {[{ to: "/applications", text: "All" }, ...APPLICATION_STATUSES.map((s) => ({ to: `/applications/${s}`, text: label(s) }))].map(
+      <nav aria-label="Filter by status" className="flex gap-1 overflow-x-auto border-b [scrollbar-width:none]">
+        {[
+          { to: "/applications", text: "All" },
+          ...APPLICATION_STATUSES.map((s) => ({ to: `/applications/${s}`, text: label(s) })),
+          { to: "/applications/archived", text: "Archived" },
+        ].map(
           (tab) => (
             <NavLink
               key={tab.to}
               to={{ pathname: tab.to, search: keptSearch }}
               end
               className={({ isActive }) =>
-                `-mb-px border-b-2 px-3 py-2 text-sm font-medium transition-colors ${
+                `-mb-px shrink-0 border-b-2 px-3 py-2 text-sm font-medium whitespace-nowrap transition-colors ${
                   isActive ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"
                 }`
               }
@@ -149,7 +159,11 @@ export default function Applications({ loaderData, actionData }: Route.Component
         ) : applications.length === 0 ? (
           <div className="flex flex-col items-center gap-3 p-10 text-center">
             <p className="text-sm text-muted-foreground">
-              {status ? `No ${status} applications.` : "No applications yet."}
+              {status === "archived"
+                ? "No archived applications. Archive one from its page to tidy up the list without deleting it."
+                : status
+                  ? `No ${status} applications.`
+                  : "No applications yet."}
             </p>
             {!status && (
               <Button variant="outline" nativeButton={false} render={<Link to="/applications/new" />}>
@@ -161,9 +175,10 @@ export default function Applications({ loaderData, actionData }: Route.Component
           <ul className="divide-y">
             {applications.map((app) => (
               <li key={app.id} className="flex flex-wrap items-center gap-3 p-4">
-                <div className="min-w-0 flex-1">
-                  <p className="flex items-center gap-2 font-medium">
-                    <Link to={`/applications/${app.id}/edit`} className="truncate hover:underline underline-offset-4">
+                {/* A 16rem basis: when the actions don't fit beside the title, they wrap below it instead of squeezing it. */}
+                <div className="min-w-0 flex-[1_1_16rem]">
+                  <p className="flex flex-wrap items-center gap-x-2 gap-y-1 font-medium">
+                    <Link to={`/applications/${app.id}/edit`} className="max-w-full truncate hover:underline underline-offset-4">
                       {app.role}
                     </Link>
                     {app.match && <JobMatchBadge match={app.match} />}
@@ -183,8 +198,15 @@ export default function Applications({ loaderData, actionData }: Route.Component
                     )}
                     {" · "}
                     <time dateTime={app.createdAt}>Added {app.added}</time>
+                    {app.archived && (
+                      <>
+                        {" · "}
+                        <time dateTime={app.archivedAt ?? undefined}>Archived {app.archived}</time>
+                      </>
+                    )}
                   </p>
                 </div>
+                <div className="flex flex-wrap items-center gap-2">
                 <Form method="post" className="flex items-center gap-2">
                   <input type="hidden" name="intent" value="status" />
                   <input type="hidden" name="id" value={app.id} />
@@ -202,26 +224,7 @@ export default function Applications({ loaderData, actionData }: Route.Component
                     ))}
                   </select>
                 </Form>
-                <Button variant="outline" size="sm" nativeButton={false} render={<Link to={`/applications/${app.id}/edit`} />}>
-                  <IconSparkles />
-                  {app.tailored ? "Edit tailored resume" : "Tailor resume"}
-                </Button>
-                <Button variant="ghost" size="sm" nativeButton={false} render={<Link to={`/applications/${app.id}/edit?tab=details`} />}>
-                  <IconPencil />
-                  Edit details
-                </Button>
-                <Form
-                  method="post"
-                  onSubmit={(e) => {
-                    if (!confirm(`Delete ${app.role} at ${app.company}?`)) e.preventDefault()
-                  }}
-                >
-                  <input type="hidden" name="intent" value="delete" />
-                  <input type="hidden" name="id" value={app.id} />
-                  <Button type="submit" variant="ghost" size="sm">
-                    Delete
-                  </Button>
-                </Form>
+                </div>
                 {app.match ? (
                   <JobMatchDetails match={app.match} against={app.tailored ? "tailored" : "profile"} open={app.id === opened} />
                 ) : (
@@ -293,7 +296,7 @@ function ListToolbar({ options, shown, total }: { options: ListOptions; shown: n
         items={SORT_LABELS}
         onValueChange={(value) => value && setOption({ sort: value as SortField })}
       >
-        <SelectTrigger size="sm" aria-label="Sort by" className="min-w-40">
+        <SelectTrigger size="sm" aria-label="Sort by" className="min-w-0 flex-1 sm:min-w-40 sm:flex-none">
           <span className="text-muted-foreground">Sort:</span>
           <SelectValue />
         </SelectTrigger>
@@ -321,7 +324,7 @@ function ListToolbar({ options, shown, total }: { options: ListOptions; shown: n
         items={TAILORED_LABELS}
         onValueChange={(value) => value && setOption({ tailored: value as TailoredFilter })}
       >
-        <SelectTrigger size="sm" aria-label="Filter by tailored resume" className="min-w-40">
+        <SelectTrigger size="sm" aria-label="Filter by tailored resume" className="w-full sm:w-auto sm:min-w-40">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>

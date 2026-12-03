@@ -54,6 +54,15 @@ const migrations: Array<(db: DatabaseSync) => void> = [
       JSON.stringify(sampleProfile),
     );
   },
+
+  // 3: archived applications
+  (db) => {
+    db.exec(`
+      -- When the application was archived: hidden from the lists, the dashboard
+      -- and the agents, but kept with its status, details and tailored resume.
+      ALTER TABLE applications ADD COLUMN archived_at TEXT;
+    `);
+  },
 ];
 
 /** How many migrations this version of the code knows about. */

@@ -248,7 +248,7 @@ export function ProfileEditor({
               <Field label="Location">
                 <Input value={exp.location} onChange={(e) => updateRow("experience", i, { location: e.target.value })} placeholder="Los Angeles, CA (Remote)" />
               </Field>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 gap-4 min-[400px]:grid-cols-2">
                 <Field label="Start">
                   <Input value={exp.start} onChange={(e) => updateRow("experience", i, { start: e.target.value })} placeholder="Mar 2021" />
                 </Field>

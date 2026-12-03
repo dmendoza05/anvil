@@ -11,7 +11,7 @@ export function importResumePrompt(): string {
   return [
     "Turn the resume I imported in Anvil into my profile.",
     "",
-    "1. Read the imported text with get_resume_import. If there is none, tell me to upload a resume on the Your details page (or paste my resume here) and stop.",
+    "1. Read the imported text with get_resume_import. If there is none, tell me to upload a resume on the Master Resume page (or paste my resume here) and stop.",
     "2. Read my current profile with get_profile. It may be empty or partly filled in; keep anything I already entered unless the resume clearly has a newer version.",
     "3. Build the complete profile from the resume: contact details, headline, summary, skill groups, every position (title, company, location, dates, accomplishments as separate bullets, technologies), projects, education and spoken languages. Copy facts exactly; don't invent, embellish or 'improve' anything. Fix only obvious text-extraction problems (broken lines, stray characters), and write dates as month and year, with \"Present\" for a current role.",
     "4. Save it with update_profile, then call finish_resume_import.",

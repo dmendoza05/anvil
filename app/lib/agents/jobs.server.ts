@@ -10,6 +10,7 @@
  */
 import { randomUUID } from "node:crypto";
 
+import { agentsOffFromCookie } from "~/lib/agent-settings";
 import { importResumePrompt, tailorResumePrompt } from "~/lib/claude-prompts";
 import { getCurrentUser } from "~/lib/current-user.server";
 import type { AnvilToolName } from "~/lib/anvil-tools.server";
@@ -56,12 +57,35 @@ export type AgentAvailability = {
   openrouter: { defaultModel: string } | null;
 };
 
-/** Which agents this browser may run: none unless Anvil is open on this computer. */
+export type AgentSetup = {
+  /** Anvil is open on the computer it runs on: the only place agents can run. */
+  local: boolean;
+  /** Installed (Claude Code) or configured (OpenRouter key), and whether Settings has it turned on. */
+  claude: { ready: boolean; enabled: boolean };
+  openrouter: { ready: boolean; enabled: boolean };
+};
+
+/** What Settings shows: each agent's setup, whether or not it's turned on. */
+export async function getAgentSetup(request: Request): Promise<AgentSetup> {
+  const off = agentsOffFromCookie(request.headers.get("Cookie"));
+  const local = isLocalUser(request);
+  return {
+    local,
+    claude: { ready: local && (await getClaudeInstall()).installed, enabled: !off.has("claude") },
+    openrouter: { ready: local && getOpenRouterConfig() !== null, enabled: !off.has("openrouter") },
+  };
+}
+
+/**
+ * Which agents this browser may run: none unless Anvil is open on this computer,
+ * and none that Settings turned off.
+ */
 export async function getAvailableAgents(request: Request): Promise<AgentAvailability> {
   if (!isLocalUser(request)) return { claude: false, openrouter: null };
-  const config = getOpenRouterConfig();
+  const off = agentsOffFromCookie(request.headers.get("Cookie"));
+  const config = off.has("openrouter") ? null : getOpenRouterConfig();
   return {
-    claude: (await getClaudeInstall()).installed,
+    claude: !off.has("claude") && (await getClaudeInstall()).installed,
     openrouter: config ? { defaultModel: config.defaultModel } : null,
   };
 }
