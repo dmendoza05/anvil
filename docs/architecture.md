@@ -18,6 +18,9 @@ computer.
   the connection opens. In development, one connection is reused across hot reloads and
   migrated again if the reload brings newer migrations.
 - All database code is server-only (`*.server.ts`) and validates input before writing.
+- The Settings page's Storage section (`app/lib/db/storage.server.ts`) reports sizes and counts,
+  makes backups with `VACUUM INTO` (a consistent copy while the app runs), compacts the file and
+  deletes data in bulk. Its actions refuse requests from other websites.
 
 ## Shared agent tools
 
@@ -36,7 +39,8 @@ Both agents can also read the resume-writing guide (the resume-builder skill).
 The AI buttons in the app call the endpoints in `app/routes/api/`, which start a run through
 `app/lib/agents/` and track it in a shared run store (`jobs.server.ts`). Claude Code runs only
 when Anvil is opened on the same computer. The OpenRouter key stays on the server: the browser
-only learns whether one is set.
+only learns whether one is set. The Settings page writes it to `.env`
+(`app/lib/env-file.server.ts`), after checking it with OpenRouter, and only for the local user.
 
 ## Chat with Claude Code
 

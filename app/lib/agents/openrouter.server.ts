@@ -5,12 +5,12 @@
  * repeats until the model answers without one.
  *
  * Needs OPENROUTER_API_KEY, from the environment or a .env file in the Anvil
- * folder (re-read on every check, so adding it needs no restart). The key stays
- * on the server: the browser only ever learns that one is set.
+ * folder (re-read on every check, so adding it needs no restart). The Settings
+ * page writes it there. The key stays on the server: the browser only ever
+ * learns that one is set.
  */
 import fs from "node:fs"
 import path from "node:path"
-import { parseEnv } from "node:util"
 import { z } from "zod"
 
 import {
@@ -21,6 +21,7 @@ import {
   type AnvilToolName,
 } from "~/lib/anvil-tools.server"
 import { SKILL } from "~/lib/claude-prompts"
+import { readEnvFile } from "~/lib/env-file.server"
 import type { AgentTask, JobReporter } from "./jobs.server"
 import { promptFor, stepLabel, TOOLS } from "./jobs.server"
 
@@ -34,21 +35,73 @@ export function isModelId(value: string): boolean {
   return value.length <= 120 && /^~?[a-z0-9][\w.-]*\/[\w.:-]+$/i.test(value)
 }
 
-function readDotEnv(): Record<string, string | undefined> {
-  try {
-    return parseEnv(fs.readFileSync(path.join(process.cwd(), ".env"), "utf8"))
-  } catch {
-    return {}
-  }
-}
-
 /** The API key and default model, or null when no key is set. */
 export function getOpenRouterConfig(): { apiKey: string; defaultModel: string } | null {
-  const file = readDotEnv()
+  const file = readEnvFile()
   const apiKey = (process.env.OPENROUTER_API_KEY || file.OPENROUTER_API_KEY || "").trim()
   if (!apiKey) return null
   const model = (process.env.OPENROUTER_MODEL || file.OPENROUTER_MODEL || "").trim()
   return { apiKey, defaultModel: isModelId(model) ? model : FALLBACK_MODEL }
+}
+
+/**
+ * Where each setting comes from, for the Settings page: an environment variable
+ * (which wins, and Settings can't change), the .env file, or nowhere. Never the key.
+ */
+export function getOpenRouterSources(): {
+  key: "env" | "file" | null
+  model: { source: "env" | "file" | null; value: string | null }
+} {
+  const file = readEnvFile()
+  const key = process.env.OPENROUTER_API_KEY?.trim() ? "env" : file.OPENROUTER_API_KEY?.trim() ? "file" : null
+  const envModel = process.env.OPENROUTER_MODEL?.trim()
+  const fileModel = file.OPENROUTER_MODEL?.trim()
+  const model = envModel
+    ? { source: "env" as const, value: envModel }
+    : fileModel
+      ? { source: "file" as const, value: fileModel }
+      : { source: null, value: null }
+  return { key, model }
+}
+
+export type OpenRouterKeyInfo = {
+  /** Credits used, in US dollars. */
+  usage: number | null
+  /** The key's spending limit in US dollars, or null for none. */
+  limit: number | null
+  freeTier: boolean
+}
+
+/**
+ * Asks OpenRouter about a key: its usage and limit, or why it was refused.
+ * "unreachable" means the check couldn't be made, not that the key is wrong.
+ */
+export async function checkOpenRouterKey(
+  apiKey: string,
+): Promise<{ ok: true; info: OpenRouterKeyInfo } | { ok: false; reason: "invalid" | "unreachable"; message: string }> {
+  let res: Response
+  try {
+    res = await fetch(`${API}/key`, {
+      headers: { Authorization: `Bearer ${apiKey}` },
+      signal: AbortSignal.timeout(10_000),
+    })
+  } catch {
+    return { ok: false, reason: "unreachable", message: "Couldn't reach OpenRouter to check the key." }
+  }
+  if (res.status === 401 || res.status === 403) {
+    return { ok: false, reason: "invalid", message: "OpenRouter didn't accept this API key." }
+  }
+  if (!res.ok) {
+    return { ok: false, reason: "unreachable", message: `OpenRouter answered ${res.status} when checking the key.` }
+  }
+  const body = (await res.json().catch(() => null)) as {
+    data?: { usage?: unknown; limit?: unknown; is_free_tier?: unknown }
+  } | null
+  const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null)
+  return {
+    ok: true,
+    info: { usage: num(body?.data?.usage), limit: num(body?.data?.limit), freeTier: body?.data?.is_free_tier === true },
+  }
 }
 
 // ---------- models ----------
@@ -137,7 +190,7 @@ function systemPrompt(): string {
 
 /** Plain-language reasons for OpenRouter's errors. */
 function explain(status: number, message: string): string {
-  if (status === 401) return "OpenRouter didn't accept the API key. Check OPENROUTER_API_KEY in your .env file."
+  if (status === 401) return "OpenRouter didn't accept the API key. Check it in Settings, under AI agents."
   if (status === 402)
     return "Your OpenRouter account is out of credits. Add some at openrouter.ai/settings/credits and try again."
   if (status === 429) return "OpenRouter is rate-limiting this model right now. Wait a minute, or pick another model."
@@ -157,7 +210,7 @@ type CompletionBody = {
 export async function runOpenRouter(task: AgentTask, model: string, report: JobReporter): Promise<void> {
   const config = getOpenRouterConfig()
   if (!config) {
-    return report.finish("failed", "No OpenRouter API key is set. Add OPENROUTER_API_KEY to the .env file in the Anvil folder.")
+    return report.finish("failed", "No OpenRouter API key is set. Add one in Settings, under AI agents.")
   }
 
   const allowed = new Set<string>([...TOOLS[task.kind], "read_guide"])

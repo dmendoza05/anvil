@@ -42,6 +42,10 @@ app/routes/
 ├── projects/                   /projects  (projects on the master resume)
 ├── education/                  /education  (schools on the master resume)
 ├── languages/                  /languages  (spoken languages on the master resume)
+├── settings/                   /settings  (AI agents and the OpenRouter key, storage and backups)
+│   ├── route.tsx
+│   ├── components/             the agents and storage sections
+│   └── backup/                 /settings/backup  (downloads a copy of the database)
 └── api/                        endpoints the AI buttons and the chat panel use
     ├── chat/                   /api/chat
     ├── claude/                 /api/claude  (button runs)

@@ -20,6 +20,8 @@ export default [
   route("projects", "routes/projects/route.tsx"),
   route("education", "routes/education/route.tsx"),
   route("languages", "routes/languages/route.tsx"),
+  route("settings", "routes/settings/route.tsx"),
+  route("settings/backup", "routes/settings/backup/route.ts"),
   route("api/claude", "routes/api/claude/route.ts"),
   route("api/claude/status", "routes/api/claude/status/route.ts"),
   route("api/claude/login", "routes/api/claude/login/route.ts"),

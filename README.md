@@ -137,9 +137,12 @@ No Claude account? Anvil can run the same tasks with any model on
 alongside Claude Code.
 
 1. Create an API key at [openrouter.ai/keys](https://openrouter.ai/keys).
-2. Copy `.env.example` to `.env` in the Anvil folder and set `OPENROUTER_API_KEY`. Optionally
-   set `OPENROUTER_MODEL`; it defaults to `anthropic/claude-sonnet-5.5`.
-3. Reload Anvil. No restart needed.
+2. Open **Settings** (at the bottom of the sidebar, then **All settings**) and paste the key under
+   **AI agents & API keys**. Anvil checks it with OpenRouter and saves it as
+   `OPENROUTER_API_KEY` in the `.env` file in the Anvil folder. You can also pick a default
+   model there; it defaults to `anthropic/claude-sonnet-5.5`. (Editing `.env` by hand works
+   too: copy `.env.example` and set `OPENROUTER_API_KEY` and, optionally, `OPENROUTER_MODEL`.)
+3. No restart needed.
 
 The AI buttons then show a **Run with** menu (if Claude Code is also installed) and an
 **OpenRouter model** field that suggests every model that can use tools, with its price. Your
@@ -147,8 +150,21 @@ choice is saved in this browser.
 
 Before the first run, Anvil asks you to confirm, because your resume is sent to the model's
 provider. OpenRouter charges your account; Anvil shows what a run cost when it finishes. The
-key stays on the server: `.env` is in `.gitignore` and `.dockerignore`. With Docker, pass it
-with `docker run -e OPENROUTER_API_KEY=...`.
+key stays on the server: `.env` is in `.gitignore` and `.dockerignore`, and Settings never shows
+it again once saved. With Docker, pass it with `docker run -e OPENROUTER_API_KEY=...`: a key
+saved from Settings inside a container is lost when the container is removed. An environment
+variable wins over `.env`, so Settings can't change a key set that way.
+
+### Storage
+
+**Settings → Storage** shows the database's size and what's in it, and lets you:
+
+- **Download a backup**: a copy of the whole database as one `.sqlite` file, made while Anvil
+  runs. To restore it, stop Anvil and put it in place of `data/anvil.sqlite`.
+- **Compact** the database, merging pending changes and freeing space deleted data left behind.
+- **Clean up**: delete all chats, archived applications or a pending resume import.
+- **Reset preferences** this browser remembers (theme, agent and model choices, hidden dialogs).
+- **Delete all data** and start over.
 
 ## Attribution
 

@@ -1,6 +1,13 @@
 import { useState } from "react"
-import { useRevalidator, useRouteLoaderData } from "react-router"
-import { IconDeviceLaptop, IconExternalLink, IconLoader2, IconRefresh, IconSettings } from "@tabler/icons-react"
+import { Link, useRevalidator, useRouteLoaderData } from "react-router"
+import {
+  IconAdjustments,
+  IconDeviceLaptop,
+  IconExternalLink,
+  IconLoader2,
+  IconRefresh,
+  IconSettings,
+} from "@tabler/icons-react"
 
 import {
   AlertDialog,
@@ -20,7 +27,7 @@ import type { loader as rootLoader } from "~/root"
 
 const NAMES: Record<AgentName, string> = { claude: "Claude Code", openrouter: "OpenRouter" }
 
-/** The Settings menu at the bottom of the sidebar: where Anvil runs, and the AI agents. */
+/** The Settings menu at the bottom of the sidebar: where Anvil runs, the AI agents, and a link to the Settings page. */
 export function SidebarSettings() {
   const { isMobile } = useSidebar()
   const setup = useRouteLoaderData<typeof rootLoader>("root")?.agentSetup
@@ -78,6 +85,17 @@ export function SidebarSettings() {
                 </div>
               )
             })}
+            <hr className="-mx-3 border-border" />
+            <Button
+              variant="ghost"
+              size="sm"
+              className="justify-start"
+              nativeButton={false}
+              render={<Link to="/settings" onClick={() => setOpen(false)} />}
+            >
+              <IconAdjustments />
+              All settings
+            </Button>
           </PopoverContent>
         </Popover>
         <SetupDialog agent={settingUp} local={setup?.local ?? false} onClose={() => setSettingUp(null)} />
@@ -147,11 +165,13 @@ function SetupDialog({ agent, local, onClose }: { agent: AgentName | null; local
             ) : (
               <div className="flex flex-col gap-2">
                 <p>
-                  Create an API key on OpenRouter, then add it to a <code className="font-mono">.env</code> file in the
-                  Anvil folder as <code className="font-mono">OPENROUTER_API_KEY=…</code>. OpenRouter charges your
-                  account for each run.
+                  Create an API key on OpenRouter, then paste it on the{" "}
+                  <Link to="/settings" onClick={onClose} className="underline underline-offset-4">
+                    Settings page
+                  </Link>
+                  . OpenRouter charges your account for each run.
                 </p>
-                <p>When that's done, check again. You don't need to restart Anvil.</p>
+                <p>You don't need to restart Anvil.</p>
               </div>
             )}
           </AlertDialogDescription>
