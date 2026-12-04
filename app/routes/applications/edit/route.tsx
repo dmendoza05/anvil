@@ -47,7 +47,7 @@ import { formatDate } from "~/lib/format-date"
 import { matchJob, prioritizeForJob } from "~/lib/job-match"
 import { jobPostingText } from "~/lib/job-posting"
 import { guessApproach } from "~/lib/cover-letter-guess"
-import { asksOnsite, rankProof } from "~/lib/cover-letter-hints"
+import { asksOnsite, PROOF_CHIPS, rankProof } from "~/lib/cover-letter-hints"
 import { draftCoverLetter } from "~/lib/cover-letter-template"
 
 /**
@@ -111,7 +111,7 @@ export async function loader({ params, request }: Route.LoaderArgs) {
             aboutYou: getAboutYou(),
             /** Chips for the questions: the agent's if it saved some for this posting, else rule-based. */
             hints: getCoverLetterHints(app.id),
-            candidates: rankProof(letterResume, posting).slice(0, 6),
+            candidates: rankProof(letterResume, posting).slice(0, PROOF_CHIPS),
             onsite: asksOnsite(posting),
             /** For the letter check: phrases copied from the posting or the resume. */
             jobDescription: posting,
@@ -127,6 +127,10 @@ export async function loader({ params, request }: Route.LoaderArgs) {
             },
             agentJobId: claudeAvailable
               ? (findRunningJob({ kind: "cover-letter", applicationId: app.id })?.id ?? null)
+              : null,
+            /** A suggestions run already going for this application. */
+            hintsJobId: claudeAvailable
+              ? (findRunningJob({ kind: "cover-letter-hints", applicationId: app.id })?.id ?? null)
               : null,
           }
         : null,

@@ -489,6 +489,12 @@ export const fr: Messages = {
       recipient: "Adressée à",
       recipientPlaceholder: "Laissez vide pour « Madame, Monsieur »",
     },
+    hints: {
+      running: "{agent} suggère des réponses à partir de l'offre et de votre CV. Les choix se mettent à jour une fois terminé.",
+      failed: "Impossible d'obtenir des suggestions de {agent} : ces choix viennent directement de l'offre.",
+      retry: "Réessayer",
+      suggest: "Obtenir de meilleures suggestions de {agent}",
+    },
     outline: {
       title: "Votre lettre prend forme",
       hint: "Les parties sans réponse sonneront génériques",

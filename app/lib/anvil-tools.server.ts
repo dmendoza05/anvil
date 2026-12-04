@@ -21,6 +21,7 @@ import { jobPostingText } from "./job-posting";
 import { findBulletsMissingNumbers, undeclaredNumbers, type DeclaredNumber } from "./resume-numbers";
 import { checkCoverLetter, type LetterContext } from "./cover-letter-check";
 import { generatedLetterSchema } from "./cover-letter";
+import { coverLetterHintsSchema, PROOF_CHIPS, rankProof, resumeBullets } from "./cover-letter-hints";
 
 // ---------- schemas (what the model sees as each tool's parameters) ----------
 
@@ -466,10 +467,59 @@ export const ANVIL_TOOLS = {
     },
   }),
 
+  get_cover_letter_hints: tool({
+    title: "Get cover letter suggestions",
+    description:
+      "Read the suggestions Anvil's cover-letter questionnaire shows for one application, as chips the user can pick: the job's duties, the requirements their resume doesn't show (gaps, required or preferred), and the resume bullets offered as proof (`proofBullets`, best evidence first). `hints.source` is \"rules\" when Anvil made them without AI from the posting's sections, or \"ai\" when an agent saved them. Read the posting and resume with get_application and get_profile.",
+    input: { id },
+    annotations: { readOnlyHint: true },
+    run: ({ id }) => {
+      const app = db.getApplication(id) ?? notFound(id);
+      if (!app.jobDescription) throw new ToolError("That application has no job description, so there's nothing to suggest from.");
+      const resume = app.resume ?? db.getProfile();
+      return {
+        application: { id: app.id, company: app.company, role: app.role },
+        hints: db.getCoverLetterHints(id),
+        proofBullets: resume ? rankProof(db.parseProfile(resume), app.jobDescription).slice(0, PROOF_CHIPS).map((b) => b.text) : [],
+      };
+    },
+  }),
+
+  save_cover_letter_hints: tool({
+    title: "Save cover letter suggestions",
+    description:
+      "Save better suggestions for one application's cover-letter questionnaire. Chips are short (a few words, under 60 characters), specific, and in plain words a person would say. `duties`: up to 8 parts of the job, from the posting, worded from the applicant's side (\"Building the LIMS scientists use every day\"). `gaps`: up to 8 requirements the resume doesn't show, most important first, each with `level` required or preferred (\"Python with Django or Flask\"); skip anything the resume shows. `bulletLabels`: a short label for each proof bullet, with `bullet` copied exactly from get_cover_letter_hints' proofBullets; keep the result or number if it has one (\"100+ production bugs fixed within SLA\"). `careerChange`: \"My move from X to Y\" only when the resume shows a clear change of field, else null. Use only facts from the posting and resume. Replaces earlier suggestions; they're kept until the posting changes.",
+    input: {
+      id,
+      duties: coverLetterHintsSchema.shape.duties,
+      gaps: coverLetterHintsSchema.shape.gaps,
+      bulletLabels: coverLetterHintsSchema.shape.bulletLabels,
+      careerChange: coverLetterHintsSchema.shape.careerChange,
+    },
+    annotations: { destructiveHint: true, idempotentHint: true },
+    run: ({ id, ...input }) => {
+      const app = db.getApplication(id) ?? notFound(id);
+      const resume = app.resume ?? db.getProfile();
+      // A label only helps for a bullet the questionnaire can show: one on the resume.
+      const lines = new Set(resume ? resumeBullets(db.parseProfile(resume)) : []);
+      const bulletLabels = input.bulletLabels.filter((l) => lines.has(l.bullet.trim()));
+      const saved = db.saveCoverLetterHints(id, { ...input, bulletLabels });
+      if (!saved) notFound(id);
+      const dropped = input.bulletLabels.length - bulletLabels.length;
+      return {
+        saved: true,
+        applicationId: id,
+        ...(dropped > 0 && {
+          warning: `${dropped} bullet label${dropped === 1 ? " was" : "s were"} dropped: \`bullet\` must be copied exactly from proofBullets.`,
+        }),
+      };
+    },
+  }),
+
   get_cover_letter: tool({
     title: "Get cover letter",
     description:
-      "Read what you need to write an application's cover letter: the user's answers to Anvil's cover-letter wizard for this job (why the company, their strongest matches, how to address gaps, recipient, referral, and any approach they picked), their About you answers (voice, why they're looking now, a story), and the current letter if there is one. The answers and About you are facts from the user, like the profile. Read the job description and tailored resume with get_application.",
+      "Read what you need to write an application's cover letter: the user's answers to Anvil's cover-letter questionnaire for this job (how they came across the company and why it matters, the parts of the job they care about, the accomplishments to lead with and the story and detail behind them, what they bring, the gaps to address, on-site work, a voice sample, referral and recipient), their About you answers (voice, why they're looking now, a story), and the current letter if there is one. The answers and About you are facts from the user, like the profile. Read the job description and tailored resume with get_application.",
     input: { id },
     annotations: { readOnlyHint: true },
     run: ({ id }) => {

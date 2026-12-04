@@ -78,6 +78,22 @@ export function writeCoverLetterPrompt(application: string): string {
   ].join("\n")
 }
 
+/** @param application Application id. */
+export function suggestCoverLetterHintsPrompt(application: string): string {
+  return [
+    `Suggest answers for the cover-letter questionnaire of Anvil application ${application}. The user picks from these chips, then writes the rest in their own words; the letter is written later, from their answers.`,
+    "",
+    "1. Read the application with get_application (the job description, and the tailored resume if there is one), my master resume with get_profile, and the current suggestions and proof bullets with get_cover_letter_hints. Anvil made the current ones from the posting's sections without AI: improve on them.",
+    "2. Duties: up to 8 parts of the job from the posting, most central first, each a short phrase from the applicant's side, as someone would say it (\"Building the LIMS scientists use every day\", not \"Maintain and develop user interfaces and components of an internal LIMS\"). Leave out boilerplate (\"other duties as assigned\").",
+    "3. Gaps: up to 8 requirements the posting asks for that my resume doesn't show, required ones first, each short (\"Python with Django or Flask\"). Group alternatives the posting groups. Leave out anything my resume shows, even under another name.",
+    "4. Bullet labels: for each of get_cover_letter_hints' proofBullets, a label under 60 characters that keeps its result or number (\"100+ production bugs fixed within SLA\"), with `bullet` copied exactly.",
+    "5. Career change: if my resume shows a clear change of field (say, years in QA, then engineering), a chip in my voice: \"My move from QA to engineering\". Otherwise null.",
+    "6. Use only facts from the posting and my resume. Save it all with save_cover_letter_hints. Don't write the letter, and don't save anything else.",
+    "",
+    "Your final message is one short sentence saying what you suggested.",
+  ].join("\n")
+}
+
 export function improveResumePrompt(estimates = false): string {
   return [
     "Help me improve my Anvil resume.",

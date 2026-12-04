@@ -457,6 +457,12 @@ export const zh: Messages = {
       recipient: "收信人",
       recipientPlaceholder: "留空则使用“尊敬的招聘负责人”",
     },
+    hints: {
+      running: "{agent} 正在根据招聘信息和你的简历建议答案。完成后选项会更新。",
+      failed: "无法从 {agent} 获取建议，因此这些选项直接来自招聘信息。",
+      retry: "重试",
+      suggest: "让 {agent} 提供更好的建议",
+    },
     outline: {
       title: "你的求职信，正在成形",
       hint: "未回答的部分会显得千篇一律",

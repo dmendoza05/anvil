@@ -190,6 +190,19 @@ export function ruleHints(jobDescription: string, resume: Profile): CoverLetterH
 
 // ---------- proof ----------
 
+/** How many bullets "Your proof" offers as chips. */
+export const PROOF_CHIPS = 6;
+
+/** Every bullet and project description on a resume: what a proof pick or label can name. */
+export function resumeBullets(resume: Profile): string[] {
+  return [
+    ...(resume.experience ?? []).flatMap((e) => e.bullets),
+    ...(resume.projects ?? []).map((p) => p.description ?? ""),
+  ]
+    .map((b) => b.trim())
+    .filter(Boolean);
+}
+
 /**
  * A result the reader can picture: money, a percentage or multiple, "100+", a
  * count of something ("3 products", "40 schools"), or a count word. Not a digit

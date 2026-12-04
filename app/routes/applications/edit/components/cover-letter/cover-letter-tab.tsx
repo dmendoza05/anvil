@@ -13,6 +13,7 @@ import { GenerateLetter } from "./generate-letter"
 import { LetterEditor } from "./letter-editor"
 import type { Sender } from "./letter-export"
 import { LetterOutline } from "./letter-outline"
+import { SuggestionsRun } from "./suggestions-run"
 import { firstStep, proofAnswered, stepsFor, whyAnswered, type StepId } from "./steps"
 import { BringStep, GapsStep, ProofStep, WhyStep, WordsStep } from "./wizard-steps"
 
@@ -31,6 +32,8 @@ export type CoverLetterSetup = {
   resume: Profile
   /** An agent run writing this letter right now, if any. */
   agentJobId: string | null
+  /** An agent run improving the suggestions right now, if any. */
+  hintsJobId: string | null
   /** Your name and contact details, for the exported letter's header. */
   sender: Sender
 }
@@ -196,6 +199,10 @@ export function CoverLetterTab({
           <h2 id="cover-letter-step" className="text-lg font-semibold">
             {t(current.label)}
           </h2>
+          {/* Mounted on every step, so a run keeps being followed; it shows only where there are chips. */}
+          <div className={step === "about-you" || step === "words" ? "hidden" : "mt-1"}>
+            <SuggestionsRun applicationId={applicationId} hints={setup.hints} runningJobId={setup.hintsJobId} />
+          </div>
         </header>
 
         {step === "about-you" && <AboutYouFields value={about} onChange={setAbout} />}

@@ -11,7 +11,14 @@
 import { randomUUID } from "node:crypto";
 
 import { agentsOffFromCookie } from "~/lib/agent-settings";
-import { COVER_LETTER_SKILL, importResumePrompt, SKILL, tailorResumePrompt, writeCoverLetterPrompt } from "~/lib/claude-prompts";
+import {
+  COVER_LETTER_SKILL,
+  importResumePrompt,
+  SKILL,
+  suggestCoverLetterHintsPrompt,
+  tailorResumePrompt,
+  writeCoverLetterPrompt,
+} from "~/lib/claude-prompts";
 import { getCurrentUser } from "~/lib/current-user.server";
 import { getAllowEstimates, getLanguage } from "~/lib/db/index.server";
 import { DEFAULT_LANGUAGE, LANGUAGE_INFO } from "~/lib/i18n/languages";
@@ -23,7 +30,9 @@ import { getProviderConfig, runProviderAgent } from "./providers.server";
 export type AgentTask =
   | { kind: "import" }
   | { kind: "tailor"; applicationId: number }
-  | { kind: "cover-letter"; applicationId: number };
+  | { kind: "cover-letter"; applicationId: number }
+  /** The cover-letter questionnaire's suggestions: runs on its own when the Cover letter tab opens. */
+  | { kind: "cover-letter-hints"; applicationId: number };
 export type AgentChoice = { kind: "claude" } | { kind: "provider"; provider: ProviderId; model: string };
 
 export type AgentJob = {
@@ -151,7 +160,7 @@ const HEADLESS_NOTE = [
  */
 export function languageInstruction(
   who: "final message" | "replies",
-  content: "resume" | "cover letter" = "resume",
+  content: "resume" | "cover letter" | "suggestions" = "resume",
 ): string | null {
   const code = getLanguage();
   if (code === DEFAULT_LANGUAGE) return null;
@@ -159,7 +168,9 @@ export function languageInstruction(
   return [
     content === "cover letter"
       ? `Write the cover letter you save (the letter, its alternative openings and the talking points) in ${language}, whatever language my answers, my resume or the posting are in.`
-      : `Write all resume content you save (headline, summary, bullets, descriptions) in ${language}, translating from the source where it's in another language.`,
+      : content === "suggestions"
+        ? `Write the suggestions you save (duties, gaps, bullet labels, the career-change chip) in ${language}, whatever language the posting or my resume are in; copy each \`bullet\` exactly as it is.`
+        : `Write all resume content you save (headline, summary, bullets, descriptions) in ${language}, translating from the source where it's in another language.`,
     "Keep names of people, companies, schools, products and technologies as they are, and don't change facts while translating.",
     who === "replies" ? `Reply to the user in ${language} too.` : `Write your final message in ${language} too.`,
   ].join(" ");
@@ -171,14 +182,19 @@ export function promptFor(task: AgentTask): string {
       ? tailorResumePrompt(String(task.applicationId), getAllowEstimates())
       : task.kind === "cover-letter"
         ? writeCoverLetterPrompt(String(task.applicationId))
-        : importResumePrompt();
-  const language = languageInstruction("final message", task.kind === "cover-letter" ? "cover letter" : "resume");
+        : task.kind === "cover-letter-hints"
+          ? suggestCoverLetterHintsPrompt(String(task.applicationId))
+          : importResumePrompt();
+  const language = languageInstruction(
+    "final message",
+    task.kind === "cover-letter" ? "cover letter" : task.kind === "cover-letter-hints" ? "suggestions" : "resume",
+  );
   return [base, HEADLESS_NOTE, ...(language ? ["", language] : [])].join("\n");
 }
 
 /** The skill folder a task's instructions point the agent to. */
 export function skillFor(task: AgentTask): string {
-  return task.kind === "cover-letter" ? COVER_LETTER_SKILL : SKILL;
+  return task.kind === "cover-letter" || task.kind === "cover-letter-hints" ? COVER_LETTER_SKILL : SKILL;
 }
 
 /** The Anvil tools each run may use; everything else is refused. */
@@ -195,6 +211,7 @@ export const TOOLS: Record<AgentTask["kind"], AnvilToolName[]> = {
     "check_cover_letter",
     "save_cover_letter",
   ],
+  "cover-letter-hints": ["get_application", "get_profile", "get_cover_letter_hints", "save_cover_letter_hints"],
 };
 
 const STEP_LABELS: Record<string, string> = {
@@ -214,6 +231,8 @@ const STEP_LABELS: Record<string, string> = {
   get_cover_letter: "Reading your cover letter answers",
   check_cover_letter: "Checking the cover letter",
   save_cover_letter: "Saving the cover letter",
+  get_cover_letter_hints: "Reading the current suggestions",
+  save_cover_letter_hints: "Saving the suggestions",
   update_application: "Updating the application",
   create_application: "Adding the application",
   read_guide: "Reading the writing guide",

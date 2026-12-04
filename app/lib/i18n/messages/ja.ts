@@ -480,6 +480,12 @@ export const ja: Messages = {
       recipient: "宛名",
       recipientPlaceholder: "空欄なら「採用ご担当者様」になります",
     },
+    hints: {
+      running: "{agent} が求人と履歴書から回答の候補を作成しています。完了すると選択肢が更新されます。",
+      failed: "{agent} から候補を取得できませんでした。この選択肢は求人からそのまま作成したものです。",
+      retry: "再試行",
+      suggest: "{agent} でより良い候補を作成",
+    },
     outline: {
       title: "形になってきたレター",
       hint: "未回答の部分はありきたりな文になります",

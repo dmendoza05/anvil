@@ -42,8 +42,11 @@ them:
   a service is one entry there.
 
 Each run gets only the tools its task needs: tailoring and cover letter runs can't change the
-resume. Both agents can also read the writing guide for their task: the resume-builder skill,
-or for cover letters the cover-letter-generator skill.
+resume. The cover-letter suggestions run (`cover-letter-hints`) can only read the
+application and resume and save suggestions; the Cover letter tab starts it on its own, once
+per posting in a browser tab, while the questionnaire shows the rule-based chips
+(`app/lib/cover-letter-hints.ts`). Both agents can also read the writing guide for their task:
+the resume-builder skill, or for cover letters the cover-letter-generator skill.
 
 Cover letters can also be drafted without AI (`app/lib/cover-letter-template.ts`): the
 questionnaire's answers and resume facts in the skill's structure, with [placeholders] for what

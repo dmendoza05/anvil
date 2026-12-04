@@ -13,6 +13,9 @@ import {
   type AgentTask,
 } from "~/lib/agents/jobs.server";
 
+/** The tasks that work on one application. */
+const APPLICATION_TASKS = ["tailor", "cover-letter", "cover-letter-hints"] as const;
+
 function view(job: AgentJob) {
   const { id, agent, status, steps, result } = job;
   return { id, agent, status, steps, result };
@@ -28,8 +31,8 @@ export function loader({ request }: Route.LoaderArgs) {
 }
 
 /**
- * POST /api/claude: start a run. Takes task=import, or task=tailor or
- * task=cover-letter with applicationId; and agent=claude (the default), or
+ * POST /api/claude: start a run. Takes task=import, or task=tailor,
+ * task=cover-letter or task=cover-letter-hints with applicationId; and agent=claude (the default), or
  * agent=<provider id> (openai, ollama…) with model.
  */
 export async function action({ request }: Route.ActionArgs) {
@@ -40,10 +43,10 @@ export async function action({ request }: Route.ActionArgs) {
   let task: AgentTask;
   if (form.get("task") === "import") {
     task = { kind: "import" };
-  } else if (form.get("task") === "tailor" || form.get("task") === "cover-letter") {
+  } else if (APPLICATION_TASKS.includes(form.get("task") as (typeof APPLICATION_TASKS)[number])) {
     const applicationId = Number(form.get("applicationId"));
     if (!Number.isInteger(applicationId) || applicationId <= 0) throw data("Bad application id", { status: 400 });
-    task = { kind: form.get("task") as "tailor" | "cover-letter", applicationId };
+    task = { kind: form.get("task") as (typeof APPLICATION_TASKS)[number], applicationId };
   } else {
     throw data("Unknown task", { status: 400 });
   }

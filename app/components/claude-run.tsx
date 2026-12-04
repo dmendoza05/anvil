@@ -52,12 +52,19 @@ export function useCanRunAgent(): boolean {
 /**
  * The agent to run with, and for a provider the model: the choice saved in this
  * browser when that agent is available, else Claude Code, else the first provider.
+ * `ready` turns true once the saved choice is read (after hydrating): until then
+ * it's the default, so don't start anything on your own before it.
  */
 export function useAgentChoice() {
   const agents = useAgents()
-  const [saved, setSaved] = useState<{ agent: string | null; models: Partial<Record<ProviderId, string>> }>({
+  const [saved, setSaved] = useState<{
+    agent: string | null
+    models: Partial<Record<ProviderId, string>>
+    ready: boolean
+  }>({
     agent: null,
     models: {},
+    ready: false,
   })
   useEffect(() => {
     const models: Partial<Record<ProviderId, string>> = {}
@@ -65,7 +72,7 @@ export function useAgentChoice() {
       const model = readPref(PREF_KEYS.model(p.id))
       if (model) models[p.id] = model
     }
-    setSaved({ agent: readPref(PREF_KEYS.agent), models })
+    setSaved({ agent: readPref(PREF_KEYS.agent), models, ready: true })
   }, [agents.providers])
 
   const savedProvider = isProviderId(saved.agent) ? agents.providers.find((p) => p.id === saved.agent) : undefined
@@ -79,6 +86,7 @@ export function useAgentChoice() {
     agent,
     provider,
     model,
+    ready: saved.ready,
     setAgent: (next: AgentKind) => {
       writePref(PREF_KEYS.agent, next)
       setSaved((s) => ({ ...s, agent: next }))

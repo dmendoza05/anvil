@@ -478,6 +478,12 @@ export const en = {
       recipient: "Addressed to",
       recipientPlaceholder: "Leave blank for “Dear Hiring Manager”",
     },
+    hints: {
+      running: "{agent} is suggesting answers from the posting and your resume. The chips update when it's done.",
+      failed: "Couldn't get suggestions from {agent}, so these chips come straight from the posting.",
+      retry: "Try again",
+      suggest: "Get better suggestions from {agent}",
+    },
     outline: {
       title: "Your letter, taking shape",
       hint: "Unanswered parts will sound generic",

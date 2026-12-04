@@ -487,6 +487,12 @@ export const es: Messages = {
       recipient: "Dirigida a",
       recipientPlaceholder: "Déjalo en blanco para «Estimado/a responsable de selección»",
     },
+    hints: {
+      running: "{agent} está sugiriendo respuestas a partir de la oferta y tu currículum. Las opciones se actualizan cuando termine.",
+      failed: "No se pudieron obtener sugerencias de {agent}, así que estas opciones salen directamente de la oferta.",
+      retry: "Reintentar",
+      suggest: "Obtener mejores sugerencias de {agent}",
+    },
     outline: {
       title: "Tu carta, tomando forma",
       hint: "Las partes sin responder sonarán genéricas",

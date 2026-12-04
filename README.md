@@ -36,12 +36,15 @@ no API key to set up.
     tailor with another AI service (OpenAI, Gemini, Grok, DeepSeek, Ollama…).
   - **Before and after** shows your resume and the tailored one side by side, with what
     was added and left out highlighted.
-  - **Cover letter** asks a few short questions, one per screen: why this company, which of
-    your accomplishments fit best (the top two are picked for you), any gaps worth addressing,
-    and who it's to. The first time, it also asks about you (your voice, why you're looking,
-    a story), which every letter reuses. Your answers save as you go. Then **Write with Claude**
-    (or one of your API providers) writes the letter by the [cover-letter-generator skill](#agent-skills), using
-    only your answers and resume. Without an AI agent, Anvil drafts it from your answers, leaving
+  - **Cover letter** asks five short sets of questions: why this job, your proof, what you
+    bring, gaps and fit, and a line in your own words. Each starts from suggestions you can pick
+    (the job's duties, your best bullets, the requirements your resume doesn't show), with room
+    to answer in your own words; an outline beside them shows which answer feeds which part of
+    the letter. With an AI agent, it improves the suggestions on its own when you open the tab.
+    The first time, it also asks about you (your voice, why you're looking, a story), which
+    every letter reuses. Your answers save as you go. Then **Write with Claude** (or one of your
+    API providers) writes the letter by the [cover-letter-generator skill](#agent-skills) and
+    Anvil's guide to sounding like a person, using only your answers and resume. Without an AI agent, Anvil drafts it from your answers, leaving
     [brackets] where only you can fill in the words. Then edit it with the skill's checklist
     updating as you type, swap in one of the alternative openings, and save it to the
     application. **PDF** matches your resume's header; **.txt** and **Copy** are for pasting into
