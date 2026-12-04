@@ -1,10 +1,12 @@
-import { data, Form, Link, NavLink, useLocation, useSearchParams } from "react-router"
+import { data, Form, Link, redirect, useSearchParams } from "react-router"
 import type { Route } from "./+types/route"
-import { IconPlus, IconSortAscending, IconSortDescending } from "@tabler/icons-react"
+import { IconArchive, IconPlus, IconSortAscending, IconSortDescending } from "@tabler/icons-react"
 
 import { AppShell } from "~/components/app-shell/app-shell"
+import { ApplicationCalendar, toCalendarEntry } from "~/components/application-calendar"
 import { JobMatchBadge, JobMatchDetails } from "~/routes/applications/components/job-match"
 import { Button } from "~/components/ui/button"
+import { Tabs, TabsList, TabsTrigger } from "~/components/ui/tabs"
 import {
   Select,
   SelectContent,
@@ -34,13 +36,26 @@ import { matchJob } from "~/lib/job-match"
 
 const label = (view: View) => (view === "archived" ? "Archived" : STATUS_LABELS[view])
 
-/** The list's tab: one status, or the archived applications (/applications/archived). */
+/**
+ * What the list shows: one status (a tab, ?status=wip), or the archived
+ * applications, which have their own page (/applications/archived).
+ */
 type View = ApplicationStatus | "archived"
 
-function parseStatusParam(status: string | undefined): View | undefined {
-  if (status === undefined) return undefined
-  if (status === "archived" || APPLICATION_STATUSES.includes(status as ApplicationStatus)) return status as View
-  throw data("Not found", { status: 404 })
+const isStatus = (value: string | null | undefined): value is ApplicationStatus =>
+  APPLICATION_STATUSES.includes(value as ApplicationStatus)
+
+/** The view for /applications/:status? and its ?status= tab. */
+function parseView(param: string | undefined, url: URL): View | undefined {
+  if (param === "archived") return "archived"
+  // Statuses used to be pages (/applications/wip): send those links to the tab.
+  if (isStatus(param)) {
+    url.searchParams.set("status", param)
+    throw redirect(`/applications?${url.searchParams}`)
+  }
+  if (param !== undefined) throw data("Not found", { status: 404 })
+  const tab = url.searchParams.get("status")
+  return isStatus(tab) ? tab : undefined
 }
 
 export function meta({ loaderData }: Route.MetaArgs) {
@@ -49,13 +64,13 @@ export function meta({ loaderData }: Route.MetaArgs) {
 }
 
 export function loader({ params, request }: Route.LoaderArgs) {
-  const status = parseStatusParam(params.status)
-  const profile = getProfile()
   const url = new URL(request.url)
+  const status = parseView(params.status, url)
+  const profile = getProfile()
   const options = parseListOptions(url.searchParams)
-  const all = (
+  const listed =
     status === "archived" ? listApplications(undefined, { archived: "only" }) : listApplications(status)
-  ).map(({ resume, jobDescription, ...app }) => {
+  const all = listed.map(({ resume, jobDescription, ...app }) => {
     // Score the tailored resume if there is one, otherwise the master resume.
     const scored = resume ?? profile
     return {
@@ -77,7 +92,17 @@ export function loader({ params, request }: Route.LoaderArgs) {
       : status === "archived"
         ? "Applications you've put away. Their details and tailored resumes are kept."
         : statusMessage(status)
-  return { status, subheader, applications, total: all.length, options, hasProfile: Boolean(profile), opened }
+  return {
+    status,
+    subheader,
+    applications,
+    total: all.length,
+    options,
+    hasProfile: Boolean(profile),
+    opened,
+    // The calendar follows the status tab, but not the sort or the tailored filter.
+    calendar: listed.map(toCalendarEntry),
+  }
 }
 
 export async function action({ request }: Route.ActionArgs) {
@@ -101,12 +126,19 @@ export async function action({ request }: Route.ActionArgs) {
 }
 
 export default function Applications({ loaderData, actionData }: Route.ComponentProps) {
-  const { status, subheader, applications, total, options, hasProfile, opened } = loaderData
-  const { search } = useLocation()
-  // Keep sort and filter when switching status tabs (but not the one-off ?match=).
-  const keep = new URLSearchParams(search)
-  keep.delete("match")
-  const keptSearch = keep.size ? `?${keep}` : ""
+  const { status, subheader, applications, total, options, hasProfile, opened, calendar } = loaderData
+  const [, setSearchParams] = useSearchParams()
+  // Switching tabs keeps sort and filter (but not the one-off ?match=).
+  const showTab = (tab: string) =>
+    setSearchParams(
+      (params) => {
+        params.delete("match")
+        if (isStatus(tab)) params.set("status", tab)
+        else params.delete("status")
+        return params
+      },
+      { preventScrollReset: true },
+    )
 
   return (
     <AppShell
@@ -127,28 +159,26 @@ export default function Applications({ loaderData, actionData }: Route.Component
         </Button>
       </header>
 
-      <nav aria-label="Filter by status" className="flex gap-1 overflow-x-auto border-b [scrollbar-width:none]">
-        {[
-          { to: "/applications", text: "All" },
-          ...APPLICATION_STATUSES.map((s) => ({ to: `/applications/${s}`, text: label(s) })),
-          { to: "/applications/archived", text: "Archived" },
-        ].map(
-          (tab) => (
-            <NavLink
-              key={tab.to}
-              to={{ pathname: tab.to, search: keptSearch }}
-              end
-              className={({ isActive }) =>
-                `-mb-px shrink-0 border-b-2 px-3 py-2 text-sm font-medium whitespace-nowrap transition-colors ${
-                  isActive ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"
-                }`
-              }
-            >
-              {tab.text}
-            </NavLink>
-          ),
-        )}
-      </nav>
+      <ApplicationCalendar entries={calendar} />
+
+      {status !== "archived" && (
+        <div className="flex items-center justify-between gap-4 border-b">
+          <Tabs value={status ?? "all"} onValueChange={(tab) => showTab(String(tab))} className="min-w-0">
+            <TabsList variant="line" aria-label="Filter by status" className="max-w-full overflow-x-auto [scrollbar-width:none]">
+              <TabsTrigger value="all">All</TabsTrigger>
+              {APPLICATION_STATUSES.map((s) => (
+                <TabsTrigger key={s} value={s}>
+                  {label(s)}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </Tabs>
+          <Button variant="ghost" size="sm" className="mb-1 shrink-0" nativeButton={false} render={<Link to="/applications/archived" />}>
+            <IconArchive />
+            Archived
+          </Button>
+        </div>
+      )}
 
       <ListToolbar options={options} shown={applications.length} total={total} />
 

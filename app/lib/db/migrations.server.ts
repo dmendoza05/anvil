@@ -182,6 +182,22 @@ const migrations: Array<(db: DatabaseSync) => void> = [
       );
     `);
   },
+
+  // 7: resume activity (the dashboard calendar)
+  (db) => {
+    db.exec(`
+      -- Which parts of the master resume were changed on which day, for the
+      -- dashboard calendar. One row per local day ("YYYY-MM-DD") and section;
+      -- edits counts the saves that changed that section that day.
+      CREATE TABLE profile_activity (
+        day             TEXT    NOT NULL,
+        section         TEXT    NOT NULL,
+        edits           INTEGER NOT NULL DEFAULT 1,
+        last_changed_at TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+        PRIMARY KEY (day, section)
+      );
+    `);
+  },
 ];
 
 /** How many migrations this version of the code knows about. */

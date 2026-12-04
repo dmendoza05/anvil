@@ -1,4 +1,5 @@
 import { getDb, transaction } from "./client.server";
+import { recordResumeActivity } from "./activity.server";
 import { getProfile, saveProfile, type SkillGroup } from "./profile.server";
 import { optionalString, requireString, ValidationError } from "./validate.server";
 import { MAX_SKILL_EXPLANATION, SKILL_RATINGS, type SkillRating } from "../skill-ratings";
@@ -99,6 +100,7 @@ export function saveSkillNote(input: {
          updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`,
     ).run(kind, name, note.rating, note.explanation);
   }
+  if (note.rating !== current.rating || note.explanation !== current.explanation) recordResumeActivity("skills");
   return note;
 }
 

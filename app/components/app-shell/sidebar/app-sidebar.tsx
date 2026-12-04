@@ -43,9 +43,9 @@ const data = {
       icon: <IconBriefcase />,
       isActive: true,
       items: [
-        { title: "Work In Progress", url: "/applications/wip" },
-        { title: "Pending", url: "/applications/pending" },
-        { title: "Rejected", url: "/applications/rejected" },
+        { title: "Work In Progress", url: "/applications?status=wip" },
+        { title: "Pending", url: "/applications?status=pending" },
+        { title: "Rejected", url: "/applications?status=rejected" },
         { title: "Archived", url: "/applications/archived" },
       ],
     },

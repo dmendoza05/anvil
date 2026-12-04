@@ -1,4 +1,5 @@
 import { getDb } from "./client.server";
+import { recordProfileChanges } from "./activity.server";
 import {
   isRecord,
   optionalString,
@@ -120,6 +121,7 @@ export function getProfile(): Profile | null {
 
 export function saveProfile(input: unknown): Profile {
   const profile = parseProfile(input);
+  const before = getProfile();
   getDb()
     .prepare(
       `INSERT INTO profile (id, data) VALUES (1, ?)
@@ -128,5 +130,6 @@ export function saveProfile(input: unknown): Profile {
          updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`,
     )
     .run(JSON.stringify(profile));
+  recordProfileChanges(before, profile);
   return profile;
 }

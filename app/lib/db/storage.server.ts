@@ -97,7 +97,7 @@ export function deleteArchivedApplications(): number {
   return Number(getDb().prepare("DELETE FROM applications WHERE archived_at IS NOT NULL").run().changes);
 }
 
-/** Empties the database: profile, applications, chats, skill notes and any pending import. The schema stays. */
+/** Empties the database: profile, applications, chats, skill notes, resume activity and any pending import. The schema stays. */
 export function deleteAllData() {
   transaction((db) => {
     db.exec(`
@@ -106,6 +106,7 @@ export function deleteAllData() {
       DELETE FROM profile;
       DELETE FROM resume_import;
       DELETE FROM skill_notes;
+      DELETE FROM profile_activity;
     `);
   });
 }

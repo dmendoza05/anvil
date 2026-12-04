@@ -5,9 +5,8 @@ import { IconPlus } from "@tabler/icons-react"
 import { AppShell } from "~/components/app-shell/app-shell"
 import { Button } from "~/components/ui/button"
 import { APPLICATION_STATUSES, STATUS_LABELS } from "~/lib/application-status"
-import { getProfile, listApplications } from "~/lib/db/index.server"
-import { localDayKey } from "~/lib/format-date"
-import { ApplicationCalendar } from "./components/application-calendar"
+import { getProfile, listApplications, listResumeActivity } from "~/lib/db/index.server"
+import { ApplicationCalendar, toCalendarEntry } from "~/components/application-calendar"
 
 export function meta({}: Route.MetaArgs) {
   return [{ title: "Dashboard · Anvil" }]
@@ -25,20 +24,14 @@ export function loader() {
     counts,
     recent: applications.slice(0, 5).map(({ id, company, role, status }) => ({ id, company, role, status })),
     // Archived ones too: the calendar is a record of when each job was added.
-    calendar: listApplications(undefined, { archived: "include" }).map((a) => ({
-      id: a.id,
-      company: a.company,
-      role: a.role,
-      status: a.status,
-      archived: a.archivedAt !== null,
-      // Grouped by day here, in the machine's time zone, so server and browser agree.
-      day: localDayKey(new Date(a.createdAt)),
-    })),
+    calendar: listApplications(undefined, { archived: "include" }).map(toCalendarEntry),
+    // Which parts of the master resume changed on which day.
+    resumeActivity: listResumeActivity(),
   }
 }
 
 export default function Dashboard({ loaderData }: Route.ComponentProps) {
-  const { profileName, counts, recent, calendar } = loaderData
+  const { profileName, counts, recent, calendar, resumeActivity } = loaderData
 
   return (
     <AppShell crumbs={[{ label: "Dashboard" }]}>
@@ -73,7 +66,7 @@ export default function Dashboard({ loaderData }: Route.ComponentProps) {
         {APPLICATION_STATUSES.map((s) => (
           <Link
             key={s}
-            to={`/applications/${s}`}
+            to={`/applications?status=${s}`}
             className="rounded-xl border p-4 transition-colors hover:bg-muted/50"
           >
             <p className="text-sm text-muted-foreground">{STATUS_LABELS[s]}</p>
@@ -82,7 +75,7 @@ export default function Dashboard({ loaderData }: Route.ComponentProps) {
         ))}
       </section>
 
-      <ApplicationCalendar entries={calendar} />
+      <ApplicationCalendar entries={calendar} activity={resumeActivity} />
 
       <section className="rounded-xl border">
         <div className="flex items-center justify-between border-b p-4">

@@ -20,9 +20,8 @@ app/routes/
 │   ├── route.tsx
 │   └── components/             the animated background, built with Shaders
 ├── dashboard/                  /dashboard  (the overview)
-│   ├── route.tsx
-│   └── components/             the application calendar
-├── applications/               /applications/:status?  (the list: sort and filter)
+│   └── route.tsx
+├── applications/               /applications  (the list: status tabs, sort and filter; /applications/archived for archived ones)
 │   ├── route.tsx
 │   ├── components/             the application form and the keyword match views
 │   ├── new/                    /applications/new  (add an application)
@@ -86,6 +85,7 @@ app/components/
 │   ├── section-page.tsx        the page frame, with the "set up your profile first" state
 │   └── entry-card.tsx          an entry's card (edit, move, delete), its form and the Add box
 ├── app-logo.tsx
+├── application-calendar.tsx    the calendar of when applications were added (Dashboard, Job Applications) and, on the Dashboard, when parts of the master resume changed
 ├── boot-screen.tsx             the startup checks
 ├── claude-run.tsx              the Ask Claude buttons and run status
 ├── collapsible-pane.tsx
@@ -108,7 +108,7 @@ index files.
 | `app/lib/resume-check.ts` | The resume check (rules from the resume-builder skill). |
 | `app/lib/job-match.ts` | The keyword match score between a resume and a job description. |
 | `app/lib/import/` | Reads resumes: text from PDF, Word and web pages, and contact-detail detection. |
-| `app/lib/db/` | Storage: connection, migrations, validation, and functions for the profile and applications. Server-only. |
+| `app/lib/db/` | Storage: connection, migrations, validation, and functions for the profile and applications. Saving the profile records which sections changed that day (`activity.server.ts`). Server-only. |
 | `app/components/ui/` | Generated [shadcn/ui](https://ui.shadcn.com/) components (on Base UI). Don't add your own files here: add shadcn components with `pnpm dlx shadcn@latest add <component>`, and put Anvil's components in `app/components/` or a route's `components/`. See [`.claude/rules/shadcn-ui.md`](../.claude/rules/shadcn-ui.md). |
 | `mcp/` | The MCP server Claude Code uses (its tools come from `app/lib/anvil-tools.server.ts`). See [claude-code.md](claude-code.md). |
 | `.claude/skills/resume-builder/` | The resume-builder skill, unchanged from its repo. See `SOURCE.md` there. |

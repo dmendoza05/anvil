@@ -8,3 +8,4 @@ export * from "./skills.server";
 export * from "./resume-sections.server";
 export * from "./basics.server";
 export * from "./storage.server";
+export * from "./activity.server";
