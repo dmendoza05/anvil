@@ -41,8 +41,14 @@ them:
   and each one's key variable and default model live in `app/lib/agents/providers.ts`; adding
   a service is one entry there.
 
-Each run gets only the tools its task needs: a tailoring run can't change the resume.
-Both agents can also read the resume-writing guide (the resume-builder skill).
+Each run gets only the tools its task needs: tailoring and cover letter runs can't change the
+resume. Both agents can also read the writing guide for their task: the resume-builder skill,
+or for cover letters the cover-letter-generator skill.
+
+Cover letters can also be drafted without AI (`app/lib/cover-letter-template.ts`): the wizard's
+answers and resume facts in the skill's structure, with [placeholders] for what only the user
+can write. The cover letter check (`app/lib/cover-letter-check.ts`) flags those, like any
+other issue.
 
 The AI buttons in the app call the endpoints in `app/routes/api/`, which start a run through
 `app/lib/agents/` and track it in a shared run store (`jobs.server.ts`). Claude Code runs only

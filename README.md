@@ -39,8 +39,10 @@ no API key to set up.
   - **Cover letter** asks a few short questions, one per screen: why this company, which of
     your accomplishments fit best (the top two are picked for you), any gaps worth addressing,
     and who it's to. The first time, it also asks about you (your voice, why you're looking,
-    a story), which every letter reuses. Your answers save as you go. The letter follows the
-    [cover-letter-generator skill](#agent-skills).
+    a story), which every letter reuses. Your answers save as you go. Then **Write with Claude**
+    (or one of your API providers) writes the letter by the [cover-letter-generator skill](#agent-skills), using
+    only your answers and resume. Without an AI agent, Anvil drafts it from your answers, leaving
+    [brackets] where only you can fill in the words.
   - **Job details** changes the company, role, link, job description or status.
 - **Keyword match score.** The share of the posting's skills and terms (TypeScript, GraphQL,
   accessibility, mentoring…) that your resume also contains, with a breakdown of what you have

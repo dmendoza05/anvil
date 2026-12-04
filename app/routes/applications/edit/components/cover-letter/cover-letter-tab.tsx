@@ -1,12 +1,13 @@
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { useFetcher } from "react-router"
-import { IconCheck, IconChevronDown, IconCopy } from "@tabler/icons-react"
+import { IconCheck, IconChevronDown } from "@tabler/icons-react"
 
 import { AboutYouFields, EMPTY_ABOUT_YOU } from "~/components/about-you-form"
 import { Button } from "~/components/ui/button"
 import { EMPTY_ANSWERS, type AboutYou, type CoverLetter, type CoverLetterAnswers } from "~/lib/cover-letter"
 import { guessApproach } from "~/lib/cover-letter-guess"
 import type { Keyword, RankedBullet } from "~/lib/job-match"
+import { GenerateLetter } from "./generate-letter"
 import { ReviewStep } from "./review-step"
 import { firstStep, stepsFor, type StepId } from "./steps"
 import { BestMatchStep, GapsStep, RecipientStep, WhyCompanyStep } from "./wizard-steps"
@@ -21,6 +22,8 @@ export type CoverLetterSetup = {
   missing: Keyword[]
   matchScore: number | null
   jobDescription: string
+  /** An agent run writing this letter right now, if any. */
+  agentJobId: string | null
 }
 
 type SaveResult = { intent: string; error: string | null }
@@ -52,6 +55,16 @@ export function CoverLetterTab({
   const aboutFetcher = useFetcher<SaveResult>({ key: `about-you-${applicationId}` })
   const saveError = answersFetcher.data?.error ?? aboutFetcher.data?.error ?? null
 
+  // A new letter (drafted here, or written by an agent): show it.
+  const generatedAt = setup.saved?.generatedAt ?? null
+  const [seenGeneratedAt, setSeenGeneratedAt] = useState(generatedAt)
+  useEffect(() => {
+    if (generatedAt && generatedAt !== seenGeneratedAt) {
+      setSeenGeneratedAt(generatedAt)
+      setShowLetter(true)
+    }
+  }, [generatedAt, seenGeneratedAt])
+
   const index = steps.findIndex((s) => s.id === step)
   const current = steps[index]
   const approach = useMemo(
@@ -66,7 +79,7 @@ export function CoverLetterTab({
     if (step === "about-you") {
       aboutFetcher.submit({ intent: "about-you", aboutYou: JSON.stringify(about) }, { method: "post", action: applicationPath })
     }
-    answersFetcher.submit(
+    return answersFetcher.submit(
       { intent: "cover-letter-answers", answers: JSON.stringify(clean(answers)) },
       { method: "post", action: applicationPath },
     )
@@ -146,7 +159,15 @@ export function CoverLetterTab({
               applicationPath={applicationPath}
               goTo={goTo}
             />
-            <WriteWithClaudeCode applicationId={applicationId} />
+            <GenerateLetter
+              applicationId={applicationId}
+              applicationPath={applicationPath}
+              answersJson={JSON.stringify(clean(answers))}
+              ready={Boolean(answers.whyCompany?.trim())}
+              hasLetter={Boolean(setup.saved?.letter)}
+              activeJobId={setup.agentJobId}
+              saveAnswers={save}
+            />
           </>
         )}
 
@@ -210,36 +231,6 @@ function WhyWeAsk({ text }: { text: string }) {
       </button>
       {open && <p className="mt-1.5 max-w-prose text-muted-foreground">{text}</p>}
     </div>
-  )
-}
-
-/** For now the letter is written from Claude Code; the next step adds a button here. */
-function WriteWithClaudeCode({ applicationId }: { applicationId: number }) {
-  const command = `/mcp__anvil__write_cover_letter ${applicationId}`
-  const [copied, setCopied] = useState(false)
-  return (
-    <section className="flex flex-col gap-2 rounded-xl border bg-muted/40 p-4 text-sm">
-      <h3 className="font-medium">Write the letter</h3>
-      <p className="text-muted-foreground">
-        Save your answers, then run this in Claude Code from the Anvil folder and refresh this page.
-      </p>
-      <div className="flex items-center gap-2">
-        <code className="min-w-0 flex-1 truncate rounded bg-muted px-2 py-1.5 font-mono text-xs">{command}</code>
-        <Button
-          type="button"
-          variant="outline"
-          size="icon-sm"
-          aria-label={copied ? "Copied" : "Copy command"}
-          onClick={async () => {
-            await navigator.clipboard.writeText(command)
-            setCopied(true)
-            setTimeout(() => setCopied(false), 2000)
-          }}
-        >
-          {copied ? <IconCheck /> : <IconCopy />}
-        </Button>
-      </div>
-    </section>
   )
 }
 

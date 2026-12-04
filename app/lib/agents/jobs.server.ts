@@ -4,14 +4,14 @@
  * Claude Code (claude-code.server.ts) and the API providers (providers.server.ts).
  *
  * Only for the local user, and locked down: the server picks the prompt, and
- * each task gets only the Anvil tools it needs (TOOLS). A tailoring run has no
- * update_profile, so it can only save to the application, never change the
- * resume.
+ * each task gets only the Anvil tools it needs (TOOLS). Tailoring and cover
+ * letter runs have no update_profile, so they can only save to the
+ * application, never change the resume.
  */
 import { randomUUID } from "node:crypto";
 
 import { agentsOffFromCookie } from "~/lib/agent-settings";
-import { importResumePrompt, tailorResumePrompt } from "~/lib/claude-prompts";
+import { COVER_LETTER_SKILL, importResumePrompt, SKILL, tailorResumePrompt, writeCoverLetterPrompt } from "~/lib/claude-prompts";
 import { getCurrentUser } from "~/lib/current-user.server";
 import { getAllowEstimates, getLanguage } from "~/lib/db/index.server";
 import { DEFAULT_LANGUAGE, LANGUAGE_INFO } from "~/lib/i18n/languages";
@@ -20,7 +20,10 @@ import { getClaudeInstall, runClaudeCode } from "./claude-code.server";
 import { isModelId, isProviderId, PROVIDER_IDS, PROVIDERS, type ProviderId } from "./providers";
 import { getProviderConfig, runProviderAgent } from "./providers.server";
 
-export type AgentTask = { kind: "import" } | { kind: "tailor"; applicationId: number };
+export type AgentTask =
+  | { kind: "import" }
+  | { kind: "tailor"; applicationId: number }
+  | { kind: "cover-letter"; applicationId: number };
 export type AgentChoice = { kind: "claude" } | { kind: "provider"; provider: ProviderId; model: string };
 
 export type AgentJob = {
@@ -143,29 +146,55 @@ const HEADLESS_NOTE = [
 
 /**
  * The interface language (Settings menu → Language) as an instruction, so agents
- * write in it too; null for English. `who` is whom the agent's own messages go to.
+ * write in it too; null for English. `who` is whom the agent's own messages go to,
+ * `content` what it saves.
  */
-export function languageInstruction(who: "final message" | "replies"): string | null {
+export function languageInstruction(
+  who: "final message" | "replies",
+  content: "resume" | "cover letter" = "resume",
+): string | null {
   const code = getLanguage();
   if (code === DEFAULT_LANGUAGE) return null;
   const language = LANGUAGE_INFO[code].english;
   return [
-    `Write all resume content you save (headline, summary, bullets, descriptions) in ${language}, translating from the source where it's in another language.`,
+    content === "cover letter"
+      ? `Write the cover letter you save (the letter, its alternative openings and the talking points) in ${language}, whatever language my answers, my resume or the posting are in.`
+      : `Write all resume content you save (headline, summary, bullets, descriptions) in ${language}, translating from the source where it's in another language.`,
     "Keep names of people, companies, schools, products and technologies as they are, and don't change facts while translating.",
     who === "replies" ? `Reply to the user in ${language} too.` : `Write your final message in ${language} too.`,
   ].join(" ");
 }
 
 export function promptFor(task: AgentTask): string {
-  const base = task.kind === "tailor" ? tailorResumePrompt(String(task.applicationId), getAllowEstimates()) : importResumePrompt();
-  const language = languageInstruction("final message");
+  const base =
+    task.kind === "tailor"
+      ? tailorResumePrompt(String(task.applicationId), getAllowEstimates())
+      : task.kind === "cover-letter"
+        ? writeCoverLetterPrompt(String(task.applicationId))
+        : importResumePrompt();
+  const language = languageInstruction("final message", task.kind === "cover-letter" ? "cover letter" : "resume");
   return [base, HEADLESS_NOTE, ...(language ? ["", language] : [])].join("\n");
+}
+
+/** The skill folder a task's instructions point the agent to. */
+export function skillFor(task: AgentTask): string {
+  return task.kind === "cover-letter" ? COVER_LETTER_SKILL : SKILL;
 }
 
 /** The Anvil tools each run may use; everything else is refused. */
 export const TOOLS: Record<AgentTask["kind"], AnvilToolName[]> = {
   import: ["get_resume_import", "get_profile", "update_profile", "finish_resume_import", "check_resume"],
   tailor: ["list_applications", "get_application", "get_profile", "get_skills", "match_job", "check_resume", "save_tailored_resume"],
+  "cover-letter": [
+    "list_applications",
+    "get_application",
+    "get_profile",
+    "get_skills",
+    "match_job",
+    "get_cover_letter",
+    "check_cover_letter",
+    "save_cover_letter",
+  ],
 };
 
 const STEP_LABELS: Record<string, string> = {
@@ -187,8 +216,8 @@ const STEP_LABELS: Record<string, string> = {
   save_cover_letter: "Saving the cover letter",
   update_application: "Updating the application",
   create_application: "Adding the application",
-  read_guide: "Reading the resume-writing guide",
-  Read: "Reading the resume-writing guide",
+  read_guide: "Reading the writing guide",
+  Read: "Reading the writing guide",
 };
 
 export function stepLabel(tool: string): string {
@@ -197,7 +226,7 @@ export function stepLabel(tool: string): string {
 }
 
 function taskKey(task: AgentTask): string {
-  return task.kind === "tailor" ? `tailor:${task.applicationId}` : task.kind;
+  return task.kind === "import" ? task.kind : `${task.kind}:${task.applicationId}`;
 }
 
 function prune() {

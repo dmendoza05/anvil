@@ -28,9 +28,9 @@ export function loader({ request }: Route.LoaderArgs) {
 }
 
 /**
- * POST /api/claude: start a run. Takes task=import, or task=tailor with
- * applicationId; and agent=claude (the default), or agent=<provider id> (openai,
- * ollama…) with model.
+ * POST /api/claude: start a run. Takes task=import, or task=tailor or
+ * task=cover-letter with applicationId; and agent=claude (the default), or
+ * agent=<provider id> (openai, ollama…) with model.
  */
 export async function action({ request }: Route.ActionArgs) {
   if (!isLocalUser(request)) throw data("Not found", { status: 404 });
@@ -40,10 +40,10 @@ export async function action({ request }: Route.ActionArgs) {
   let task: AgentTask;
   if (form.get("task") === "import") {
     task = { kind: "import" };
-  } else if (form.get("task") === "tailor") {
+  } else if (form.get("task") === "tailor" || form.get("task") === "cover-letter") {
     const applicationId = Number(form.get("applicationId"));
     if (!Number.isInteger(applicationId) || applicationId <= 0) throw data("Bad application id", { status: 400 });
-    task = { kind: "tailor", applicationId };
+    task = { kind: form.get("task") as "tailor" | "cover-letter", applicationId };
   } else {
     throw data("Unknown task", { status: 400 });
   }

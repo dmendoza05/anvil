@@ -119,14 +119,19 @@ export function AskClaudeButton({
   activeJobId,
   confirm: confirmFor,
   label,
+  beforeRun,
+  disabled = false,
 }: {
-  task: "import" | "tailor"
+  task: "import" | "tailor" | "cover-letter"
   applicationId?: number
   activeJobId?: string | null
   /** The dialog shown first, worded for the agent that will run. */
   confirm?: (agent: AgentKind) => { title: string; description: React.ReactNode; action: string } | undefined
   /** The button text for an agent, e.g. (name) => `Tailor with ${name}`. */
   label: (agentName: string) => string
+  /** Runs (and is awaited) just before the agent starts: say, saving what the agent will read. */
+  beforeRun?: () => Promise<unknown>
+  disabled?: boolean
 }) {
   const choice = useAgentChoice()
   const agent = choice.agent ?? "claude"
@@ -139,6 +144,7 @@ export function AskClaudeButton({
   const startedId = start.data?.job.id
   const [asking, setAsking] = useState(false)
   const [dontAsk, setDontAsk] = useState(false)
+  const [preparing, setPreparing] = useState(false)
 
   // Follow the run we started, or one that was already going.
   const follow = startedId ?? activeJobId ?? null
@@ -149,12 +155,21 @@ export function AskClaudeButton({
 
   const trackedJob = tracked.data?.job?.id === jobId ? tracked.data.job : undefined
   const busy =
+    preparing ||
     start.state !== "idle" ||
     (jobId !== null &&
       (trackedJob ? trackedJob.status === "running" : jobId === startedId || jobId === activeJobId))
 
-  const run = () =>
-    start.submit(
+  const run = async () => {
+    if (beforeRun) {
+      setPreparing(true)
+      try {
+        await beforeRun()
+      } finally {
+        setPreparing(false)
+      }
+    }
+    await start.submit(
       {
         task,
         agent,
@@ -163,6 +178,7 @@ export function AskClaudeButton({
       },
       { method: "post", action: "/api/claude" },
     )
+  }
 
   const workingName = trackedJob?.agent ?? (agent === "claude" ? "Claude" : choice.model)
 
@@ -179,7 +195,7 @@ export function AskClaudeButton({
     <>
       <div className="flex flex-wrap items-end gap-2">
         <AgentPicker choice={choice} disabled={busy} />
-        <Button type="button" disabled={busy || (agent !== "claude" && !choice.model)} onClick={onClick}>
+        <Button type="button" disabled={disabled || busy || (agent !== "claude" && !choice.model)} onClick={onClick}>
           {busy ? <IconLoader2 className="animate-spin" /> : <IconSparkles />}
           {busy ? `${workingName} is working…` : label(agentName(agent))}
         </Button>

@@ -31,6 +31,7 @@ import {
   getProfile,
   saveAboutYou,
   saveCoverLetterAnswers,
+  saveGeneratedCoverLetter,
   saveTailoredResume,
   setApplicationArchived,
   updateApplication,
@@ -42,6 +43,8 @@ import { STATUS_LABELS } from "~/lib/application-status"
 import { formatDate } from "~/lib/format-date"
 import { matchJob, prioritizeForJob, rankBulletsForJob } from "~/lib/job-match"
 import { jobPostingText } from "~/lib/job-posting"
+import { guessApproach } from "~/lib/cover-letter-guess"
+import { draftCoverLetter } from "~/lib/cover-letter-template"
 
 /**
  * One page per job application: its tailored resume (with a live preview and a
@@ -112,6 +115,10 @@ export async function loader({ params, request }: Route.LoaderArgs) {
               .slice(0, 6),
             matchScore: letterMatch?.score ?? null,
             jobDescription: posting,
+            /** An agent already writing this letter (another tab, or before a reload). */
+            agentJobId: claudeAvailable
+              ? (findRunningJob({ kind: "cover-letter", applicationId: app.id })?.id ?? null)
+              : null,
           }
         : null,
     /** What to preview without a job description: the saved tailored resume, or the master. */
@@ -138,14 +145,36 @@ export async function action({ params, request }: Route.ActionArgs) {
       return redirect("/applications")
     // The cover-letter wizard saves through fetchers: each returns its own result.
     case "cover-letter-answers":
+    case "cover-letter-template":
     case "about-you": {
       const intent = form.get("intent") as string
       try {
-        const found =
-          intent === "about-you"
-            ? saveAboutYou(JSON.parse(String(form.get("aboutYou") ?? "{}")))
-            : saveCoverLetterAnswers(id, JSON.parse(String(form.get("answers") ?? "{}")))
-        if (!found) throw data("Not found", { status: 404 })
+        if (intent === "about-you") {
+          saveAboutYou(JSON.parse(String(form.get("aboutYou") ?? "{}")))
+          return { intent, error: null }
+        }
+        const saved = saveCoverLetterAnswers(id, JSON.parse(String(form.get("answers") ?? "{}")))
+        if (!saved) throw data("Not found", { status: 404 })
+        if (intent === "cover-letter-template") {
+          // Without AI: the answers and resume facts in the skill's structure, gaps left as [placeholders].
+          const app = getApplication(id)!
+          const profile = app.resume ?? getProfile()
+          const posting = jobPostingText(app)
+          if (!profile || !posting) throw new ValidationError("Add your profile and the job description first.")
+          const aboutYou = getAboutYou()
+          const score = matchJob(profile, posting)?.score ?? null
+          saveGeneratedCoverLetter(
+            id,
+            draftCoverLetter({
+              profile,
+              company: app.company,
+              role: app.role,
+              answers: saved.answers,
+              aboutYou,
+              approach: guessApproach(posting, saved.answers, score),
+            }),
+          )
+        }
         return { intent, error: null }
       } catch (error) {
         if (error instanceof ValidationError || error instanceof SyntaxError) {
