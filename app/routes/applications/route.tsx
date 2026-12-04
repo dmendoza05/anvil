@@ -30,6 +30,7 @@ import {
   listApplications,
   setApplicationStatus,
   ValidationError,
+  getTimeZone,
 } from "~/lib/db/index.server"
 import { formatDate } from "~/lib/format-date"
 import { matchJob } from "~/lib/job-match"
@@ -67,6 +68,7 @@ export function loader({ params, request }: Route.LoaderArgs) {
   const url = new URL(request.url)
   const status = parseView(params.status, url)
   const profile = getProfile()
+  const timeZone = getTimeZone()
   const options = parseListOptions(url.searchParams)
   const listed =
     status === "archived" ? listApplications(undefined, { archived: "only" }) : listApplications(status)
@@ -75,8 +77,8 @@ export function loader({ params, request }: Route.LoaderArgs) {
     const scored = resume ?? profile
     return {
       ...app,
-      added: formatDate(app.createdAt),
-      archived: app.archivedAt ? formatDate(app.archivedAt) : null,
+      added: formatDate(app.createdAt, timeZone),
+      archived: app.archivedAt ? formatDate(app.archivedAt, timeZone) : null,
       tailored: Boolean(resume),
       hasJobDescription: Boolean(jobDescription),
       match: scored && jobDescription ? matchJob(scored, jobDescription) : null,
@@ -101,7 +103,7 @@ export function loader({ params, request }: Route.LoaderArgs) {
     hasProfile: Boolean(profile),
     opened,
     // The calendar follows the status tab, but not the sort or the tailored filter.
-    calendar: listed.map(toCalendarEntry),
+    calendar: listed.map(toCalendarEntry(timeZone)),
   }
 }
 

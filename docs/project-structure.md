@@ -49,7 +49,8 @@ app/routes/
     ├── claude/                 /api/claude  (button runs)
     │   ├── status/             /api/claude/status
     │   └── login/              /api/claude/login
-    └── models/                 /api/models/:provider
+    ├── models/                 /api/models/:provider
+    └── preferences/            /api/preferences  (language and timezone)
 ```
 
 A route's id is its file path without the extension, e.g. `routes/applications/edit/route`.
@@ -104,6 +105,7 @@ index files.
 | `app/routes/` | Pages and endpoints, one folder per route. See [Routes](#routes). |
 | `app/components/` | Components shared by more than one route. See [Shared components](#shared-components). |
 | `app/lib/agents/` | The AI runs behind the buttons: Claude Code (`claude-code.server.ts`), the API providers (`providers.ts` lists them, `providers.server.ts` runs them) and the shared run store (`jobs.server.ts`). The chat with Claude Code (`claude-chat.server.ts`) and its sign-in (`claude-auth.server.ts`). |
+| `app/lib/i18n/` | Interface translations. `messages/en.ts` is the source text; `es`, `fr`, `zh` and `ja` must have the same keys (TypeScript checks). Use `useT()` in components and `createTranslator(getLanguage())` on the server. Translated so far: the app shell and the Settings page. |
 | `app/lib/anvil-tools.server.ts` | The Anvil tools an AI agent can use, shared by the MCP server and the API-provider agent. |
 | `app/lib/resume-check.ts` | The resume check (rules from the resume-builder skill). |
 | `app/lib/job-match.ts` | The keyword match score between a resume and a job description. |

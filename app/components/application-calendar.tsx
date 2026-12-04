@@ -1,11 +1,12 @@
 import { createContext, use, useMemo, useState } from "react"
-import { Link } from "react-router"
+import { Link, useRouteLoaderData } from "react-router"
 import type { DayButtonProps } from "react-day-picker"
 
 import { Calendar, CalendarDayButton } from "~/components/ui/calendar"
 import { STATUS_LABELS, type ApplicationStatus } from "~/lib/application-status"
 import { localDayKey } from "~/lib/format-date"
 import { RESUME_ACTIVITY_PAGES, type ResumeActivitySection } from "~/lib/resume-activity"
+import type { loader as rootLoader } from "~/root"
 
 export type CalendarEntry = {
   id: number
@@ -18,24 +19,28 @@ export type CalendarEntry = {
 }
 
 /**
- * An application as the calendar needs it. Run it in the loader: it groups by
- * day in the machine's time zone, so the server and the browser agree.
+ * An application as the calendar needs it, grouped by day in Anvil's timezone
+ * (getTimeZone()). Run it in the loader, so the server and the browser agree.
  */
-export function toCalendarEntry(app: {
+export function toCalendarEntry(timeZone: string) {
+  return (app: Parameters<typeof calendarEntry>[0]) => calendarEntry(app, timeZone)
+}
+
+function calendarEntry(app: {
   id: number
   company: string
   role: string
   status: ApplicationStatus
   createdAt: string
   archivedAt: string | null
-}): CalendarEntry {
+}, timeZone: string): CalendarEntry {
   return {
     id: app.id,
     company: app.company,
     role: app.role,
     status: app.status,
     archived: app.archivedAt !== null,
-    day: localDayKey(new Date(app.createdAt)),
+    day: localDayKey(new Date(app.createdAt), timeZone),
   }
 }
 
@@ -113,8 +118,10 @@ export function ApplicationCalendar({
   }, [byDay, activityByDay])
   const activeDays = useMemo(() => [...marks.keys()].map(fromDayKey), [marks])
 
-  const [month, setMonth] = useState(() => new Date())
-  const [selected, setSelected] = useState<Date | undefined>(() => new Date())
+  // Today in Anvil's timezone, as a local midnight like the picker's own dates.
+  const timeZone = useRouteLoaderData<typeof rootLoader>("root")?.timeZone.effective
+  const [month, setMonth] = useState(() => fromDayKey(localDayKey(new Date(), timeZone)))
+  const [selected, setSelected] = useState<Date | undefined>(() => fromDayKey(localDayKey(new Date(), timeZone)))
 
   const monthPrefix = localDayKey(month).slice(0, 7)
   const monthCount = entries.filter((e) => e.day.startsWith(monthPrefix)).length

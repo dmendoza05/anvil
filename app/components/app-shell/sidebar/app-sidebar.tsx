@@ -16,6 +16,7 @@ import {
   SidebarMenuItem,
   SidebarRail,
 } from "~/components/ui/sidebar";
+import { useT, type Translator } from "~/lib/i18n";
 import type { loader as rootLoader } from "~/root";
 import {
   IconBriefcase,
@@ -28,49 +29,40 @@ import {
   IconTools,
 } from "@tabler/icons-react";
 
-const data = {
-  navMain: [
-    {
-      title: "Dashboard",
-      url: "/dashboard",
-      icon: <IconLayoutDashboard />,
-    },
-  ],
-  applications: [
-    {
-      title: "Overview",
-      url: "/applications",
-      icon: <IconBriefcase />,
-      isActive: true,
-      items: [
-        { title: "Work In Progress", url: "/applications?status=wip" },
-        { title: "Pending", url: "/applications?status=pending" },
-        { title: "Rejected", url: "/applications?status=rejected" },
-        { title: "Archived", url: "/applications/archived" },
-      ],
-    },
-  ],
-  /** The master resume, where its contact details and summary are edited. */
-  resumeOverview: { title: "Resume Overview", url: "/resume", icon: <IconFileCv />, dividerAfter: true },
-  /** The master resume's sections. Each has its own page for editing it. */
-  forge: [
-    { title: "Skills", url: "/skills", icon: <IconTools /> },
-    {
-      title: "Experience",
-      url: "/experience",
-      icon: <IconTimeline />,
-    },
-    { title: "Projects", url: "/projects", icon: <IconCode /> },
-    { title: "Education", url: "/education", icon: <IconSchool /> },
-    {
-      title: "Languages",
-      url: "/languages",
-      icon: <IconLanguage />,
-    },
-  ],
-};
+/** The sidebar's links, with their text in the interface language. */
+function navigation(t: Translator) {
+  return {
+    navMain: [{ title: t("nav.dashboard"), url: "/dashboard", icon: <IconLayoutDashboard /> }],
+    applications: [
+      {
+        title: t("nav.overview"),
+        url: "/applications",
+        icon: <IconBriefcase />,
+        isActive: true,
+        items: [
+          { title: t("nav.wip"), url: "/applications?status=wip" },
+          { title: t("nav.pending"), url: "/applications?status=pending" },
+          { title: t("nav.rejected"), url: "/applications?status=rejected" },
+          { title: t("nav.archived"), url: "/applications/archived" },
+        ],
+      },
+    ],
+    /** The master resume, where its contact details and summary are edited. */
+    resumeOverview: { title: t("nav.resume"), url: "/resume", icon: <IconFileCv />, dividerAfter: true },
+    /** The master resume's sections. Each has its own page for editing it. */
+    forge: [
+      { title: t("nav.skills"), url: "/skills", icon: <IconTools /> },
+      { title: t("nav.experience"), url: "/experience", icon: <IconTimeline /> },
+      { title: t("nav.projects"), url: "/projects", icon: <IconCode /> },
+      { title: t("nav.education"), url: "/education", icon: <IconSchool /> },
+      { title: t("nav.languages"), url: "/languages", icon: <IconLanguage /> },
+    ],
+  };
+}
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
+  const t = useT();
+  const data = navigation(t);
   // Each part of the resume shows how many diagnostics it has (issues and recommendations
   // together), marked as needing a fix when any is an issue.
   const diagnostics = useRouteLoaderData<typeof rootLoader>("root")?.diagnostics ?? {};
@@ -95,8 +87,8 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
       </SidebarHeader>
       <SidebarContent>
         <SidebarMain items={data.navMain} />
-        <SidebarMain label="Job Applications"  items={data.applications} />
-        <SidebarMain label="The Forge" items={[data.resumeOverview, ...data.forge].map(withBadge)} />
+        <SidebarMain label={t("nav.jobApplications")} items={data.applications} />
+        <SidebarMain label={t("nav.forge")} items={[data.resumeOverview, ...data.forge].map(withBadge)} />
       </SidebarContent>
       <SidebarFooter>
         <SidebarSettings />

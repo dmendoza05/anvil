@@ -11,7 +11,9 @@ import {
 import type { Route } from "./+types/root";
 import { getAgentSetup, getAvailableAgents } from "~/lib/agents/jobs.server";
 import { getCurrentUser } from "~/lib/current-user.server";
-import { getProfile } from "~/lib/db/index.server";
+import { APP_VERSION } from "~/lib/app-version.server";
+import { getLanguage, getProfile, getTimeZoneSetting } from "~/lib/db/index.server";
+import { LANGUAGE_INFO } from "~/lib/i18n/languages";
 import { checkResume, countFindingsByPage } from "~/lib/resume-check";
 import { sidebarOpenFromCookie } from "~/lib/sidebar-state";
 import { openStateFromCookie } from "~/lib/open-state";
@@ -32,6 +34,12 @@ export async function loader({ request }: Route.LoaderArgs) {
     agents: await getAvailableAgents(request),
     /** Each agent's setup and on/off switch, for the Settings menu. */
     agentSetup: await getAgentSetup(request),
+    /** The interface language (AI agents write in it too). */
+    language: getLanguage(),
+    /** The timezone dates are shown in. */
+    timeZone: getTimeZoneSetting(),
+    /** For "Give feedback": which Anvil this is. */
+    version: APP_VERSION,
     /** The master resume's diagnostics, counted by the page that fixes them, for the sidebar. Rerun after every action. */
     diagnostics: profile ? countFindingsByPage(checkResume(profile)) : {},
   };
@@ -46,10 +54,11 @@ export const links: Route.LinksFunction = () => [
 
 export function Layout({ children }: { children: React.ReactNode }) {
   // Missing when the root loader failed (error page): fall back to the OS setting.
-  const theme = useRouteLoaderData<typeof loader>("root")?.theme ?? "system";
+  const root = useRouteLoaderData<typeof loader>("root");
+  const theme = root?.theme ?? "system";
   return (
     <html
-      lang="en"
+      lang={LANGUAGE_INFO[root?.language ?? "en"].tag}
       data-theme={theme}
       className={theme === "dark" ? "dark" : undefined}
       // The head script may add "dark" for the system theme before React hydrates.

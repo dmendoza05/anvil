@@ -21,6 +21,7 @@ import { IconChevronRight } from "@tabler/icons-react"
 import { Fragment } from "react"
 import { Link, useLocation } from "react-router"
 import { cn } from "cn"
+import { useT } from "~/lib/i18n"
 import { usePersistentOpen } from "~/lib/open-state"
 
 export function SidebarMain({
@@ -48,6 +49,7 @@ export function SidebarMain({
     }[]
   }[]
 }) {
+  const t = useT()
   const { pathname } = useLocation()
   const isCurrent = (url: string) => pathname === url || pathname.startsWith(`${url}/`)
 
@@ -56,7 +58,7 @@ export function SidebarMain({
       {label ? <SidebarGroupLabel>{label}</SidebarGroupLabel> : null}
       <SidebarMenu>
         {items.map((item) => (
-          <Fragment key={item.title}>
+          <Fragment key={item.url}>
             {!item.items?.length ? (
               <SidebarMenuItem>
                 <SidebarMenuButton
@@ -95,14 +97,14 @@ export function SidebarMain({
                   <span>{item.title}</span>
                 </SidebarMenuButton>
                 <CollapsibleTrigger
-                  render={<SidebarMenuAction aria-label={`Show ${item.title} sections`} />}
+                  render={<SidebarMenuAction aria-label={t("nav.showSections", { title: item.title })} />}
                 >
                   <IconChevronRight className="transition-transform duration-200 group-data-open/collapsible:rotate-90" />
                 </CollapsibleTrigger>
                 <CollapsibleContent>
                   <SidebarMenuSub>
                     {item.items?.map((subItem) => (
-                      <SidebarMenuSubItem key={subItem.title}>
+                      <SidebarMenuSubItem key={subItem.url}>
                         <SidebarMenuSubButton render={<Link to={subItem.url} />}>
                           <span className="truncate">{subItem.title}</span>
                           {subItem.badge !== undefined && (

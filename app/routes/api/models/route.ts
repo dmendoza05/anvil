@@ -4,6 +4,8 @@ import type { Route } from "./+types/route";
 import { isLocalUser } from "~/lib/agents/jobs.server";
 import { isProviderId, PROVIDERS } from "~/lib/agents/providers";
 import { getProviderConfig, listProviderModels } from "~/lib/agents/providers.server";
+import { getLanguage } from "~/lib/db/index.server";
+import { createTranslator } from "~/lib/i18n";
 
 /**
  * GET /api/models/:provider: a provider's models, for the model pickers.
@@ -17,12 +19,10 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   try {
     return { models: await listProviderModels(id), error: null };
   } catch {
+    const t = createTranslator(getLanguage());
     return {
       models: [],
-      error:
-        id === "ollama"
-          ? "Couldn't reach Ollama to list its models. Is it running? You can still type a model name."
-          : `Couldn't load ${PROVIDERS[id].name}'s model list. You can still type a model id.`,
+      error: id === "ollama" ? t("models.ollamaUnreachable") : t("models.listFailed", { name: PROVIDERS[id].name }),
     };
   }
 }

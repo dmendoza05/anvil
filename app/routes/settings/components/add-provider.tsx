@@ -12,6 +12,7 @@ import {
   DropdownMenuTrigger,
 } from "~/components/ui/dropdown-menu"
 import { isProviderId, PROVIDER_IDS, PROVIDERS, type ProviderId } from "~/lib/agents/providers"
+import { useT } from "~/lib/i18n"
 import { keyCardId } from "./settings-nav"
 
 const PARAM = "add"
@@ -73,6 +74,7 @@ export function AddProviderButton({
   onAdd: (id: ProviderId) => void
   variant?: "outline" | "default"
 }) {
+  const t = useT()
   const addable = PROVIDER_IDS.filter((id) => !shown.includes(id))
   if (addable.length === 0) return null
 
@@ -80,15 +82,15 @@ export function AddProviderButton({
     <DropdownMenu>
       <DropdownMenuTrigger render={<Button type="button" variant={variant} size="sm" />}>
         <IconPlus />
-        Add provider
+        {t("providers.add")}
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-80">
         <DropdownMenuGroup>
-          <DropdownMenuLabel>Run tasks with</DropdownMenuLabel>
+          <DropdownMenuLabel>{t("providers.menuLabel")}</DropdownMenuLabel>
           {addable.map((id) => (
             <DropdownMenuItem key={id} onClick={() => onAdd(id)} className="flex-col items-start gap-0.5">
               <span className="font-medium">{PROVIDERS[id].name}</span>
-              <span className="text-xs text-muted-foreground">{PROVIDERS[id].description}</span>
+              <span className="text-xs text-muted-foreground">{t(`provider.${id}.description`)}</span>
             </DropdownMenuItem>
           ))}
         </DropdownMenuGroup>

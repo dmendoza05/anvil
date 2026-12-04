@@ -5,7 +5,6 @@ import {
   IconDeviceLaptop,
   IconExternalLink,
   IconLoader2,
-  IconPlus,
   IconRefresh,
   IconSettings,
 } from "@tabler/icons-react"
@@ -25,12 +24,19 @@ import { SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from "~/c
 import { Switch } from "~/components/ui/switch"
 import { setAgentEnabled, type AgentName } from "~/lib/agent-settings"
 import { PROVIDER_IDS, PROVIDERS } from "~/lib/agents/providers"
+import { useT } from "~/lib/i18n"
 import type { loader as rootLoader } from "~/root"
+import { FeedbackLink, LanguageSetting } from "./sidebar-preferences"
 
 const nameOf = (agent: AgentName) => (agent === "claude" ? "Claude Code" : PROVIDERS[agent].name)
 
-/** The Settings menu at the bottom of the sidebar: where Anvil runs, the AI agents, and a link to the Settings page. */
+/**
+ * The Settings menu at the bottom of the sidebar: where Anvil runs, the AI
+ * agents, the interface language, feedback, and a link to the Settings page.
+ * The timezone is on the Settings page.
+ */
 export function SidebarSettings() {
+  const t = useT()
   const { isMobile } = useSidebar()
   const setup = useRouteLoaderData<typeof rootLoader>("root")?.agentSetup
   const { revalidate } = useRevalidator()
@@ -43,16 +49,16 @@ export function SidebarSettings() {
     <SidebarMenu>
       <SidebarMenuItem>
         <Popover open={open} onOpenChange={setOpen}>
-          <PopoverTrigger render={<SidebarMenuButton className="data-popup-open:bg-muted" tooltip="Settings" />}>
+          <PopoverTrigger render={<SidebarMenuButton className="data-popup-open:bg-muted" tooltip={t("menu.settings")} />}>
             <IconSettings />
-            <span>Settings</span>
+            <span>{t("menu.settings")}</span>
           </PopoverTrigger>
           <PopoverContent side={isMobile ? "top" : "right"} align="end" sideOffset={8} className="flex flex-col gap-3">
             {setup?.local && (
               <>
                 <p className="flex items-center gap-2 font-medium">
                   <IconDeviceLaptop className="size-4 text-muted-foreground" aria-hidden />
-                  Running Locally
+                  {t("menu.runningLocally")}
                 </p>
                 <hr className="-mx-3 border-border" />
               </>
@@ -83,25 +89,16 @@ export function SidebarSettings() {
                         setSettingUp(true)
                       }}
                     >
-                      Setup Required
+                      {t("menu.setupRequired")}
                     </Button>
                   )}
                 </div>
               )
             })}
-            {setup?.local && (
-              <Button
-                variant="ghost"
-                size="sm"
-                className="justify-start"
-                nativeButton={false}
-                render={<Link to="/settings#settings-api-keys" onClick={() => setOpen(false)} />}
-              >
-                <IconPlus />
-                Add an AI service
-              </Button>
-            )}
             <hr className="-mx-3 border-border" />
+            <LanguageSetting />
+            <hr className="-mx-3 border-border" />
+            <FeedbackLink onOpen={() => setOpen(false)} />
             <Button
               variant="ghost"
               size="sm"
@@ -110,7 +107,7 @@ export function SidebarSettings() {
               render={<Link to="/settings" onClick={() => setOpen(false)} />}
             >
               <IconAdjustments />
-              All settings
+              {t("menu.allSettings")}
             </Button>
           </PopoverContent>
         </Popover>
@@ -122,6 +119,7 @@ export function SidebarSettings() {
 
 /** How to set up Claude Code: its website, and a button that checks again without restarting Anvil. */
 function SetupClaudeDialog({ open, local, onClose }: { open: boolean; local: boolean; onClose: () => void }) {
+  const t = useT()
   const { revalidate } = useRevalidator()
   const [checking, setChecking] = useState(false)
   const [result, setResult] = useState<string | null>(null)
@@ -138,10 +136,10 @@ function SetupClaudeDialog({ open, local, onClose }: { open: boolean; local: boo
         revalidate()
         onClose()
       } else {
-        setResult("Claude Code still isn't found on this computer.")
+        setResult(t("claudeSetup.notFound"))
       }
     } catch {
-      setResult("Couldn't reach Anvil's server. Is it still running?")
+      setResult(t("claudeSetup.unreachable"))
     } finally {
       setChecking(false)
     }
@@ -159,26 +157,21 @@ function SetupClaudeDialog({ open, local, onClose }: { open: boolean; local: boo
     >
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Set up Claude Code</AlertDialogTitle>
+          <AlertDialogTitle>{t("claudeSetup.title")}</AlertDialogTitle>
           <AlertDialogDescription render={<div />}>
             {!local ? (
-              <p>
-                AI agents only run when Anvil is open on the computer it runs on (localhost). Open Anvil there to set
-                up Claude Code.
-              </p>
+              <p>{t("claudeSetup.notLocal")}</p>
             ) : (
               <div className="flex flex-col gap-2">
+                <p>{t.rich("claudeSetup.install", { code: (text) => <code className="font-mono">{text}</code> })}</p>
                 <p>
-                  Install Claude Code on this computer, then run <code className="font-mono">claude</code> once in a
-                  terminal to sign in. It uses your Claude account.
-                </p>
-                <p>
-                  When that's done, check again. You don't need to restart Anvil. No Claude account? Use OpenAI, Gemini,
-                  Grok, DeepSeek, Ollama or another service: add it on the{" "}
-                  <Link to="/settings#settings-api-keys" onClick={onClose} className="underline underline-offset-4">
-                    Settings page
-                  </Link>
-                  .
+                  {t.rich("claudeSetup.then", {
+                    link: (text) => (
+                      <Link to="/settings#settings-api-keys" onClick={onClose} className="underline underline-offset-4">
+                        {text}
+                      </Link>
+                    ),
+                  })}
                 </p>
               </div>
             )}
@@ -190,19 +183,19 @@ function SetupClaudeDialog({ open, local, onClose }: { open: boolean; local: boo
           </p>
         )}
         <AlertDialogFooter>
-          <AlertDialogCancel>Close</AlertDialogCancel>
+          <AlertDialogCancel>{t("common.close")}</AlertDialogCancel>
           <Button
             variant="outline"
             nativeButton={false}
             render={<a href="https://claude.com/claude-code" target="_blank" rel="noreferrer" />}
           >
             <IconExternalLink />
-            Go to Claude Code
+            {t("claudeSetup.goTo")}
           </Button>
           {local && (
             <Button type="button" disabled={checking} onClick={check}>
               {checking ? <IconLoader2 className="animate-spin" /> : <IconRefresh />}
-              Check again
+              {t("common.checkAgain")}
             </Button>
           )}
         </AlertDialogFooter>

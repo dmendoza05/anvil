@@ -1,10 +1,13 @@
 import { useEffect, useState } from "react"
 
 import { PROVIDER_IDS, PROVIDERS, type ProviderId } from "~/lib/agents/providers"
+import { useT, type Translator } from "~/lib/i18n"
 import { cn } from "~/lib/utils"
 
 /** The ids the Settings sections and cards carry, so the nav can link to them. */
 export const SETTINGS_IDS = {
+  general: "settings-general",
+  timezone: "settings-timezone",
   agents: "settings-agents",
   claudeCode: "settings-claude-code",
   providers: "settings-providers",
@@ -28,33 +31,38 @@ type NavGroup = NavItem & { items: NavItem[] }
  * What the nav lists. The agent cards only show on the computer Anvil runs on,
  * and API keys only lists the providers on the page (`providers`).
  */
-export function settingsNav(local: boolean, providers: ProviderId[]): NavGroup[] {
+export function settingsNav(t: Translator, local: boolean, providers: ProviderId[]): NavGroup[] {
   return [
     {
+      id: SETTINGS_IDS.general,
+      label: t("settingsNav.general"),
+      items: [{ id: SETTINGS_IDS.timezone, label: t("settingsNav.timezone") }],
+    },
+    {
       id: SETTINGS_IDS.agents,
-      label: "AI agents",
+      label: t("settingsNav.agents"),
       items: local
         ? [
             { id: SETTINGS_IDS.claudeCode, label: "Claude Code" },
-            { id: SETTINGS_IDS.providers, label: "API providers" },
+            { id: SETTINGS_IDS.providers, label: t("settingsNav.providers") },
           ]
         : [],
     },
     {
       id: SETTINGS_IDS.apiKeys,
-      label: "API keys",
+      label: t("settingsNav.apiKeys"),
       items: local
         ? PROVIDER_IDS.filter((id) => providers.includes(id)).map((id) => ({ id: keyCardId(id), label: PROVIDERS[id].name }))
         : [],
     },
     {
       id: SETTINGS_IDS.storage,
-      label: "Storage",
+      label: t("settingsNav.storage"),
       items: [
-        { id: SETTINGS_IDS.database, label: "Database" },
-        { id: SETTINGS_IDS.cleanup, label: "Clean up" },
-        { id: SETTINGS_IDS.browser, label: "This browser" },
-        { id: SETTINGS_IDS.deleteAll, label: "Delete all data" },
+        { id: SETTINGS_IDS.database, label: t("settingsNav.database") },
+        { id: SETTINGS_IDS.cleanup, label: t("settingsNav.cleanup") },
+        { id: SETTINGS_IDS.browser, label: t("settingsNav.browser") },
+        { id: SETTINGS_IDS.deleteAll, label: t("settingsNav.deleteAll") },
       ],
     },
   ]
@@ -130,13 +138,14 @@ export function jumpToSection(id: string, onJump?: (id: string) => void) {
  * wide screens; a sticky row of chips above it on narrow ones.
  */
 export function SettingsNav({ groups, className }: { groups: NavGroup[]; className?: string }) {
+  const t = useT()
   const ids = groups.flatMap((g) => [g.id, ...g.items.map((i) => i.id)])
   const [active, setActive] = useActiveId(ids)
   // A section is current when it, or one of its cards, is.
   const activeGroup = groups.find((g) => g.id === active || g.items.some((i) => i.id === active))?.id
 
   return (
-    <nav aria-label="Settings sections" className={cn("sticky top-0 z-10 lg:self-start", className)}>
+    <nav aria-label={t("settings.sections")} className={cn("sticky top-0 z-10 lg:self-start", className)}>
       {/* Narrow screens: one scrolling row of chips. */}
       <ul className="-mx-(--shell-pad) flex gap-1.5 overflow-x-auto border-b bg-background px-(--shell-pad) py-2 lg:hidden">
         {groups.flatMap((g) => (g.items.length ? g.items : [g])).map((item) => (

@@ -1,3 +1,4 @@
+import { getTimeZone } from "./app-settings.server";
 import { getDb } from "./client.server";
 import type { Profile } from "./profile.server";
 import { localDayKey } from "../format-date";
@@ -32,7 +33,7 @@ function changedSections(before: Profile | null, after: Profile): ResumeActivity
 
 /** Count one edit today for each section. */
 export function recordResumeActivity(...sections: ResumeActivitySection[]) {
-  const day = localDayKey(new Date());
+  const day = localDayKey(new Date(), getTimeZone());
   const upsert = getDb().prepare(
     `INSERT INTO profile_activity (day, section) VALUES (?, ?)
      ON CONFLICT (day, section) DO UPDATE SET

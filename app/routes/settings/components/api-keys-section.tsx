@@ -18,6 +18,7 @@ import { Label } from "~/components/ui/label"
 import type { AgentSetup } from "~/lib/agents/jobs.server"
 import { PROVIDERS, type ProviderId } from "~/lib/agents/providers"
 import type { KeyInfo as KeyInfoData } from "~/lib/agents/providers.server"
+import { useT } from "~/lib/i18n"
 import type { loader as modelsLoader } from "~/routes/api/models/route"
 import type { SettingsAction } from "../route"
 import { AddProviderButton, type ProviderAdder } from "./add-provider"
@@ -50,23 +51,21 @@ export function ApiKeysSection({
   setup: AgentSetup
   adder: ProviderAdder
 }) {
+  const t = useT()
   const shown = providers.filter((p) => adder.shown.includes(p.id))
   return (
     <SettingsSection
       id={SETTINGS_IDS.apiKeys}
-      title="API keys"
-      description="Keys for the AI services you've added. They're saved in this computer's .env file, which git ignores, and never shown again."
+      title={t("apiKeys.title")}
+      description={t("apiKeys.description")}
       action={local && shown.length > 0 && <AddProviderButton shown={adder.shown} onAdd={adder.onAdd} />}
     >
       {!local ? (
-        <SettingsCard
-          title="Only on the computer Anvil runs on"
-          description="API keys can only be seen and changed when Anvil is open on the computer it runs on (localhost)."
-        />
+        <SettingsCard title={t("settings.onlyLocal")} description={t("apiKeys.notLocal")} />
       ) : shown.length === 0 ? (
         <SettingsCard
-          title="No API keys yet"
-          description="Claude Code needs none. To use another AI service, add it and paste its key here."
+          title={t("apiKeys.noneTitle")}
+          description={t("apiKeys.noneDescription")}
           aside={<AddProviderButton shown={adder.shown} onAdd={adder.onAdd} variant="default" />}
         />
       ) : (
@@ -90,13 +89,14 @@ function formatUsd(n: number) {
 }
 
 function KeyInfo({ info }: { info: KeyInfoData }) {
+  const t = useT()
   const parts =
     info.models !== null
-      ? [`${info.models} model${info.models === 1 ? "" : "s"} available`]
+      ? [t("keyInfo.models", { count: info.models })]
       : [
-          info.usage !== null && `${formatUsd(info.usage)} used`,
-          info.limit !== null ? `limit ${formatUsd(info.limit)}` : "no spending limit",
-          info.freeTier && "free tier",
+          info.usage !== null && t("keyInfo.used", { amount: formatUsd(info.usage) }),
+          info.limit !== null ? t("keyInfo.limit", { amount: formatUsd(info.limit) }) : t("keyInfo.noLimit"),
+          info.freeTier && t("keyInfo.freeTier"),
         ].filter(Boolean)
   return <p className="text-sm text-muted-foreground">{parts.join(" · ")}.</p>
 }
@@ -131,10 +131,11 @@ function ModelOptions({ id, models }: { id: string; models: { id: string; name: 
 
 /** Calls off adding a provider that has no key yet. */
 function CancelAdd({ onCancel }: { onCancel: () => void }) {
+  const t = useT()
   return (
     <Button type="button" variant="ghost" size="sm" onClick={onCancel}>
       <IconX />
-      Cancel
+      {t("common.cancel")}
     </Button>
   )
 }
@@ -148,6 +149,7 @@ function ProviderKeyCard({
   ready: boolean
   onCancel?: () => void
 }) {
+  const t = useT()
   const provider = PROVIDERS[settings.id]
   const fetcher = useFetcher<SettingsAction>()
   const { models } = useModelList(settings.id, ready)
@@ -173,18 +175,18 @@ function ProviderKeyCard({
         <span className="flex flex-wrap items-center gap-2">
           {provider.name}
           {ready ? (
-            <Badge variant="secondary">{fromEnv ? "Key set by environment variable" : "Key saved"}</Badge>
+            <Badge variant="secondary">{fromEnv ? t("apiKeys.keyFromEnv") : t("apiKeys.keySaved")}</Badge>
           ) : (
-            <Badge variant="outline">No API key</Badge>
+            <Badge variant="outline">{t("apiKeys.noKey")}</Badge>
           )}
         </span>
       }
-      description={`${provider.description} ${provider.billing}.`}
+      description={`${t(`provider.${settings.id}.description`)} ${t(`provider.${settings.id}.billing`)}.`}
       aside={onCancel && <CancelAdd onCancel={onCancel} />}
     >
       <fetcher.Form ref={keyForm} method="post" className="flex flex-col gap-2">
         <input type="hidden" name="provider" value={settings.id} />
-        <Label htmlFor={ids.key}>API key</Label>
+        <Label htmlFor={ids.key}>{t("apiKeys.keyLabel")}</Label>
         <div className="flex flex-wrap gap-2">
           <Input
             id={ids.key}
@@ -193,30 +195,27 @@ function ProviderKeyCard({
             autoComplete="off"
             spellCheck={false}
             disabled={fromEnv}
-            placeholder={ready ? "•••••••• Paste a new key to replace it" : provider.keyPlaceholder}
+            placeholder={ready ? t("apiKeys.replacePlaceholder") : provider.keyPlaceholder}
             className="min-w-0 flex-1 font-mono"
           />
           <Button type="submit" name="intent" value="save-key" disabled={busy || fromEnv}>
             {pending === "save-key" ? <IconLoader2 className="animate-spin" /> : <IconKey />}
-            {ready ? "Replace key" : "Save key"}
+            {ready ? t("apiKeys.replace") : t("apiKeys.save")}
           </Button>
         </div>
         <p className="text-xs text-muted-foreground">
-          {fromEnv ? (
-            <>
-              The key comes from the <code className="font-mono">{provider.keyEnv}</code> environment variable, which
-              wins over Settings. Change or remove it where Anvil is started.
-            </>
-          ) : (
-            <>
-              Saved as <code className="font-mono">{provider.keyEnv}</code> in <code className="font-mono">.env</code>.
-              It never leaves this computer except to {provider.name}.{" "}
-              <a href={provider.keyUrl} target="_blank" rel="noreferrer" className="underline underline-offset-4">
-                Create a key on {provider.name}
-              </a>
-              .
-            </>
-          )}
+          {fromEnv
+            ? t.rich("apiKeys.fromEnv", { env: <code className="font-mono">{provider.keyEnv}</code> })
+            : t.rich("apiKeys.savedAs", {
+                env: <code className="font-mono">{provider.keyEnv}</code>,
+                file: <code className="font-mono">.env</code>,
+                name: provider.name,
+                link: (text) => (
+                  <a href={provider.keyUrl} target="_blank" rel="noreferrer" className="underline underline-offset-4">
+                    {text}
+                  </a>
+                ),
+              })}
         </p>
       </fetcher.Form>
 
@@ -226,13 +225,13 @@ function ProviderKeyCard({
             <input type="hidden" name="provider" value={settings.id} />
             <Button type="submit" variant="outline" size="sm" name="intent" value="test-key" disabled={busy}>
               {pending === "test-key" ? <IconLoader2 className="animate-spin" /> : <IconPlugConnected />}
-              Test key
+              {t("apiKeys.test")}
             </Button>
           </fetcher.Form>
           {!fromEnv && (
             <Button type="button" variant="destructive" size="sm" disabled={busy} onClick={() => setConfirmRemove(true)}>
               <IconTrash />
-              Remove key
+              {t("apiKeys.remove")}
             </Button>
           )}
         </div>
@@ -248,7 +247,7 @@ function ProviderKeyCard({
           <hr className="border-border" />
           <fetcher.Form method="post" className="flex flex-col gap-2">
             <input type="hidden" name="provider" value={settings.id} />
-            <Label htmlFor={ids.model}>Default model</Label>
+            <Label htmlFor={ids.model}>{t("apiKeys.defaultModel")}</Label>
             <div className="flex flex-wrap gap-2">
               <Input
                 id={ids.model}
@@ -263,14 +262,14 @@ function ProviderKeyCard({
               />
               <Button type="submit" variant="outline" name="intent" value="save-model" disabled={busy || modelFromEnv}>
                 {pending === "save-model" && <IconLoader2 className="animate-spin" />}
-                Save model
+                {t("apiKeys.saveModel")}
               </Button>
             </div>
             <ModelOptions id={ids.list} models={models} />
             <p className="text-xs text-muted-foreground">
               {modelFromEnv
-                ? `Set by the ${provider.modelEnv} environment variable.`
-                : `Used unless you pick another model when you run a task. Leave empty for ${provider.fallbackModel}. The model must support tool calling.`}
+                ? t("apiKeys.modelFromEnv", { env: provider.modelEnv })
+                : t("apiKeys.modelHint", { model: provider.fallbackModel })}
             </p>
             <ActionMessage result={fetcher.data} intents={["save-model"]} />
           </fetcher.Form>
@@ -280,9 +279,9 @@ function ProviderKeyCard({
       <ConfirmRemove
         open={confirmRemove}
         onOpenChange={setConfirmRemove}
-        title={`Remove the ${provider.name} API key?`}
-        description={`Anvil deletes it from the .env file and stops offering ${provider.name} until you add a key again. The key itself still works on ${provider.name}: revoke it there if you no longer need it.`}
-        confirmText="Remove key"
+        title={t("apiKeys.removeTitle", { name: provider.name })}
+        description={t("apiKeys.removeDescription", { name: provider.name })}
+        confirmText={t("apiKeys.remove")}
         onConfirm={() => fetcher.submit({ intent: "remove-key", provider: settings.id }, { method: "post" })}
       />
     </SettingsCard>
@@ -299,6 +298,7 @@ function SelfHostedCard({
   ready: boolean
   onCancel?: () => void
 }) {
+  const t = useT()
   const provider = PROVIDERS[settings.id]
   const fetcher = useFetcher<SettingsAction>()
   // Ollama lists its models without being set up: that's how you pick one.
@@ -315,16 +315,20 @@ function SelfHostedCard({
       title={
         <span className="flex flex-wrap items-center gap-2">
           {provider.name}
-          {ready ? <Badge variant="secondary">Connected</Badge> : <Badge variant="outline">Not connected</Badge>}
+          {ready ? (
+            <Badge variant="secondary">{t("selfHosted.connected")}</Badge>
+          ) : (
+            <Badge variant="outline">{t("selfHosted.notConnected")}</Badge>
+          )}
         </span>
       }
-      description={`${provider.description} ${provider.billing}.`}
+      description={`${t(`provider.${settings.id}.description`)} ${t(`provider.${settings.id}.billing`)}.`}
       aside={onCancel && <CancelAdd onCancel={onCancel} />}
     >
       <fetcher.Form method="post" className="flex flex-col gap-3">
         <input type="hidden" name="provider" value={settings.id} />
         <div className="flex flex-col gap-2">
-          <Label htmlFor={ids.url}>Server address</Label>
+          <Label htmlFor={ids.url}>{t("selfHosted.serverAddress")}</Label>
           <Input
             id={ids.url}
             name="baseUrl"
@@ -337,7 +341,7 @@ function SelfHostedCard({
           />
         </div>
         <div className="flex flex-col gap-2">
-          <Label htmlFor={ids.model}>Model</Label>
+          <Label htmlFor={ids.model}>{t("selfHosted.model")}</Label>
           <Input
             id={ids.model}
             name="model"
@@ -352,35 +356,30 @@ function SelfHostedCard({
           />
           <ModelOptions id={ids.list} models={models} />
           <p className="text-xs text-muted-foreground">
-            {modelFromEnv ? (
-              `Set by the ${provider.modelEnv} environment variable.`
-            ) : error ? (
-              error
-            ) : models.length > 0 ? (
-              `${models.length} model${models.length === 1 ? "" : "s"} installed. Pick one that supports tool calling, such as llama3.1, qwen3 or mistral-nemo.`
-            ) : (
-              <>
-                No models yet. Install Ollama, then run <code className="font-mono">ollama pull llama3.1</code> in a
-                terminal.
-              </>
-            )}
+            {modelFromEnv
+              ? t("apiKeys.modelFromEnv", { env: provider.modelEnv })
+              : error
+                ? error
+                : models.length > 0
+                  ? t("selfHosted.installed", { count: models.length })
+                  : t.rich("selfHosted.noModels", { code: (text) => <code className="font-mono">{text}</code> })}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button type="submit" name="intent" value="save-connection" disabled={busy || (urlFromEnv && modelFromEnv)}>
             {pending === "save-connection" ? <IconLoader2 className="animate-spin" /> : <IconPlugConnected />}
-            {ready ? "Save" : "Connect"}
+            {ready ? t("common.save") : t("selfHosted.connect")}
           </Button>
           {ready && (
             <Button type="submit" variant="outline" name="intent" value="test-key" disabled={busy}>
               {pending === "test-key" && <IconLoader2 className="animate-spin" />}
-              Test connection
+              {t("selfHosted.test")}
             </Button>
           )}
           {ready && !modelFromEnv && (
             <Button type="submit" variant="ghost" name="intent" value="remove-connection" disabled={busy}>
               <IconPlugConnectedX />
-              Disconnect
+              {t("selfHosted.disconnect")}
             </Button>
           )}
           {!ready && (
@@ -390,7 +389,7 @@ function SelfHostedCard({
               render={<a href={provider.keyUrl} target="_blank" rel="noreferrer" />}
             >
               <IconExternalLink />
-              Get {provider.name}
+              {t("selfHosted.get", { name: provider.name })}
             </Button>
           )}
         </div>

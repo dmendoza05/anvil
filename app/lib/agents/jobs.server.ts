@@ -13,6 +13,8 @@ import { randomUUID } from "node:crypto";
 import { agentsOffFromCookie } from "~/lib/agent-settings";
 import { importResumePrompt, tailorResumePrompt } from "~/lib/claude-prompts";
 import { getCurrentUser } from "~/lib/current-user.server";
+import { getLanguage } from "~/lib/db/index.server";
+import { DEFAULT_LANGUAGE, LANGUAGE_INFO } from "~/lib/i18n/languages";
 import type { AnvilToolName } from "~/lib/anvil-tools.server";
 import { getClaudeInstall, runClaudeCode } from "./claude-code.server";
 import { PROVIDER_IDS, PROVIDERS, type ProviderId } from "./providers";
@@ -118,9 +120,25 @@ const HEADLESS_NOTE = [
   "I can't reply to you here: phrase what you need from me as things I can add in Anvil myself.",
 ].join("\n");
 
+/**
+ * The interface language (Settings menu → Language) as an instruction, so agents
+ * write in it too; null for English. `who` is whom the agent's own messages go to.
+ */
+export function languageInstruction(who: "final message" | "replies"): string | null {
+  const code = getLanguage();
+  if (code === DEFAULT_LANGUAGE) return null;
+  const language = LANGUAGE_INFO[code].english;
+  return [
+    `Write all resume content you save (headline, summary, bullets, descriptions) in ${language}, translating from the source where it's in another language.`,
+    "Keep names of people, companies, schools, products and technologies as they are, and don't change facts while translating.",
+    who === "replies" ? `Reply to the user in ${language} too.` : `Write your final message in ${language} too.`,
+  ].join(" ");
+}
+
 export function promptFor(task: AgentTask): string {
   const base = task.kind === "tailor" ? tailorResumePrompt(String(task.applicationId)) : importResumePrompt();
-  return base + "\n" + HEADLESS_NOTE;
+  const language = languageInstruction("final message");
+  return [base, HEADLESS_NOTE, ...(language ? ["", language] : [])].join("\n");
 }
 
 /** The Anvil tools each run may use; everything else is refused. */

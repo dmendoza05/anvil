@@ -1,0 +1,63 @@
+import { getDb } from "./client.server";
+import { DEFAULT_LANGUAGE, isLanguage, type Language } from "../i18n/languages";
+import { isTimeZone, type TimeZoneSetting } from "../locale";
+
+// Settings for this Anvil, stored with the data rather than in a cookie, so the
+// web app, background agent runs and the MCP server agree on them. Relative
+// imports only: the MCP server loads the db layer outside Vite.
+
+type Key = "timezone" | "timezone_detected" | "language";
+
+function read(key: Key): string | null {
+  const row = getDb().prepare("SELECT value FROM app_settings WHERE key = ?").get(key) as { value: string } | undefined;
+  return row?.value ?? null;
+}
+
+function write(key: Key, value: string | null) {
+  if (value === null) getDb().prepare("DELETE FROM app_settings WHERE key = ?").run(key);
+  else
+    getDb()
+      .prepare("INSERT INTO app_settings (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value")
+      .run(key, value);
+}
+
+/** The timezone setting, and the zone in use. */
+export function getTimeZoneSetting(): TimeZoneSetting {
+  const stored = read("timezone");
+  const zone = isTimeZone(stored) ? stored : null;
+  const reported = read("timezone_detected");
+  const detected = isTimeZone(reported) ? reported : null;
+  return {
+    mode: zone ? "manual" : "auto",
+    zone,
+    detected,
+    effective: zone ?? detected ?? Intl.DateTimeFormat().resolvedOptions().timeZone,
+  };
+}
+
+/** The zone dates are shown and grouped by day in. */
+export function getTimeZone(): string {
+  return getTimeZoneSetting().effective;
+}
+
+/** Pick a zone, or null to follow the browser again. */
+export function setTimeZone(zone: string | null) {
+  if (zone !== null && !isTimeZone(zone)) throw new Error(`Unknown timezone: ${zone}`);
+  write("timezone", zone);
+}
+
+/** The browser's zone, for auto mode. */
+export function setDetectedTimeZone(zone: string) {
+  if (!isTimeZone(zone)) throw new Error(`Unknown timezone: ${zone}`);
+  write("timezone_detected", zone);
+}
+
+/** The interface language. AI agents write in it too. */
+export function getLanguage(): Language {
+  const value = read("language");
+  return isLanguage(value) ? value : DEFAULT_LANGUAGE;
+}
+
+export function setLanguage(language: Language) {
+  write("language", language === DEFAULT_LANGUAGE ? null : language);
+}

@@ -10,6 +10,7 @@ import { setAgentEnabled, type AgentName } from "~/lib/agent-settings"
 import type { ClaudeInstall } from "~/lib/agents/claude-code.server"
 import type { AgentSetup, AgentState } from "~/lib/agents/jobs.server"
 import { PROVIDERS, type ProviderId } from "~/lib/agents/providers"
+import { LANGUAGE_INFO, useT, type MessageKey } from "~/lib/i18n"
 import { cn } from "~/lib/utils"
 import { AddProviderButton, type ProviderAdder } from "./add-provider"
 import type { ProviderSettings } from "./api-keys-section"
@@ -37,17 +38,11 @@ export function AgentsSection({
   providers: ProviderSettings[]
   adder: ProviderAdder
 }) {
+  const t = useT()
   return (
-    <SettingsSection
-      id={SETTINGS_IDS.agents}
-      title="AI agents"
-      description="Anvil can use Claude Code, or a model from another AI service, to fill in, improve and tailor your resume. All are optional: set up the ones you have."
-    >
+    <SettingsSection id={SETTINGS_IDS.agents} title={t("agents.title")} description={t("agents.description")}>
       {!local ? (
-        <SettingsCard
-          title="Only on the computer Anvil runs on"
-          description="AI agents can only be used and set up when Anvil is open on the computer it runs on (localhost). Open Anvil there to change them."
-        />
+        <SettingsCard title={t("settings.onlyLocal")} description={t("agents.notLocal")} />
       ) : (
         <>
           <AgentsSummary setup={setup} shown={adder.shown} />
@@ -67,32 +62,35 @@ const nameOf = (agent: "claude" | ProviderId) => (agent === "claude" ? "Claude C
 
 /** Which agents are active, turned off, or still need setting up, by name. Only the ones on the page. */
 function AgentsSummary({ setup, shown }: { setup: AgentSetup; shown: ProviderId[] }) {
+  const t = useT()
+  const list = new Intl.ListFormat(LANGUAGE_INFO[t.language].tag, { type: "conjunction" })
   const all: ["claude" | ProviderId, AgentStatus][] = [
     ["claude", statusOf(setup.claude)],
     ...shown.map((id) => [id, statusOf(setup.providers[id])] as [ProviderId, AgentStatus]),
   ]
-  const named = (status: AgentStatus) => all.filter(([, s]) => s === status).map(([agent]) => nameOf(agent))
+  const named = (status: AgentStatus) =>
+    list.format(all.filter(([, s]) => s === status).map(([agent]) => nameOf(agent)))
   const active = named("active")
   const off = named("off")
   const pending = named("setup")
   return (
     <p className="text-sm text-muted-foreground" role="status">
-      {active.length > 0 ? (
-        <>
-          Active: <span className="font-medium text-foreground">{active.join(", ")}</span>.
-        </>
-      ) : (
-        "No agent is active yet."
-      )}
-      {off.length > 0 && ` Turned off: ${off.join(", ")}.`}
-      {pending.length > 0 && ` Needs setting up: ${pending.join(", ")}.`}
+      {active
+        ? t.rich("agents.active", {
+            names: active,
+            b: (text) => <span className="font-medium text-foreground">{text}</span>,
+          })
+        : t("agents.noneActive")}
+      {off && ` ${t("agents.turnedOff", { names: off })}`}
+      {pending && ` ${t("agents.needsSetup", { names: pending })}`}
     </p>
   )
 }
 
-const STATUS_LABEL: Record<AgentStatus, string> = { active: "Active", off: "Turned off", setup: "Needs setup" }
+const STATUS_LABEL: Record<AgentStatus, MessageKey> = { active: "status.active", off: "status.off", setup: "status.setup" }
 
 function StatusBadge({ status }: { status: AgentStatus }) {
+  const t = useT()
   return (
     <Badge variant={status === "active" ? "secondary" : "outline"} className="gap-1.5">
       <span
@@ -104,21 +102,22 @@ function StatusBadge({ status }: { status: AgentStatus }) {
           status === "setup" && "bg-amber-500",
         )}
       />
-      {STATUS_LABEL[status]}
+      {t(STATUS_LABEL[status])}
     </Badge>
   )
 }
 
 function AgentSwitch({ agent, enabled, label }: { agent: AgentName; enabled: boolean; label: string }) {
+  const t = useT()
   const { revalidate } = useRevalidator()
   return (
     <div className="flex items-center gap-2">
       <Label htmlFor={`agent-${agent}`} className="text-sm text-muted-foreground">
-        {enabled ? "On" : "Off"}
+        {enabled ? t("common.on") : t("common.off")}
       </Label>
       <Switch
         id={`agent-${agent}`}
-        aria-label={`Use ${label}`}
+        aria-label={t("agents.use", { name: label })}
         checked={enabled}
         onCheckedChange={(checked) => {
           setAgentEnabled(agent, checked)
@@ -176,6 +175,7 @@ function AgentCard({
 }
 
 function ClaudeCodeAgent({ claude, status }: { claude: ClaudeInstall | null; status: AgentStatus }) {
+  const t = useT()
   const { revalidate } = useRevalidator()
   const [checking, setChecking] = useState(false)
   const [result, setResult] = useState<string | null>(null)
@@ -188,9 +188,9 @@ function ClaudeCodeAgent({ claude, status }: { claude: ClaudeInstall | null; sta
       if (!res.ok) throw new Error(String(res.status))
       const s: { installed: boolean | null } = await res.json()
       if (s.installed) revalidate()
-      else setResult("Claude Code still isn't found on this computer.")
+      else setResult(t("claudeSetup.notFound"))
     } catch {
-      setResult("Couldn't reach Anvil's server. Is it still running?")
+      setResult(t("claudeSetup.unreachable"))
     } finally {
       setChecking(false)
     }
@@ -202,13 +202,12 @@ function ClaudeCodeAgent({ claude, status }: { claude: ClaudeInstall | null; sta
       agent="claude"
       name="Claude Code"
       status={status}
-      description="Uses your own Claude account through Claude Code, so Anvil needs no Anthropic API key. Powers the chat panel and the Ask Claude buttons."
+      description={t("claude.description")}
     >
       {status === "setup" ? (
         <div className="flex flex-col gap-3">
           <p className="text-sm">
-            Install Claude Code on this computer, then run <code className="font-mono">claude</code> once in a
-            terminal to sign in. You don't need to restart Anvil.
+            {t.rich("claude.install", { code: (text) => <code className="font-mono">{text}</code> })}
           </p>
           <div className="flex flex-wrap gap-2">
             <Button
@@ -218,11 +217,11 @@ function ClaudeCodeAgent({ claude, status }: { claude: ClaudeInstall | null; sta
               render={<a href="https://claude.com/claude-code" target="_blank" rel="noreferrer" />}
             >
               <IconExternalLink />
-              Get Claude Code
+              {t("claude.get")}
             </Button>
             <Button type="button" size="sm" disabled={checking} onClick={check}>
               {checking ? <IconLoader2 className="animate-spin" /> : <IconRefresh />}
-              Check again
+              {t("common.checkAgain")}
             </Button>
           </div>
           {result && (
@@ -234,9 +233,9 @@ function ClaudeCodeAgent({ claude, status }: { claude: ClaudeInstall | null; sta
       ) : (
         <Details
           rows={[
-            ["Version", claude?.version ?? "Unknown"],
-            ["Account", "Your Claude sign-in"],
-            ["Billing", "Through your Claude account"],
+            [t("claude.version"), claude?.version ?? t("common.unknown")],
+            [t("claude.account"), t("claude.accountValue")],
+            [t("claude.billing"), t("claude.billingValue")],
           ]}
         />
       )}
@@ -254,6 +253,7 @@ function ProvidersCard({
   providers: ProviderSettings[]
   adder: ProviderAdder
 }) {
+  const t = useT()
   // Set up first, in the providers' usual order within each group.
   const rows = [...providers].sort(
     (a, b) => Number(setup.providers[b.id].ready) - Number(setup.providers[a.id].ready),
@@ -261,8 +261,8 @@ function ProvidersCard({
   return (
     <SettingsCard
       id={SETTINGS_IDS.providers}
-      title="API providers"
-      description="Run tasks with a model from another AI service, with your own API key, or with Ollama on this computer."
+      title={t("providers.title")}
+      description={t("providers.description")}
       aside={rows.length > 0 && <AddProviderButton shown={adder.shown} onAdd={adder.onAdd} />}
     >
       {rows.length > 0 ? (
@@ -273,10 +273,7 @@ function ProvidersCard({
         </ul>
       ) : (
         <div className="flex flex-col items-start gap-3 rounded-lg border border-dashed p-4">
-          <p className="text-sm text-muted-foreground">
-            None added yet. Add OpenAI, Gemini, Grok, DeepSeek, OpenRouter or a local Ollama to use it alongside, or
-            instead of, Claude Code.
-          </p>
+          <p className="text-sm text-muted-foreground">{t("providers.none")}</p>
           <AddProviderButton shown={adder.shown} onAdd={adder.onAdd} variant="default" />
         </div>
       )}
@@ -285,6 +282,7 @@ function ProvidersCard({
 }
 
 function ProviderRow({ settings, state }: { settings: ProviderSettings; state: AgentState }) {
+  const t = useT()
   const provider = PROVIDERS[settings.id]
   const status = statusOf(state)
   const model = settings.model.value ?? provider.fallbackModel
@@ -299,10 +297,10 @@ function ProviderRow({ settings, state }: { settings: ProviderSettings; state: A
         </span>
         <span className="truncate text-sm text-muted-foreground">
           {status === "setup" ? (
-            provider.description
+            t(`provider.${settings.id}.description`)
           ) : (
             <>
-              <span className="font-mono text-xs">{model}</span> · {provider.billing}
+              <span className="font-mono text-xs">{model}</span> · {t(`provider.${settings.id}.billing`)}
             </>
           )}
         </span>
@@ -315,7 +313,7 @@ function ProviderRow({ settings, state }: { settings: ProviderSettings; state: A
           render={<a href={`#${target}`} onClick={jumpToSection(target)} />}
         >
           <IconKey />
-          {provider.keyEnv ? "Add API key" : "Connect"}
+          {provider.keyEnv ? t("providers.addKey") : t("providers.connect")}
         </Button>
       ) : (
         <AgentSwitch agent={settings.id} enabled={status === "active"} label={provider.name} />

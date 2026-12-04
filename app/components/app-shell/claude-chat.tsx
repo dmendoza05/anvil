@@ -16,6 +16,7 @@ import { Button } from "~/components/ui/button"
 import { Input } from "~/components/ui/input"
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "~/components/ui/sheet"
 import { Textarea } from "~/components/ui/textarea"
+import { useT } from "~/lib/i18n"
 import type { loader as rootLoader } from "~/root"
 import type { ChatPermissionView, ChatView } from "~/routes/api/chat/route"
 import type { ClaudeLoginView } from "~/routes/api/claude/login/route"
@@ -59,6 +60,7 @@ export function openClaudeChat(draft?: string) {
  * Anvil is open on this computer with Claude Code installed and turned on.
  */
 export function ClaudeChatButton() {
+  const t = useT()
   const claude = useClaudeChatAvailable()
   const [open, setOpen] = useState(false)
   // A message another part of the page asked to start with (openClaudeChat).
@@ -84,8 +86,8 @@ export function ClaudeChatButton() {
     >
       <SheetTrigger render={<Button variant="outline" size="sm" />}>
         <IconMessageCircle />
-        <span className="hidden sm:inline">Chat with Claude</span>
-        <span className="sm:hidden">Chat</span>
+        <span className="hidden sm:inline">{t("shell.chat")}</span>
+        <span className="sm:hidden">{t("shell.chatShort")}</span>
       </SheetTrigger>
       <SheetContent side="right" className="w-full gap-0 data-[side=right]:sm:max-w-lg">
         {open && <ChatPanel initialDraft={draft} />}

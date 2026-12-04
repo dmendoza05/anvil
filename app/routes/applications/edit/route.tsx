@@ -33,6 +33,7 @@ import {
   setApplicationArchived,
   updateApplication,
   ValidationError,
+  getTimeZone,
 } from "~/lib/db/index.server"
 import type { Profile } from "~/lib/db/profile.server"
 import { STATUS_LABELS } from "~/lib/application-status"
@@ -68,9 +69,9 @@ export async function loader({ params, request }: Route.LoaderArgs) {
 
   return {
     application,
-    added: formatDate(app.createdAt),
-    updated: formatDate(app.updatedAt),
-    archived: app.archivedAt ? formatDate(app.archivedAt) : null,
+    added: formatDate(app.createdAt, getTimeZone()),
+    updated: formatDate(app.updatedAt, getTimeZone()),
+    archived: app.archivedAt ? formatDate(app.archivedAt, getTimeZone()) : null,
     hasProfile: Boolean(profile),
     tailoring:
       profile && app.jobDescription

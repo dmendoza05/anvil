@@ -111,9 +111,14 @@ export type KeyInfo = {
   models: number | null
 }
 
+/**
+ * "invalid": the key was refused. "unreachable": the service couldn't be reached
+ * (url is where it was tried). "status": it answered with an error (status).
+ * `message` is the English wording; the Settings page words it in its language.
+ */
 export type CheckResult =
   | { ok: true; info: KeyInfo }
-  | { ok: false; reason: "invalid" | "unreachable"; message: string }
+  | { ok: false; reason: "invalid" | "unreachable" | "status"; message: string; url: string; status?: number }
 
 /**
  * Asks a provider whether it accepts a key (or, for Ollama, whether its server
@@ -130,21 +135,25 @@ export async function checkProvider(id: ProviderId, apiKey: string | null, baseU
     return {
       ok: false,
       reason: "unreachable",
+      url: root,
       message:
         id === "ollama"
           ? `Couldn't reach Ollama at ${root}. Is it running? Start it with "ollama serve".`
           : `Couldn't reach ${provider.name} to check the key.`,
     }
   }
-  if (res.status === 401 || res.status === 403) {
-    return { ok: false, reason: "invalid", message: `${provider.name} didn't accept this API key.` }
-  }
   // Gemini answers a bad key with 400.
-  if (id === "gemini" && res.status === 400) {
-    return { ok: false, reason: "invalid", message: `${provider.name} didn't accept this API key.` }
+  if (res.status === 401 || res.status === 403 || (id === "gemini" && res.status === 400)) {
+    return { ok: false, reason: "invalid", url: root, message: `${provider.name} didn't accept this API key.` }
   }
   if (!res.ok) {
-    return { ok: false, reason: "unreachable", message: `${provider.name} answered ${res.status} when checking.` }
+    return {
+      ok: false,
+      reason: "status",
+      url: root,
+      status: res.status,
+      message: `${provider.name} answered ${res.status} when checking.`,
+    }
   }
   const body = (await res.json().catch(() => null)) as {
     data?: unknown

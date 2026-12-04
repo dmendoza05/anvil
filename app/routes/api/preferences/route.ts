@@ -1,0 +1,41 @@
+import { data } from "react-router";
+import type { Route } from "./+types/route";
+
+import { isSameOrigin } from "~/lib/agents/jobs.server";
+import { setDetectedTimeZone, setLanguage, setTimeZone } from "~/lib/db/index.server";
+import { isLanguage } from "~/lib/i18n/languages";
+import { isTimeZone } from "~/lib/locale";
+
+/**
+ * POST /api/preferences: the interface language (Settings menu) and the
+ * timezone (Settings page).
+ * - intent=timezone, zone=<IANA zone> or zone=auto to follow the browser
+ * - intent=detected-timezone, zone=<the browser's zone>, sent in auto mode
+ * - intent=language, language=<en, es, fr, zh or ja>
+ */
+export async function action({ request }: Route.ActionArgs) {
+  if (!isSameOrigin(request)) throw data("Forbidden", { status: 403 });
+  const form = await request.formData();
+  const intent = form.get("intent");
+  const zone = form.get("zone");
+
+  switch (intent) {
+    case "timezone":
+      if (zone === "auto") setTimeZone(null);
+      else if (isTimeZone(zone)) setTimeZone(zone);
+      else throw data("Unknown timezone", { status: 400 });
+      return { ok: true };
+    case "detected-timezone":
+      if (!isTimeZone(zone)) throw data("Unknown timezone", { status: 400 });
+      setDetectedTimeZone(zone);
+      return { ok: true };
+    case "language": {
+      const language = form.get("language");
+      if (!isLanguage(language)) throw data("Unknown language", { status: 400 });
+      setLanguage(language);
+      return { ok: true };
+    }
+    default:
+      throw data("Unknown intent", { status: 400 });
+  }
+}

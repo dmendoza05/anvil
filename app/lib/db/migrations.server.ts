@@ -198,6 +198,18 @@ const migrations: Array<(db: DatabaseSync) => void> = [
       );
     `);
   },
+
+  // 8: app settings (timezone, the language AI agents write in)
+  (db) => {
+    db.exec(`
+      -- Settings for this Anvil, kept with the data so the web app, Claude Code
+      -- runs and the MCP server all see the same ones. One row per setting.
+      CREATE TABLE app_settings (
+        key   TEXT PRIMARY KEY,
+        value TEXT NOT NULL
+      );
+    `);
+  },
 ];
 
 /** How many migrations this version of the code knows about. */

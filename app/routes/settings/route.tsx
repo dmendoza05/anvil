@@ -11,6 +11,7 @@ import {
   getProviderConfig,
   getProviderSources,
   isBaseUrl,
+  type CheckResult,
   type KeyInfo,
 } from "~/lib/agents/providers.server"
 import {
@@ -19,11 +20,15 @@ import {
   deleteAllChats,
   deleteAllData,
   deleteArchivedApplications,
+  getLanguage,
   getStorageStats,
+  getTimeZoneSetting,
 } from "~/lib/db/index.server"
 import { isSafeEnvValue, writeEnvFile } from "~/lib/env-file.server"
 import { formatBytes } from "~/lib/format-bytes"
+import { createTranslator, useT, type Translator } from "~/lib/i18n"
 import { AgentsSection } from "./components/agents-section"
+import { GeneralSection } from "./components/general-section"
 import { ApiKeysSection } from "./components/api-keys-section"
 import { useAddingProvider, useRevealAdding } from "./components/add-provider"
 import { SettingsNav, settingsNav } from "./components/settings-nav"
@@ -42,6 +47,7 @@ export async function loader({ request }: Route.LoaderArgs) {
     claude: local ? await getClaudeInstall() : null,
     /** Where each provider's settings come from. Never a key itself. Local user only. */
     providers: local ? PROVIDER_IDS.map((id) => ({ id, ...getProviderSources(id) })) : [],
+    timeZone: getTimeZoneSetting(),
     // The file's location is only shown on the computer it's on.
     storage: { ...stats, path: local ? stats.path : null },
   }
@@ -57,8 +63,12 @@ export type SettingsAction = {
 
 const AGENT_INTENTS = new Set(["save-key", "remove-key", "save-model", "test-key", "save-connection", "remove-connection"])
 
-function plural(n: number, word: string) {
-  return `${n} ${word}${n === 1 ? "" : "s"}`
+/** A failed provider check, worded in the interface language. */
+function checkMessage(t: Translator, id: ProviderId, check: Extract<CheckResult, { ok: false }>): string {
+  const name = PROVIDERS[id].name
+  if (check.reason === "invalid") return t("check.invalid", { name })
+  if (check.reason === "status") return t("check.status", { name, status: check.status ?? "" })
+  return id === "ollama" ? t("check.ollamaUnreachable", { url: check.url }) : t("check.unreachable", { name })
 }
 
 /** The provider a form is about, or a 400. */
@@ -75,56 +85,64 @@ export async function action({ request }: Route.ActionArgs): Promise<SettingsAct
   // API keys are only seen and changed on the computer Anvil runs on.
   if (AGENT_INTENTS.has(intent) && !isLocalUser(request)) throw data("Not found", { status: 404 })
   const reply = (ok: boolean, message: string, extra?: Partial<SettingsAction>) => ({ intent, ok, message, ...extra })
+  const t = createTranslator(getLanguage())
 
   switch (intent) {
     case "save-key": {
       const { id, provider } = providerOf(form)
       if (!provider.keyEnv) throw data("No key for this provider", { status: 400 })
       if (getProviderSources(id).key === "env") {
-        return reply(false, `The key comes from the ${provider.keyEnv} environment variable. Change it there.`)
+        return reply(false, t("messages.keyFromEnvChange", { env: provider.keyEnv }))
       }
       const apiKey = String(form.get("apiKey") ?? "").trim()
-      if (!apiKey) return reply(false, `Paste your ${provider.name} API key first.`)
-      if (!isSafeEnvValue(apiKey)) return reply(false, `That doesn't look like an API key. Copy it again from ${provider.name}.`)
+      if (!apiKey) return reply(false, t("messages.pasteKey", { name: provider.name }))
+      if (!isSafeEnvValue(apiKey)) return reply(false, t("messages.badKey", { name: provider.name }))
       const check = await checkProvider(id, apiKey)
-      if (!check.ok && check.reason === "invalid") return reply(false, `${check.message} Nothing was saved.`)
+      if (!check.ok && check.reason === "invalid") {
+        return reply(false, t("messages.notSaved", { message: checkMessage(t, id, check) }))
+      }
       writeEnvFile({ [provider.keyEnv]: apiKey })
       return check.ok
-        ? reply(true, `Key saved. ${provider.name} accepted it.`, { keyInfo: check.info })
-        : reply(true, `Key saved, but it wasn't checked: ${check.message}`)
+        ? reply(true, t("messages.keySavedAccepted", { name: provider.name }), { keyInfo: check.info })
+        : reply(true, t("messages.keySavedUnchecked", { message: checkMessage(t, id, check) }))
     }
 
     case "remove-key": {
       const { id, provider } = providerOf(form)
       if (!provider.keyEnv) throw data("No key for this provider", { status: 400 })
       if (getProviderSources(id).key === "env") {
-        return reply(false, `The key comes from the ${provider.keyEnv} environment variable. Remove it there.`)
+        return reply(false, t("messages.keyFromEnvRemove", { env: provider.keyEnv }))
       }
       writeEnvFile({ [provider.keyEnv]: null })
-      return reply(true, "Key removed from the .env file.")
+      return reply(true, t("messages.keyRemoved"))
     }
 
     case "save-model": {
       const { id, provider } = providerOf(form)
       if (getProviderSources(id).model.source === "env") {
-        return reply(false, `The model comes from the ${provider.modelEnv} environment variable. Change it there.`)
+        return reply(false, t("messages.modelFromEnvChange", { env: provider.modelEnv }))
       }
       const model = String(form.get("model") ?? "").trim()
-      if (model && !isModelId(model)) return reply(false, "That isn't a model id. Copy it from the list of models.")
+      if (model && !isModelId(model)) return reply(false, t("messages.badModel"))
       writeEnvFile({ [provider.modelEnv]: model || null })
-      return reply(true, model ? `Default model set to ${model}.` : `Default model reset to ${provider.fallbackModel}.`)
+      return reply(
+        true,
+        model ? t("messages.modelSet", { model }) : t("messages.modelReset", { model: provider.fallbackModel }),
+      )
     }
 
     case "test-key": {
       const { id, provider } = providerOf(form)
       const config = getProviderConfig(id)
-      if (!config) return reply(false, `${provider.name} isn't set up yet.`)
+      if (!config) return reply(false, t("messages.notSetUp", { name: provider.name }))
       const check = await checkProvider(id, config.apiKey, config.baseUrl)
       return check.ok
-        ? reply(true, provider.keyEnv ? `${provider.name} accepted the key.` : `${provider.name} answered.`, {
-            keyInfo: check.info,
-          })
-        : reply(false, check.message)
+        ? reply(
+            true,
+            provider.keyEnv ? t("messages.keyAccepted", { name: provider.name }) : t("messages.answered", { name: provider.name }),
+            { keyInfo: check.info },
+          )
+        : reply(false, checkMessage(t, id, check))
     }
 
     // A provider you host yourself (Ollama): its address and the model to use. No key.
@@ -135,18 +153,18 @@ export async function action({ request }: Route.ActionArgs): Promise<SettingsAct
       const baseUrl = String(form.get("baseUrl") ?? "").trim().replace(/\/+$/, "")
       const model = String(form.get("model") ?? "").trim()
       if (baseUrl && (!isBaseUrl(baseUrl) || !isSafeEnvValue(baseUrl))) {
-        return reply(false, "The address should look like http://localhost:11434/v1.")
+        return reply(false, t("messages.badAddress"))
       }
-      if (!model) return reply(false, `Pick the ${provider.name} model to use.`)
-      if (!isModelId(model)) return reply(false, "That isn't a model name. Pick one from the list.")
+      if (!model) return reply(false, t("messages.pickModel", { name: provider.name }))
+      if (!isModelId(model)) return reply(false, t("messages.badModelName"))
       const changes: Record<string, string | null> = {}
       if (sources.baseUrl?.source !== "env") changes[provider.urlEnv] = baseUrl && baseUrl !== provider.baseUrl ? baseUrl : null
       if (sources.model.source !== "env") changes[provider.modelEnv] = model
       writeEnvFile(changes)
       const check = await checkProvider(id, null, baseUrl || provider.baseUrl)
       return check.ok
-        ? reply(true, `Connected. ${provider.name} will use ${model}.`, { keyInfo: check.info })
-        : reply(true, `Saved, but ${check.message}`)
+        ? reply(true, t("messages.connected", { name: provider.name, model }), { keyInfo: check.info })
+        : reply(true, t("messages.savedButUnreachable", { message: checkMessage(t, id, check) }))
     }
 
     case "remove-connection": {
@@ -154,30 +172,30 @@ export async function action({ request }: Route.ActionArgs): Promise<SettingsAct
       if (!provider.urlEnv) throw data("Not a self-hosted provider", { status: 400 })
       const sources = getProviderSources(id)
       if (sources.model.source === "env") {
-        return reply(false, `The model comes from the ${provider.modelEnv} environment variable. Remove it there.`)
+        return reply(false, t("messages.modelFromEnvRemove", { env: provider.modelEnv }))
       }
       writeEnvFile({ [provider.modelEnv]: null, ...(sources.baseUrl?.source !== "env" && { [provider.urlEnv]: null }) })
-      return reply(true, `${provider.name} disconnected. Your models stay installed in ${provider.name}.`)
+      return reply(true, t("messages.disconnected", { name: provider.name }))
     }
 
     case "compact": {
       const saved = compactDatabase()
-      return reply(true, saved > 0 ? `Database compacted: ${formatBytes(saved)} freed.` : "Database compacted. It was already tight.")
+      return reply(true, saved > 0 ? t("messages.compacted", { size: formatBytes(saved) }) : t("messages.alreadyCompact"))
     }
 
     case "delete-chats":
-      return reply(true, `Deleted ${plural(deleteAllChats(), "chat")}.`)
+      return reply(true, t("messages.chatsDeleted", { count: deleteAllChats() }))
 
     case "delete-archived":
-      return reply(true, `Deleted ${plural(deleteArchivedApplications(), "archived application")}.`)
+      return reply(true, t("messages.archivedDeleted", { count: deleteArchivedApplications() }))
 
     case "discard-import":
-      return reply(true, clearResumeImport() ? "Pending import discarded." : "There was no pending import.")
+      return reply(true, clearResumeImport() ? t("messages.importDiscarded") : t("messages.noImport"))
 
     case "delete-everything":
-      if (form.get("confirm") !== "DELETE") return reply(false, "Type DELETE to confirm.")
+      if (form.get("confirm") !== "DELETE") return reply(false, t("messages.typeDelete"))
       deleteAllData()
-      return reply(true, "All your data was deleted. Anvil is empty again.")
+      return reply(true, t("messages.allDeleted"))
 
     default:
       throw data("Unknown intent", { status: 400 })
@@ -185,7 +203,8 @@ export async function action({ request }: Route.ActionArgs): Promise<SettingsAct
 }
 
 export default function SettingsPage({ loaderData }: Route.ComponentProps) {
-  const { local, setup, claude, providers, storage } = loaderData
+  const t = useT()
+  const { local, setup, claude, providers, storage, timeZone } = loaderData
   const { adding, start, cancel } = useAddingProvider()
   // Only the providers set up, and the one being added, are on the page. "Add provider" offers the rest.
   const shown = PROVIDER_IDS.filter((id) => setup.providers[id].ready || id === adding)
@@ -198,16 +217,15 @@ export default function SettingsPage({ loaderData }: Route.ComponentProps) {
   const adder = { shown, adding, onAdd: start, onCancel: cancel }
 
   return (
-    <AppShell crumbs={[{ label: "Settings" }]}>
+    <AppShell crumbs={[{ label: t("settings.title") }]}>
       <div className="mx-auto flex w-full max-w-5xl flex-col gap-x-10 gap-y-4 lg:grid lg:grid-cols-[13rem_minmax(0,1fr)]">
-        <SettingsNav groups={settingsNav(local, shown)} className="lg:pt-1" />
+        <SettingsNav groups={settingsNav(t, local, shown)} className="lg:pt-1" />
         <div className="flex min-w-0 flex-col gap-8">
           <header>
-            <h1 className="text-2xl font-semibold">Settings</h1>
-            <p className="text-sm text-muted-foreground">
-              See which AI agents are ready, connect AI services with their API keys, and manage the data Anvil keeps on this machine.
-            </p>
+            <h1 className="text-2xl font-semibold">{t("settings.title")}</h1>
+            <p className="text-sm text-muted-foreground">{t("settings.intro")}</p>
           </header>
+          <GeneralSection timeZone={timeZone} />
           <AgentsSection local={local} setup={setup} claude={claude} providers={providers} adder={adder} />
           <ApiKeysSection local={local} providers={providers} setup={setup} adder={adder} />
           <StorageSection local={local} storage={storage} />

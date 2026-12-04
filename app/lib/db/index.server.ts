@@ -9,3 +9,4 @@ export * from "./resume-sections.server";
 export * from "./basics.server";
 export * from "./storage.server";
 export * from "./activity.server";
+export * from "./app-settings.server";

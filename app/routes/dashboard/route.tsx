@@ -5,7 +5,7 @@ import { IconPlus } from "@tabler/icons-react"
 import { AppShell } from "~/components/app-shell/app-shell"
 import { Button } from "~/components/ui/button"
 import { APPLICATION_STATUSES, STATUS_LABELS } from "~/lib/application-status"
-import { getProfile, listApplications, listResumeActivity } from "~/lib/db/index.server"
+import { getProfile, getTimeZone, listApplications, listResumeActivity } from "~/lib/db/index.server"
 import { ApplicationCalendar, toCalendarEntry } from "~/components/application-calendar"
 
 export function meta({}: Route.MetaArgs) {
@@ -24,7 +24,7 @@ export function loader() {
     counts,
     recent: applications.slice(0, 5).map(({ id, company, role, status }) => ({ id, company, role, status })),
     // Archived ones too: the calendar is a record of when each job was added.
-    calendar: listApplications(undefined, { archived: "include" }).map(toCalendarEntry),
+    calendar: listApplications(undefined, { archived: "include" }).map(toCalendarEntry(getTimeZone())),
     // Which parts of the master resume changed on which day.
     resumeActivity: listResumeActivity(),
   }

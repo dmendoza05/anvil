@@ -5,6 +5,8 @@ import { AppSidebar } from "~/components/app-shell/sidebar/app-sidebar"
 import { ClaudeChatButton } from "~/components/app-shell/claude-chat"
 import { ClaudeJobStatus } from "~/components/claude-run"
 import { ModeToggle } from "~/components/app-shell/mode-toggle"
+import { useTimeZoneSync } from "~/components/app-shell/sidebar/sidebar-preferences"
+import { useT } from "~/lib/i18n"
 import { Button } from "~/components/ui/button"
 import {
   Breadcrumb,
@@ -37,6 +39,8 @@ export function AppShell({
 }) {
   // Each page mounts its own shell, so start from the saved state. The root loader only runs on a
   // full page load; after that, the cookie the sidebar writes on every toggle is the current value.
+  useTimeZoneSync()
+  const t = useT()
   const serverOpen = useRouteLoaderData<typeof rootLoader>("root")?.sidebarOpen ?? true
   const defaultOpen = typeof document === "undefined" ? serverOpen : sidebarOpenFromCookie(document.cookie)
 
@@ -83,8 +87,8 @@ export function AppShell({
               size="icon-sm"
               nativeButton={false}
               render={<a href={GITHUB_URL} target="_blank" rel="noreferrer" />}
-              aria-label="Anvil on GitHub"
-              title="Anvil on GitHub"
+              aria-label={t("shell.github")}
+              title={t("shell.github")}
             >
               <IconBrandGithub />
             </Button>
