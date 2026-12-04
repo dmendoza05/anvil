@@ -174,3 +174,9 @@ export function checkResume(profile: Profile): Finding[] {
 
   return out.sort((a, b) => (a.severity === b.severity ? 0 : a.severity === "fix" ? -1 : 1))
 }
+
+/** How many issues (to fix) and recommendations (suggestions) a check found. */
+export function countFindings(findings: Finding[]): { issues: number; recommendations: number } {
+  const issues = findings.filter((f) => f.severity === "fix").length
+  return { issues, recommendations: findings.length - issues }
+}

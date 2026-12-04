@@ -28,7 +28,11 @@ export function loader() {
 export async function action({ request }: Route.ActionArgs) {
   const form = await request.formData()
   try {
-    saveProfile(JSON.parse(String(form.get("profile") ?? "null")))
+    const posted = JSON.parse(String(form.get("profile") ?? "null"))
+    // The skill list belongs to the Skills page: keep the saved one, so this
+    // form (which only passes skills through) never undoes a change made there.
+    const current = getProfile()
+    saveProfile(current && posted && typeof posted === "object" ? { ...posted, skills: current.skills } : posted)
   } catch (error) {
     if (error instanceof ValidationError || error instanceof SyntaxError) {
       return data({ error: friendlyProfileError(error.message) }, { status: 400 })
@@ -68,7 +72,13 @@ export default function EditProfile({ loaderData, actionData }: Route.ComponentP
       )}
 
       <div className="grid grid-cols-1 items-start gap-8 xl:grid-cols-2">
-        <ProfileEditor initial={initial} error={actionData?.error} cancelTo="/resume" onChange={setDraft} />
+        <ProfileEditor
+          initial={initial}
+          error={actionData?.error}
+          cancelTo="/resume"
+          skillsManagedAt="/skills"
+          onChange={setDraft}
+        />
         {draft && (
           <ResumePreviewPanel
             profile={draft}

@@ -92,6 +92,8 @@ like any other, so they also show up in `claude --resume` in this folder.
 |---|---|---|
 | `get_profile` | Read your master resume | No |
 | `update_profile` | Replace your master resume (Claude reads it first and sends it back whole) | Yes |
+| `get_skills` | Read your skill groups with your 1-5 ratings and explanations from the Skills page | No |
+| `update_skill_note` | Save a rating or explanation you gave Claude for a skill or group | Yes |
 | `list_applications` | List applications, optionally by status | No |
 | `get_application` | Read one application, with job description and tailored resume | No |
 | `create_application` | Add a job you're applying to | Yes |

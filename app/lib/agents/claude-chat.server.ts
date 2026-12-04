@@ -29,6 +29,7 @@ import { stepLabel } from "./jobs.server";
 /** Anvil tools that only read, so they run without asking. */
 const READ_ONLY_TOOLS: AnvilToolName[] = [
   "get_profile",
+  "get_skills",
   "list_applications",
   "get_application",
   "get_resume_import",

@@ -15,6 +15,7 @@ export default [
   route("applications/:status?", "routes/applications/route.tsx"),
   route("resume", "routes/resume/route.tsx"),
   route("resume/edit", "routes/resume/edit/route.tsx"),
+  route("skills", "routes/skills/route.tsx"),
   route("api/claude", "routes/api/claude/route.ts"),
   route("api/claude/status", "routes/api/claude/status/route.ts"),
   route("api/claude/login", "routes/api/claude/login/route.ts"),

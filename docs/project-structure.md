@@ -33,6 +33,9 @@ app/routes/
 │   ├── route.tsx
 │   ├── components/             the "fill it in with Claude" hint
 │   └── edit/                   /resume/edit  (the profile form)
+├── skills/                     /skills  (your skill list: manage, rate and explain skills and groups)
+│   ├── route.tsx
+│   └── components/             the skill group cards: star ratings and explanations
 └── api/                        endpoints the AI buttons and the chat panel use
     ├── chat/                   /api/chat
     ├── claude/                 /api/claude  (button runs)

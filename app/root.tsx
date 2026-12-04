@@ -11,12 +11,15 @@ import {
 import type { Route } from "./+types/root";
 import { getAgentSetup, getAvailableAgents } from "~/lib/agents/jobs.server";
 import { getCurrentUser } from "~/lib/current-user.server";
+import { getProfile } from "~/lib/db/index.server";
+import { checkResume, countFindings } from "~/lib/resume-check";
 import { sidebarOpenFromCookie } from "~/lib/sidebar-state";
 import { themeFromCookieHeader, themeScript } from "~/lib/theme";
 import { BootScreen, bootScript } from "~/components/boot-screen";
 import "./app.css";
 
 export async function loader({ request }: Route.LoaderArgs) {
+  const profile = getProfile();
   return {
     user: getCurrentUser(request),
     theme: themeFromCookieHeader(request.headers.get("Cookie")),
@@ -26,6 +29,8 @@ export async function loader({ request }: Route.LoaderArgs) {
     agents: await getAvailableAgents(request),
     /** Each agent's setup and on/off switch, for the Settings menu. */
     agentSetup: await getAgentSetup(request),
+    /** The master resume's diagnostics counts, for the sidebar. Rerun after every action. */
+    diagnostics: profile ? countFindings(checkResume(profile)) : { issues: 0, recommendations: 0 },
   };
 }
 

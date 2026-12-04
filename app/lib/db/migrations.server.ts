@@ -163,6 +163,25 @@ const migrations: Array<(db: DatabaseSync) => void> = [
       db.prepare("UPDATE sqlite_sequence SET seq = max(seq, ?) WHERE name = 'applications'").run(seq.seq);
     }
   },
+
+  // 6: skill notes (the Skills page)
+  (db) => {
+    db.exec(`
+      -- How good the user says they are at a skill or skill group (1-5) and what
+      -- they did with it, in their words. Agents read these to pick the skills
+      -- that fit a job. Kept apart from the profile so it never prints on a
+      -- resume, and keyed by name: the skill's name in the profile's skill list,
+      -- or the group's label.
+      CREATE TABLE skill_notes (
+        kind        TEXT    NOT NULL CHECK (kind IN ('group', 'skill')),
+        name        TEXT    NOT NULL COLLATE NOCASE,
+        rating      INTEGER CHECK (rating IS NULL OR rating BETWEEN 1 AND 5),
+        explanation TEXT,
+        updated_at  TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+        PRIMARY KEY (kind, name)
+      );
+    `);
+  },
 ];
 
 /** How many migrations this version of the code knows about. */

@@ -1,9 +1,12 @@
 import { data, Form, Link, redirect, useNavigation } from "react-router"
 import type { Route } from "./+types/route"
-import { IconCircleCheck, IconFileUpload, IconListCheck, IconPencil, IconWorld } from "@tabler/icons-react"
+import { IconFileUpload, IconPencil, IconWorld } from "@tabler/icons-react"
 
 import { AppShell } from "~/components/app-shell/app-shell"
 import { ClaudeImportHint } from "~/routes/resume/components/claude-import-hint"
+import { SkillsTable } from "~/routes/resume/components/skills-table"
+import { SummarySection } from "~/routes/resume/components/summary-section"
+import { Diagnostics, RerunDiagnosticsButton } from "~/routes/resume/components/diagnostics"
 import { ResumePreviewPanel } from "~/components/resume-preview/resume-preview-panel"
 import { Button } from "~/components/ui/button"
 import { Input } from "~/components/ui/input"
@@ -11,6 +14,7 @@ import {
   clearResumeImport,
   getProfile,
   getResumeImport,
+  listRatedSkills,
   saveResumeImport,
   ValidationError,
 } from "~/lib/db/index.server"
@@ -27,13 +31,14 @@ export function loader() {
   const profile = getProfile()
   return {
     profile,
+    skills: profile ? listRatedSkills() : [],
     findings: profile ? checkResume(profile) : [],
     // Only what the page shows; the text itself stays on the server.
     pendingImport: resumeImport && { source: resumeImport.source, sourceName: resumeImport.sourceName },
   }
 }
 
-type Intent = "upload" | "url" | "discard-import"
+type Intent = "upload" | "url" | "discard-import" | "diagnose"
 
 export async function action({ request }: Route.ActionArgs) {
   // Reject oversized uploads before reading the body.
@@ -60,6 +65,9 @@ export async function action({ request }: Route.ActionArgs) {
       case "discard-import":
         clearResumeImport()
         return { intent, error: null }
+      case "diagnose":
+        // Nothing to change: the reload after an action runs the diagnostics again.
+        return { intent, error: null }
       default:
         return data({ intent, error: "Unknown action." }, { status: 400 })
     }
@@ -72,13 +80,13 @@ export async function action({ request }: Route.ActionArgs) {
 }
 
 export default function MasterResume({ loaderData, actionData }: Route.ComponentProps) {
-  const { profile, findings, pendingImport } = loaderData
+  const { profile, skills, findings, pendingImport } = loaderData
 
   return (
     <AppShell crumbs={[{ label: "Master Resume" }]}>
       {pendingImport && <PendingImport sourceName={pendingImport.sourceName} hasProfile={Boolean(profile)} />}
       {profile ? (
-        <ProfileOverview profile={profile} findings={findings} />
+        <ProfileOverview profile={profile} skills={skills} findings={findings} />
       ) : (
         <Welcome error={actionData?.error ?? null} errorFor={actionData?.intent ?? null} />
       )}
@@ -222,8 +230,9 @@ function PendingImport({ sourceName, hasProfile }: { sourceName: string; hasProf
 // ---------- profile overview ----------
 
 type Profile = NonNullable<Route.ComponentProps["loaderData"]["profile"]>
+type Skills = Route.ComponentProps["loaderData"]["skills"]
 
-function ProfileOverview({ profile, findings }: { profile: Profile; findings: Finding[] }) {
+function ProfileOverview({ profile, skills, findings }: { profile: Profile; skills: Skills; findings: Finding[] }) {
   const contacts = [profile.location, profile.email, profile.website, profile.linkedin, profile.github].filter(Boolean)
   const education = profile.education ?? []
 
@@ -236,26 +245,21 @@ function ProfileOverview({ profile, findings }: { profile: Profile; findings: Fi
             {profile.headline && <p className="text-muted-foreground">{profile.headline}</p>}
             {contacts.length > 0 && <p className="mt-1 text-sm wrap-anywhere text-muted-foreground">{contacts.join(" | ")}</p>}
           </div>
-          <Button variant="outline" nativeButton={false} render={<Link to="/resume/edit" />}>
-            <IconPencil />
-            Edit profile
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            {/* With nothing found there's no Diagnostics panel, so its button lives here. */}
+            {findings.length === 0 && <RerunDiagnosticsButton variant="outline" />}
+            <Button variant="outline" nativeButton={false} render={<Link to="/resume/edit" />}>
+              <IconPencil />
+              Edit profile
+            </Button>
+          </div>
         </header>
 
-        <ResumeCheck findings={findings} />
+        {findings.length > 0 && <Diagnostics findings={findings} />}
 
-        {profile.summary && <p className="leading-relaxed">{profile.summary}</p>}
+        <SummarySection summary={profile.summary} />
 
-        <OverviewSection id="skills" title="Skills" empty={profile.skills.length === 0}>
-          <dl className="grid gap-2 text-sm sm:grid-cols-[minmax(6rem,10rem)_minmax(0,1fr)]">
-            {profile.skills.map((group, i) => (
-              <div key={i} className="contents">
-                <dt className="font-medium">{group.label}</dt>
-                <dd className="text-muted-foreground">{group.items.join(", ")}</dd>
-              </div>
-            ))}
-          </dl>
-        </OverviewSection>
+        <SkillsTable groups={skills} />
 
         <OverviewSection id="experience" title="Experience" empty={profile.experience.length === 0}>
           <ul className="flex flex-col gap-6">
@@ -332,56 +336,6 @@ function ProfileOverview({ profile, findings }: { profile: Profile; findings: Fi
         note="Your master resume as recruiters see it. Each job gets its own tailored copy."
       />
     </div>
-  )
-}
-
-/** Results of the resume-builder skill's checklist (app/lib/resume-check.ts). */
-function ResumeCheck({ findings }: { findings: Finding[] }) {
-  const fixes = findings.filter((f) => f.severity === "fix").length
-  const suggestions = findings.length - fixes
-
-  return (
-    <aside aria-labelledby="resume-check" className="flex flex-col gap-3 rounded-xl border p-4">
-      <div className="flex items-center gap-2">
-        {findings.length === 0 ? (
-          <IconCircleCheck className="size-5 text-emerald-600 dark:text-emerald-400" />
-        ) : (
-          <IconListCheck className="size-5 text-muted-foreground" />
-        )}
-        <h2 id="resume-check" className="font-semibold">
-          Resume check
-        </h2>
-      </div>
-      <p className="text-sm text-muted-foreground">
-        {findings.length === 0
-          ? "No issues found against the resume-builder checklist."
-          : `${fixes ? `${fixes} to fix` : ""}${fixes && suggestions ? ", " : ""}${suggestions ? `${suggestions} suggestion${suggestions === 1 ? "" : "s"}` : ""}. Based on Harvard Career Services and r/EngineeringResumes guidance.`}
-      </p>
-      {findings.length > 0 && (
-        <ul className="flex max-h-[32rem] flex-col gap-3 overflow-y-auto text-sm">
-          {findings.map((f, i) => (
-            <li key={i} className="flex gap-2">
-              <span
-                className={`mt-1.5 size-2 shrink-0 rounded-full ${f.severity === "fix" ? "bg-amber-500" : "bg-sky-500"}`}
-                aria-label={f.severity === "fix" ? "To fix" : "Suggestion"}
-              />
-              <div className="min-w-0">
-                <p className="text-xs text-muted-foreground">{f.where}</p>
-                <p>{f.message}</p>
-                {f.excerpt && <p className="truncate text-xs text-muted-foreground italic">“{f.excerpt}”</p>}
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
-      {findings.length > 0 && (
-        <p className="border-t pt-3 text-xs text-muted-foreground">
-          Want help rewriting? Run{" "}
-          <code className="rounded bg-muted px-1 py-0.5 font-mono text-foreground">/mcp__anvil__improve_resume</code> in
-          Claude Code.
-        </p>
-      )}
-    </aside>
   )
 }
 

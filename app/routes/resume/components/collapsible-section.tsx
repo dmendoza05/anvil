@@ -1,0 +1,39 @@
+import { IconChevronRight } from "@tabler/icons-react"
+
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "~/components/ui/collapsible"
+
+/**
+ * A Master Resume section whose heading opens and closes it. Starts open.
+ * `meta` sits next to the title inside the toggle (a count, say); `actions`
+ * sit at the end of the heading row, outside it, so they work while closed.
+ */
+export function CollapsibleSection({
+  id,
+  title,
+  meta,
+  actions,
+  children,
+}: {
+  id: string
+  title: string
+  meta?: React.ReactNode
+  actions?: React.ReactNode
+  children: React.ReactNode
+}) {
+  return (
+    <Collapsible defaultOpen render={<section id={id} className="scroll-mt-4 border-t pt-6" />}>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <CollapsibleTrigger className="group/trigger -ms-1 flex items-center gap-1.5 rounded-md px-1 text-start outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
+          <IconChevronRight className="size-4 shrink-0 text-muted-foreground transition-transform group-data-[panel-open]/trigger:rotate-90" />
+          <h2 className="text-lg font-semibold">{title}</h2>
+          {meta && <span className="text-sm text-muted-foreground tabular-nums">{meta}</span>}
+        </CollapsibleTrigger>
+        {actions && <div className="flex items-center gap-3">{actions}</div>}
+      </div>
+      {/* overflow-hidden is for the height animation; the gutter keeps hover highlights and focus rings unclipped. */}
+      <CollapsibleContent className="-mx-2 -my-1 h-(--collapsible-panel-height) overflow-hidden px-2 py-1 transition-[height] duration-200 ease-out data-ending-style:h-0 data-starting-style:h-0">
+        {children}
+      </CollapsibleContent>
+    </Collapsible>
+  )
+}

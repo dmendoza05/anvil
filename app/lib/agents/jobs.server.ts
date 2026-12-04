@@ -118,12 +118,14 @@ export function promptFor(task: AgentTask): string {
 /** The Anvil tools each run may use; everything else is refused. */
 export const TOOLS: Record<AgentTask["kind"], AnvilToolName[]> = {
   import: ["get_resume_import", "get_profile", "update_profile", "finish_resume_import", "check_resume"],
-  tailor: ["list_applications", "get_application", "get_profile", "match_job", "check_resume", "save_tailored_resume"],
+  tailor: ["list_applications", "get_application", "get_profile", "get_skills", "match_job", "check_resume", "save_tailored_resume"],
 };
 
 const STEP_LABELS: Record<string, string> = {
   get_resume_import: "Reading your uploaded resume",
   get_profile: "Reading your profile",
+  get_skills: "Reading your skill ratings",
+  update_skill_note: "Saving a skill note",
   update_profile: "Saving your profile",
   finish_resume_import: "Finishing the import",
   check_resume: "Checking the resume",

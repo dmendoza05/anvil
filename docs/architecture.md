@@ -65,12 +65,14 @@ profile, then reports the share the resume also contains. Keywords listed under 
 or "Preferred" count half. A keyword in neither vocabulary isn't scored. It scores the resume
 tailored for that job if there is one, otherwise the master resume.
 
-## Resume check
+## Diagnostics
 
 `app/lib/resume-check.ts` turns the resume-builder skill's checklist into automatic checks:
 weak verbs, pronouns, trailing periods, numbers written as words, bullets without a number,
-"Current" instead of "Present", roles without a technologies line, and more. The same code
-backs the check on `/resume` and the `check_resume` agent tool.
+"Current" instead of "Present", roles without a technologies line, and more. Each finding is an
+issue (to fix) or a recommendation. The same code backs the Diagnostics panel on `/resume`, the
+issue and recommendation counts in the sidebar (computed by the root loader, so they refresh
+after every action) and the `check_resume` agent tool.
 
 ## Imports
 

@@ -12,6 +12,7 @@ import { z } from "zod";
 import { APPLICATION_STATUSES } from "./application-status";
 import * as db from "./db/index.server";
 import { matchJob } from "./job-match";
+import { SKILL_RATING_LABELS } from "./skill-ratings";
 import { checkResume } from "./resume-check";
 
 // ---------- schemas (what the model sees as each tool's parameters) ----------
@@ -118,10 +119,34 @@ export const ANVIL_TOOLS = {
     run: () => db.getProfile() ?? { message: "No profile saved yet." },
   }),
 
+  get_skills: tool({
+    title: "Get skills",
+    description:
+      `Read the user's skill groups (in the profile's order) with their own rating of each skill and group, 1-5 (${Object.entries(SKILL_RATING_LABELS)
+        .map(([n, label]) => `${n} ${label}`)
+        .join(", ")}; null if not rated), and their explanation of what they did with it. Use it when tailoring: among the skills a job asks for, lead with the ones rated highest, and treat explanations as facts from the user, the same as the profile. A low rating is the user saying they're not strong in it: don't feature it unless the job requires it.`,
+    annotations: { readOnlyHint: true },
+    run: () => db.listRatedSkills(),
+  }),
+
+  update_skill_note: tool({
+    title: "Update skill note",
+    description:
+      "Save the user's rating (1-5) or explanation of a skill or skill group from their profile, when the user tells you how well they know it or what they did with it. Only the fields you send change; null clears one. Never rate a skill on the user's behalf: only record what they said.",
+    input: {
+      kind: z.enum(["skill", "group"]),
+      name: z.string().describe("The skill's name or the group's label, as get_skills lists it"),
+      rating: z.number().int().min(1).max(5).nullable().optional(),
+      explanation: z.string().nullable().optional().describe("In the user's words: where they used it, how long, what they built"),
+    },
+    annotations: { idempotentHint: true },
+    run: (input) => ({ saved: true, ...db.saveSkillNote(input) }),
+  }),
+
   update_profile: tool({
     title: "Update profile",
     description:
-      "Replace the user's master resume with the given profile. Send the complete profile (call get_profile first and change only what the user asked for); anything left out is removed.",
+      "Replace the user's master resume with the given profile. Send the complete profile (call get_profile first and change only what the user asked for); anything left out is removed. The user manages the skills on Anvil's Skills page: send them back unchanged unless the user asked you to change their skill list.",
     input: { profile: profileSchema },
     annotations: { destructiveHint: true, idempotentHint: true },
     run: ({ profile }) => db.saveProfile(profile),
@@ -279,6 +304,7 @@ export function anvilInstructions(skillPath: string): string {
     "Anvil stores the user's master resume (the profile) and the jobs they are applying to (applications). " +
     "To tailor a resume: read the profile and the application's job description, then save a tailored copy with save_tailored_resume. " +
     "Only use facts from the profile: reorder, select, and reword them for the job, but never invent experience, skills, employers, dates, or numbers. " +
+    "The user manages their skill list on Anvil's Skills page; get_skills has it with their own 1-5 rating and explanation of each skill. When tailoring, pick, order and reword skills for the job with them, and treat explanations as facts from the user. Change the list itself (update_profile skills) only when the user asks. " +
     "If the job description is missing, ask the user for it and store it with update_application. " +
     `Write resume content by the resume-builder skill in this project (${skillPath}/SKILL.md and its references): action-verb bullets with domain context and numbers where the facts support them, and run check_resume before saving. ` +
     "When the user uploads a resume in the app, its text waits in get_resume_import until it is turned into the profile."

@@ -27,15 +27,16 @@ export function tailorResumePrompt(application: string): string {
     `Follow the resume-builder skill in this project: read ${SKILL}/SKILL.md, ${SKILL}/references/ats-and-keywords.md (Tailoring Strategy) and ${SKILL}/references/bullet-writing-guide.md first. Its .docx/.pdf steps don't apply here; Anvil stores the result.`,
     "",
     "1. Find the application with list_applications (match on id or company), then read it with get_application. If it has no job description, ask me to paste one and save it with update_application.",
-    "2. Read my master resume with get_profile, and run match_job on the application to see my starting keyword score and which of the posting's keywords I'm missing.",
+    "2. Read my master resume with get_profile and my skill ratings and explanations with get_skills, and run match_job on the application to see my starting keyword score and which of the posting's keywords I'm missing.",
     "3. Extract the posting's requirements: required and preferred technologies, domain keywords, seniority signals (mentoring, architecture, cross-team work).",
-    "4. Map each requirement to where my profile shows it. Where a skill I list isn't in any bullet, work it into the most relevant one, but only if the bullet's facts already support it.",
-    "5. Reorder rather than rewrite: lead the skills with the most relevant group, put the most relevant bullets first in each role, use the posting's terminology where it truthfully describes what I did, and trim roles and projects that don't help. Adjust the headline to the role.",
-    "6. Never add technologies, experience, employers, dates or numbers I don't have. If a strong bullet needs a metric I haven't given, ask me rather than guessing.",
-    "7. Run check_resume on your draft (pass it as `resume`) and fix what it finds where the facts allow. Run match_job with the draft too. Never add a keyword just to raise the score.",
-    "8. Show me what you changed and why, the keyword score before and after, and the posting's requirements my profile doesn't cover. Then save with save_tailored_resume.",
+    "4. Map each requirement to where my profile shows it. Where a skill I list isn't in any bullet, work it into the most relevant one, but only if the bullet's facts already support it. My skill explanations count as facts from me: use them to find and word that support.",
+    "5. Build the Skills section from my skill list (get_skills), the list I keep on Anvil's Skills page. Pick the groups and skills this job needs and lead with the most relevant group; among the skills the posting asks for, put the ones I rated highest first, and leave out ones I rated 1-2 unless the posting requires them. You may reword a skill to the posting's term when it's the same thing (\"Postgres\" as \"PostgreSQL\"), or make it more specific when my context backs it up (\"AWS (S3, Lambda)\"). Add a skill that isn't on my list only when my experience or context clearly shows it, and tell me which ones you added.",
+    "6. Reorder rather than rewrite: put the most relevant bullets first in each role, use the posting's terminology where it truthfully describes what I did, and trim roles and projects that don't help. Adjust the headline to the role.",
+    "7. Never add experience, employers, dates or numbers I don't have, or technologies my profile and skill context don't show. If a strong bullet needs a metric I haven't given, ask me rather than guessing.",
+    "8. Run check_resume on your draft (pass it as `resume`) and fix what it finds where the facts allow. Run match_job with the draft too. Never add a keyword just to raise the score.",
+    "9. Show me what you changed and why, the keyword score before and after, and the posting's requirements my profile doesn't cover. Then save with save_tailored_resume.",
     "",
-    "Save the result only with save_tailored_resume: it belongs to this application. Never change my master resume (no update_profile), not even its skills.",
+    "Save the result only with save_tailored_resume: it belongs to this application. Never change my master resume (no update_profile) or my skill list: skills you add or reword go in this tailored resume only.",
   ].join("\n")
 }
 
@@ -51,5 +52,7 @@ export function improveResumePrompt(): string {
     "4. Rewrite the bullets with the XYZ formula (action verb + what + technical context + impact), using only what's in my profile or what I told you. Where I don't know a number, use honest scale words or leave it out; never make one up.",
     "5. Show me the before and after for each role and wait for my OK before saving.",
     "6. Save with update_profile, run check_resume again, and tell me what's left.",
+    "",
+    "Leave my skill list as it is (send the skills back exactly as get_profile returned them): I manage it on Anvil's Skills page. Suggest changes to it instead, and make them only if I ask.",
   ].join("\n")
 }

@@ -21,7 +21,7 @@ import {
   type SortField,
   type TailoredFilter,
 } from "~/lib/application-list"
-import { APPLICATION_STATUSES, STATUS_LABELS, type ApplicationStatus } from "~/lib/application-status"
+import { APPLICATION_STATUSES, STATUS_LABELS, statusMessage, type ApplicationStatus } from "~/lib/application-status"
 import {
   deleteApplication,
   getProfile,
@@ -70,7 +70,14 @@ export function loader({ params, request }: Route.LoaderArgs) {
   const applications = applyListOptions(all, options)
   // Set by the add-application page, to open the new application's breakdown.
   const opened = Number(url.searchParams.get("match")) || null
-  return { status, applications, total: all.length, options, hasProfile: Boolean(profile), opened }
+  // Picked here, not in the page, so the server and the browser show the same one.
+  const subheader =
+    status === undefined
+      ? "The jobs you're applying to."
+      : status === "archived"
+        ? "Applications you've put away. Their details and tailored resumes are kept."
+        : statusMessage(status)
+  return { status, subheader, applications, total: all.length, options, hasProfile: Boolean(profile), opened }
 }
 
 export async function action({ request }: Route.ActionArgs) {
@@ -94,7 +101,7 @@ export async function action({ request }: Route.ActionArgs) {
 }
 
 export default function Applications({ loaderData, actionData }: Route.ComponentProps) {
-  const { status, applications, total, options, hasProfile, opened } = loaderData
+  const { status, subheader, applications, total, options, hasProfile, opened } = loaderData
   const { search } = useLocation()
   // Keep sort and filter when switching status tabs (but not the one-off ?match=).
   const keep = new URLSearchParams(search)
@@ -112,7 +119,7 @@ export default function Applications({ loaderData, actionData }: Route.Component
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold">Job Applications</h1>
-          <p className="text-sm text-muted-foreground">The jobs you're applying to.</p>
+          <p className="text-sm text-muted-foreground">{subheader}</p>
         </div>
         <Button nativeButton={false} render={<Link to="/applications/new" />}>
           <IconPlus />

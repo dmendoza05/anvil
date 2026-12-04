@@ -38,29 +38,63 @@ function useChatContext(): ChatContext {
     : { applicationId: null, label: "Your master resume" }
 }
 
+const OPEN_EVENT = "anvil:open-chat"
+
+/** Whether the chat is available: Anvil is open on this computer with Claude Code installed and turned on. */
+export function useClaudeChatAvailable(): boolean {
+  return useRouteLoaderData<typeof rootLoader>("root")?.agents.claude ?? false
+}
+
+/**
+ * Opens the chat panel from anywhere on the page, with `draft` typed into the
+ * message box for the user to send or edit. Does nothing when the chat isn't
+ * available (check with useClaudeChatAvailable).
+ */
+export function openClaudeChat(draft?: string) {
+  window.dispatchEvent(new CustomEvent<{ draft?: string }>(OPEN_EVENT, { detail: { draft } }))
+}
+
 /**
  * The header button that opens a chat with Claude Code. Shown only when
  * Anvil is open on this computer with Claude Code installed and turned on.
  */
 export function ClaudeChatButton() {
-  const claude = useRouteLoaderData<typeof rootLoader>("root")?.agents.claude ?? false
+  const claude = useClaudeChatAvailable()
   const [open, setOpen] = useState(false)
+  // A message another part of the page asked to start with (openClaudeChat).
+  const [draft, setDraft] = useState<string>()
+
+  useEffect(() => {
+    const onOpen = (e: Event) => {
+      setDraft((e as CustomEvent<{ draft?: string }>).detail?.draft)
+      setOpen(true)
+    }
+    window.addEventListener(OPEN_EVENT, onOpen)
+    return () => window.removeEventListener(OPEN_EVENT, onOpen)
+  }, [])
+
   if (!claude) return null
   return (
-    <Sheet open={open} onOpenChange={setOpen}>
+    <Sheet
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next)
+        if (!next) setDraft(undefined)
+      }}
+    >
       <SheetTrigger render={<Button variant="outline" size="sm" />}>
         <IconMessageCircle />
         <span className="hidden sm:inline">Chat with Claude</span>
         <span className="sm:hidden">Chat</span>
       </SheetTrigger>
       <SheetContent side="right" className="w-full gap-0 data-[side=right]:sm:max-w-lg">
-        {open && <ChatPanel />}
+        {open && <ChatPanel initialDraft={draft} />}
       </SheetContent>
     </Sheet>
   )
 }
 
-function ChatPanel() {
+function ChatPanel({ initialDraft }: { initialDraft?: string }) {
   const context = useChatContext()
   const login = useFetcher<ClaudeLoginView>({ key: "claude-login" })
   const { load: loadLogin } = login
@@ -90,7 +124,12 @@ function ChatPanel() {
           <IconLoader2 className="animate-spin" aria-label="Loading" />
         </div>
       ) : auth?.loggedIn ? (
-        <Conversation key={context.applicationId ?? "profile"} context={context} account={auth} />
+        <Conversation
+          key={context.applicationId ?? "profile"}
+          context={context}
+          account={auth}
+          initialDraft={initialDraft}
+        />
       ) : (
         <SignIn view={login.data} fetcher={login} />
       )}
@@ -194,14 +233,17 @@ function SignIn({ view, fetcher }: { view: ClaudeLoginView; fetcher: ReturnType<
 function Conversation({
   context,
   account,
+  initialDraft,
 }: {
   context: ChatContext
   account: ClaudeLoginView["auth"]
+  /** A message to start with in the box, unsent. */
+  initialDraft?: string
 }) {
   const fetcher = useFetcher<ChatView>()
   const { load, submit } = fetcher
   const { revalidate } = useRevalidator()
-  const [draft, setDraft] = useState("")
+  const [draft, setDraft] = useState(initialDraft ?? "")
   const listRef = useRef<HTMLDivElement>(null)
   const wasRunning = useRef(false)
 

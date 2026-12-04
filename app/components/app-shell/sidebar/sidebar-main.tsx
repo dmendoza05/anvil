@@ -1,3 +1,4 @@
+import { Badge } from "~/components/ui/badge"
 import {
   Collapsible,
   CollapsibleContent,
@@ -8,13 +9,16 @@ import {
   SidebarGroupLabel,
   SidebarMenu,
   SidebarMenuAction,
+  SidebarMenuBadge,
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarMenuSub,
+  SidebarSeparator,
   SidebarMenuSubButton,
   SidebarMenuSubItem,
 } from "~/components/ui/sidebar"
 import { IconChevronRight } from "@tabler/icons-react"
+import { Fragment } from "react"
 import { Link, useLocation } from "react-router"
 
 export function SidebarMain({
@@ -28,9 +32,15 @@ export function SidebarMain({
     url: string
     icon?: React.ReactNode
     isActive?: boolean
+    /** A count shown at the end of the item. */
+    badge?: number
+    /** Draw a line under this item, setting it apart from the ones below. */
+    dividerAfter?: boolean
     items?: {
       title: string
       url: string
+      /** A count shown as a chip at the end of the sub-item. */
+      badge?: number
     }[]
   }[]
 }) {
@@ -41,53 +51,63 @@ export function SidebarMain({
     <SidebarGroup>
       {label ? <SidebarGroupLabel>{label}</SidebarGroupLabel> : null}
       <SidebarMenu>
-        {items.map((item) =>
-          !item.items?.length ? (
-            <SidebarMenuItem key={item.title}>
-              <SidebarMenuButton
-                tooltip={item.title}
-                isActive={isCurrent(item.url)}
-                render={<Link to={item.url} />}
+        {items.map((item) => (
+          <Fragment key={item.title}>
+            {!item.items?.length ? (
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  tooltip={item.title}
+                  isActive={isCurrent(item.url)}
+                  render={<Link to={item.url} />}
+                >
+                  {item.icon}
+                  <span>{item.title}</span>
+                </SidebarMenuButton>
+                {item.badge !== undefined && <SidebarMenuBadge>{item.badge}</SidebarMenuBadge>}
+              </SidebarMenuItem>
+            ) : (
+              <Collapsible
+                defaultOpen={item.isActive || isCurrent(item.url)}
+                className="group/collapsible"
+                render={<SidebarMenuItem />}
               >
-                {item.icon}
-                <span>{item.title}</span>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-          ) : (
-          <Collapsible
-            key={item.title}
-            defaultOpen={item.isActive || isCurrent(item.url)}
-            className="group/collapsible"
-            render={<SidebarMenuItem />}
-          >
-            {/* The label navigates; the chevron opens and closes the sub-list. */}
-            <SidebarMenuButton
-              tooltip={item.title}
-              isActive={isCurrent(item.url)}
-              render={<Link to={item.url} />}
-            >
-              {item.icon}
-              <span>{item.title}</span>
-            </SidebarMenuButton>
-            <CollapsibleTrigger
-              render={<SidebarMenuAction aria-label={`Show ${item.title} sections`} />}
-            >
-              <IconChevronRight className="transition-transform duration-200 group-data-open/collapsible:rotate-90" />
-            </CollapsibleTrigger>
-            <CollapsibleContent>
-              <SidebarMenuSub>
-                {item.items?.map((subItem) => (
-                  <SidebarMenuSubItem key={subItem.title}>
-                    <SidebarMenuSubButton render={<Link to={subItem.url} />}>
-                      <span>{subItem.title}</span>
-                    </SidebarMenuSubButton>
-                  </SidebarMenuSubItem>
-                ))}
-              </SidebarMenuSub>
-            </CollapsibleContent>
-          </Collapsible>
-          )
-        )}
+                {/* The label navigates; the chevron opens and closes the sub-list. */}
+                <SidebarMenuButton
+                  tooltip={item.title}
+                  isActive={isCurrent(item.url)}
+                  render={<Link to={item.url} />}
+                >
+                  {item.icon}
+                  <span>{item.title}</span>
+                </SidebarMenuButton>
+                <CollapsibleTrigger
+                  render={<SidebarMenuAction aria-label={`Show ${item.title} sections`} />}
+                >
+                  <IconChevronRight className="transition-transform duration-200 group-data-open/collapsible:rotate-90" />
+                </CollapsibleTrigger>
+                <CollapsibleContent>
+                  <SidebarMenuSub>
+                    {item.items?.map((subItem) => (
+                      <SidebarMenuSubItem key={subItem.title}>
+                        <SidebarMenuSubButton render={<Link to={subItem.url} />}>
+                          <span className="truncate">{subItem.title}</span>
+                          {subItem.badge !== undefined && (
+                            <Badge className="ms-auto min-w-5 tabular-nums">{subItem.badge}</Badge>
+                          )}
+                        </SidebarMenuSubButton>
+                      </SidebarMenuSubItem>
+                    ))}
+                  </SidebarMenuSub>
+                </CollapsibleContent>
+              </Collapsible>
+            )}
+            {item.dividerAfter && (
+              <li role="none">
+                <SidebarSeparator className="my-1" />
+              </li>
+            )}
+          </Fragment>
+        ))}
       </SidebarMenu>
     </SidebarGroup>
   )
