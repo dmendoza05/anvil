@@ -1,4 +1,5 @@
-import { data, Form, Link, redirect, useNavigation } from "react-router"
+import { useState } from "react"
+import { data, Form, Link, useNavigation } from "react-router"
 import type { Route } from "./+types/route"
 import { IconFileUpload, IconPencil, IconWorld } from "@tabler/icons-react"
 
@@ -6,7 +7,7 @@ import { AppShell } from "~/components/app-shell/app-shell"
 import { ClaudeImportHint } from "~/routes/resume/components/claude-import-hint"
 import { SkillsTable } from "~/routes/resume/components/skills-table"
 import { SummarySection } from "~/routes/resume/components/summary-section"
-import { ContactSection } from "~/routes/resume/components/contact-section"
+import { ContactForm, ContactSection } from "~/routes/resume/components/contact-section"
 import { Diagnostics, RerunDiagnosticsButton } from "~/routes/resume/components/diagnostics"
 import { ResumePreviewPanel } from "~/components/resume-preview/resume-preview-panel"
 import { Button } from "~/components/ui/button"
@@ -16,11 +17,14 @@ import {
   getProfile,
   getResumeImport,
   listRatedSkills,
+  saveContact,
   saveResumeImport,
+  saveSummary,
   ValidationError,
 } from "~/lib/db/index.server"
 import { extractTextFromFile, extractTextFromUrl } from "~/lib/import/extract.server"
 import { checkResume, type Finding } from "~/lib/resume-check"
+import { detectBasics } from "~/lib/import/detect"
 import { ACCEPTED_FILE_TYPES, MAX_UPLOAD_BYTES } from "~/lib/import/limits"
 
 export function meta({}: Route.MetaArgs) {
@@ -34,12 +38,18 @@ export function loader() {
     profile,
     skills: profile ? listRatedSkills() : [],
     findings: profile ? checkResume(profile) : [],
-    // Only what the page shows; the text itself stays on the server.
-    pendingImport: resumeImport && { source: resumeImport.source, sourceName: resumeImport.sourceName },
+    pendingImport: resumeImport && {
+      source: resumeImport.source,
+      sourceName: resumeImport.sourceName,
+      // The text is only for setting up a profile by hand; once there is one it stays on the server.
+      text: profile ? null : resumeImport.text,
+    },
+    // Setting up by hand starts from whatever we could detect in an imported resume.
+    detected: !profile && resumeImport ? detectBasics(resumeImport.text) : {},
   }
 }
 
-type Intent = "upload" | "url" | "discard-import" | "diagnose"
+type Intent = "upload" | "url" | "discard-import" | "diagnose" | "contact" | "summary"
 
 export async function action({ request }: Route.ActionArgs) {
   // Reject oversized uploads before reading the body.
@@ -56,15 +66,21 @@ export async function action({ request }: Route.ActionArgs) {
         if (!(file instanceof File) || !file.name) throw new ValidationError("Choose a file to upload.")
         const text = await extractTextFromFile(file)
         saveResumeImport({ source: "file", sourceName: file.name, text })
-        return redirect("/resume/edit")
+        return { intent, error: null }
       }
       case "url": {
         const { url, text } = await extractTextFromUrl(String(form.get("url") ?? ""))
         saveResumeImport({ source: "url", sourceName: url, text })
-        return redirect("/resume/edit")
+        return { intent, error: null }
       }
       case "discard-import":
         clearResumeImport()
+        return { intent, error: null }
+      case "contact":
+        saveContact(form)
+        return { intent, error: null }
+      case "summary":
+        saveSummary(form)
         return { intent, error: null }
       case "diagnose":
         // Nothing to change: the reload after an action runs the diagnostics again.
@@ -81,15 +97,20 @@ export async function action({ request }: Route.ActionArgs) {
 }
 
 export default function MasterResume({ loaderData, actionData }: Route.ComponentProps) {
-  const { profile, skills, findings, pendingImport } = loaderData
+  const { profile, skills, findings, pendingImport, detected } = loaderData
 
   return (
     <AppShell crumbs={[{ label: "Master Resume" }]}>
-      {pendingImport && <PendingImport sourceName={pendingImport.sourceName} hasProfile={Boolean(profile)} />}
+      {pendingImport && <PendingImport sourceName={pendingImport.sourceName} text={pendingImport.text} />}
       {profile ? (
         <ProfileOverview profile={profile} skills={skills} findings={findings} />
       ) : (
-        <Welcome error={actionData?.error ?? null} errorFor={actionData?.intent ?? null} />
+        <Welcome
+          detected={detected}
+          fromImport={Boolean(pendingImport)}
+          error={actionData?.error ?? null}
+          errorFor={actionData?.intent ?? null}
+        />
       )}
     </AppShell>
   )
@@ -97,10 +118,38 @@ export default function MasterResume({ loaderData, actionData }: Route.Component
 
 // ---------- first-time experience ----------
 
-function Welcome({ error, errorFor }: { error: string | null; errorFor: Intent | null }) {
+function Welcome({
+  detected,
+  fromImport,
+  error,
+  errorFor,
+}: {
+  detected: Partial<Profile>
+  fromImport: boolean
+  error: string | null
+  errorFor: Intent | null
+}) {
   const navigation = useNavigation()
   const busy = (intent: Intent) =>
     navigation.state === "submitting" && navigation.formData?.get("intent") === intent
+  const [typing, setTyping] = useState(false)
+
+  if (typing) {
+    return (
+      <section className="mx-auto flex w-full max-w-3xl flex-col gap-6 py-6">
+        <header>
+          <h1 className="text-2xl font-semibold">Start your profile</h1>
+          <p className="mt-1 text-muted-foreground">
+            {fromImport
+              ? "We filled in what we could find in your resume. Check it and add the rest. "
+              : "Start with who you are. "}
+            Then add your experience, skills and projects from their own pages.
+          </p>
+        </header>
+        <ContactForm initial={detected} submitText="Create profile" onDone={() => setTyping(false)} />
+      </section>
+    )
+  }
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-8 py-6">
@@ -158,9 +207,13 @@ function Welcome({ error, errorFor }: { error: string | null; errorFor: Intent |
         <OptionCard
           icon={<IconPencil />}
           title="Enter it by hand"
-          description="Type in your experience, skills and projects."
+          description={
+            fromImport
+              ? "Start from the details found in your upload and fill in the rest yourself."
+              : "Type in your experience, skills and projects."
+          }
         >
-          <Button variant="outline" nativeButton={false} render={<Link to="/resume/edit" />}>
+          <Button variant="outline" onClick={() => setTyping(true)}>
             Start typing
           </Button>
         </OptionCard>
@@ -202,7 +255,7 @@ function ErrorText({ children }: { children: React.ReactNode }) {
   )
 }
 
-function PendingImport({ sourceName, hasProfile }: { sourceName: string; hasProfile: boolean }) {
+function PendingImport({ sourceName, text }: { sourceName: string; text: string | null }) {
   return (
     <section className="flex flex-wrap items-center gap-4 rounded-xl border border-primary/30 bg-primary/5 p-4">
       <div className="min-w-0 flex-1">
@@ -212,11 +265,6 @@ function PendingImport({ sourceName, hasProfile }: { sourceName: string; hasProf
         <ClaudeImportHint />
       </div>
       <div className="flex gap-2">
-        {!hasProfile && (
-          <Button nativeButton={false} render={<Link to="/resume/edit" />}>
-            Finish by hand
-          </Button>
-        )}
         <Form method="post">
           <input type="hidden" name="intent" value="discard-import" />
           <Button type="submit" variant="ghost">
@@ -224,6 +272,12 @@ function PendingImport({ sourceName, hasProfile }: { sourceName: string; hasProf
           </Button>
         </Form>
       </div>
+      {text && (
+        <details className="w-full">
+          <summary className="cursor-pointer text-sm font-medium">Text from your resume</summary>
+          <pre className="mt-3 max-h-80 overflow-auto rounded-md bg-muted p-3 text-xs whitespace-pre-wrap">{text}</pre>
+        </details>
+      )}
     </section>
   )
 }
@@ -248,16 +302,8 @@ function ProfileOverview({ profile, skills, findings }: { profile: Profile; skil
       <div className="flex flex-col gap-8">
         <ContactSection
           profile={profile}
-          actions={
-            <>
-              {/* With nothing found there's no Diagnostics panel, so its button lives here. */}
-              {findings.length === 0 && <RerunDiagnosticsButton variant="outline" size="sm" />}
-              <Button variant="outline" size="sm" nativeButton={false} render={<Link to="/resume/edit" />}>
-                <IconPencil />
-                Edit profile
-              </Button>
-            </>
-          }
+          // With nothing found there's no Diagnostics panel, so its button lives here.
+          actions={findings.length === 0 && <RerunDiagnosticsButton variant="outline" size="sm" />}
         />
 
         <SummarySection summary={profile.summary} />

@@ -145,18 +145,12 @@ export function ProfileEditor({
   error,
   cancelTo,
   submitLabel = "Save profile",
-  skillsManagedAt,
   onChange,
 }: {
   initial: Partial<Profile>
   error?: string
   cancelTo: string
   submitLabel?: string
-  /**
-   * Where the skill list is edited instead (the master resume's is on the Skills
-   * page). The section then links there, and the skills pass through unchanged.
-   */
-  skillsManagedAt?: string
   /** Called with the resume as it stands after every edit. */
   onChange?: (profile: Profile) => void
 }) {
@@ -220,37 +214,22 @@ export function ProfileEditor({
       </Section>
 
       <Section title="Skills" id="skills">
-        {skillsManagedAt ? (
-          <p className="-mt-2 text-sm text-muted-foreground">
-            {draft.skills.length > 0
-              ? `${draft.skills.length} skill ${draft.skills.length === 1 ? "group" : "groups"}. `
-              : ""}
-            Your skills are managed on the{" "}
-            <Link to={skillsManagedAt} className="text-foreground underline underline-offset-4">
-              Skills page
-            </Link>
-            , where you can also rate them and add context for Claude.
-          </p>
-        ) : (
-          <>
-            <p className="-mt-2 text-sm text-muted-foreground">
-              Skills come first: recruiters scan them in the first few seconds. Name specific tools, e.g. "AWS (S3, Lambda)" rather than "AWS".
-            </p>
-            {draft.skills.map((skill, i) => (
-              <Row key={i} label={`Skill group ${i + 1}`} onRemove={() => removeRow("skills", i)}>
-                <div className="grid gap-4 sm:grid-cols-[1fr_2fr]">
-                  <Field label="Group">
-                    <Input value={skill.label} onChange={(e) => updateRow("skills", i, { label: e.target.value })} placeholder="Languages" />
-                  </Field>
-                  <Field label="Skills" hint="Separate with commas">
-                    <Input value={skill.items} onChange={(e) => updateRow("skills", i, { items: e.target.value })} placeholder="TypeScript, React, SQL" />
-                  </Field>
-                </div>
-              </Row>
-            ))}
-            <AddButton onClick={() => addRow("skills", emptySkill)}>Add skill group</AddButton>
-          </>
-        )}
+        <p className="-mt-2 text-sm text-muted-foreground">
+          Skills come first: recruiters scan them in the first few seconds. Name specific tools, e.g. "AWS (S3, Lambda)" rather than "AWS".
+        </p>
+        {draft.skills.map((skill, i) => (
+          <Row key={i} label={`Skill group ${i + 1}`} onRemove={() => removeRow("skills", i)}>
+            <div className="grid gap-4 sm:grid-cols-[1fr_2fr]">
+              <Field label="Group">
+                <Input value={skill.label} onChange={(e) => updateRow("skills", i, { label: e.target.value })} placeholder="Languages" />
+              </Field>
+              <Field label="Skills" hint="Separate with commas">
+                <Input value={skill.items} onChange={(e) => updateRow("skills", i, { items: e.target.value })} placeholder="TypeScript, React, SQL" />
+              </Field>
+            </div>
+          </Row>
+        ))}
+        <AddButton onClick={() => addRow("skills", emptySkill)}>Add skill group</AddButton>
       </Section>
 
       <Section title="Experience" id="experience">

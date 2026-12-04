@@ -1,5 +1,5 @@
 import { Link, useRouteLoaderData } from "react-router"
-import { IconDeviceLaptop, IconPencil, IconSelector, IconUser } from "@tabler/icons-react"
+import { IconDeviceLaptop, IconSelector, IconUser } from "@tabler/icons-react"
 
 import { Avatar, AvatarFallback } from "~/components/ui/avatar"
 import {
@@ -77,10 +77,6 @@ export function SidebarUser() {
               <DropdownMenuItem render={<Link to="/resume" />}>
                 <IconUser />
                 Your profile
-              </DropdownMenuItem>
-              <DropdownMenuItem render={<Link to="/resume/edit" />}>
-                <IconPencil />
-                Edit profile
               </DropdownMenuItem>
             </DropdownMenuGroup>
           </DropdownMenuContent>

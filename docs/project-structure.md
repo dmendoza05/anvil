@@ -31,8 +31,7 @@ app/routes/
 │   └── resume/                 /applications/:id/resume  (redirects to edit)
 ├── resume/                     /resume  (your master resume, with the first-time setup)
 │   ├── route.tsx
-│   ├── components/             the "fill it in with Claude" hint
-│   └── edit/                   /resume/edit  (the profile form)
+│   └── components/             the sections (contact and summary edit in place) and the "fill it in with Claude" hint
 ├── skills/                     /skills  (your skill list: manage, rate and explain skills and groups)
 │   ├── route.tsx
 │   └── components/             the skill group cards: star ratings and explanations
