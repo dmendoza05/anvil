@@ -25,7 +25,7 @@ function initials(name: string) {
 }
 
 /** The user menu at the bottom of the sidebar. */
-export function NavUser() {
+export function SidebarUser() {
   const { isMobile } = useSidebar()
   const user = useRouteLoaderData<typeof rootLoader>("root")?.user ?? { kind: "anonymous" as const }
 

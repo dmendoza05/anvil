@@ -4,8 +4,8 @@ import * as React from "react";
 import { Link } from "react-router";
 
 import { AppLogo } from "~/components/app-logo";
-import { NavMain } from "~/components/app-shell/sidebar/nav-main";
-import { NavSettings } from "~/components/app-shell/sidebar/nav-settings";
+import { SidebarMain } from "~/components/app-shell/sidebar/sidebar-main";
+import { SidebarSettings } from "~/components/app-shell/sidebar/sidebar-settings";
 import {
   Sidebar,
   SidebarContent,
@@ -34,6 +34,8 @@ const data = {
       url: "/dashboard",
       icon: <IconLayoutDashboard />,
     },
+  ],
+  applications: [
     {
       title: "Job Applications",
       url: "/applications",
@@ -87,11 +89,12 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         </SidebarMenu>
       </SidebarHeader>
       <SidebarContent>
-        <NavMain items={data.navMain} />
-        <NavMain label="The Forge" items={data.forge} />
+        <SidebarMain items={data.navMain} />
+        <SidebarMain label="Applications"  items={data.applications} />
+        <SidebarMain label="The Forge" items={data.forge} />
       </SidebarContent>
       <SidebarFooter>
-        <NavSettings />
+        <SidebarSettings />
       </SidebarFooter>
       <SidebarRail />
     </Sidebar>

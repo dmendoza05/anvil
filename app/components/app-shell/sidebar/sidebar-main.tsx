@@ -17,11 +17,11 @@ import {
 import { IconChevronRight } from "@tabler/icons-react"
 import { Link, useLocation } from "react-router"
 
-export function NavMain({
-  label = "Platform",
+export function SidebarMain({
+  label,
   items,
 }: {
-  /** The group's heading in the sidebar. */
+  /** The group's heading in the sidebar. Not shown when undefined or empty. */
   label?: string
   items: {
     title: string
@@ -39,7 +39,7 @@ export function NavMain({
 
   return (
     <SidebarGroup>
-      <SidebarGroupLabel>{label}</SidebarGroupLabel>
+      {label ? <SidebarGroupLabel>{label}</SidebarGroupLabel> : null}
       <SidebarMenu>
         {items.map((item) =>
           !item.items?.length ? (

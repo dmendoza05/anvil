@@ -62,9 +62,9 @@ app/components/
 │   ├── mode-toggle.tsx         the light/dark switch in the header
 │   └── sidebar/
 │       ├── app-sidebar.tsx
-│       ├── nav-main.tsx        a group of links (Platform, The Forge)
-│       ├── nav-settings.tsx    the settings menu in the footer
-│       └── nav-user.tsx        the account menu (not used at the moment)
+│       ├── sidebar-main.tsx      a group of links (Platform, The Forge)
+│       ├── sidebar-settings.tsx  the settings menu in the footer
+│       └── sidebar-user.tsx      the account menu (not used at the moment)
 ├── resume-preview/
 │   ├── resume-preview.tsx      the resume as it will look, with before/after highlights
 │   ├── resume-preview-panel.tsx  the preview pane with the Download PDF button

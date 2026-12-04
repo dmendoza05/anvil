@@ -21,7 +21,7 @@ import type { loader as rootLoader } from "~/root"
 const NAMES: Record<AgentName, string> = { claude: "Claude Code", openrouter: "OpenRouter" }
 
 /** The Settings menu at the bottom of the sidebar: where Anvil runs, and the AI agents. */
-export function NavSettings() {
+export function SidebarSettings() {
   const { isMobile } = useSidebar()
   const setup = useRouteLoaderData<typeof rootLoader>("root")?.agentSetup
   const { revalidate } = useRevalidator()
