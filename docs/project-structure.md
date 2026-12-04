@@ -90,6 +90,7 @@ app/components/
 │   ├── section-page.tsx        the page frame, with the "set up your profile first" state
 │   └── entry-card.tsx          an entry's card (edit, move, delete), its form and the Add box
 ├── add-application-dialog.tsx  the "Add application" popup: URL, Text and Manual tabs; "Save job" or "Add & tailor resume" (Dashboard, Job Applications)
+├── about-you-form.tsx          the About you questions for cover letters (the wizard and the Resume page)
 ├── app-logo.tsx
 ├── application-calendar.tsx    the calendar of when applications were started (Dashboard, Job Applications) and, on the Dashboard, when parts of the resume changed
 ├── boot-screen.tsx             the startup checks
