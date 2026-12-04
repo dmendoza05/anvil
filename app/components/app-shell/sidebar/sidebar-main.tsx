@@ -20,6 +20,7 @@ import {
 import { IconChevronRight } from "@tabler/icons-react"
 import { Fragment } from "react"
 import { Link, useLocation } from "react-router"
+import { cn } from "cn"
 
 export function SidebarMain({
   label,
@@ -34,6 +35,8 @@ export function SidebarMain({
     isActive?: boolean
     /** A count shown at the end of the item. */
     badge?: number
+    /** Show the badge as something to fix. */
+    badgeIssue?: boolean
     /** Draw a line under this item, setting it apart from the ones below. */
     dividerAfter?: boolean
     items?: {
@@ -63,7 +66,16 @@ export function SidebarMain({
                   {item.icon}
                   <span>{item.title}</span>
                 </SidebarMenuButton>
-                {item.badge !== undefined && <SidebarMenuBadge>{item.badge}</SidebarMenuBadge>}
+                {item.badge !== undefined && (
+                  <SidebarMenuBadge
+                    className={cn(
+                      "bg-sidebar-accent",
+                      item.badgeIssue && "bg-destructive/10 text-destructive peer-hover/menu-button:text-destructive peer-data-active/menu-button:text-destructive",
+                    )}
+                  >
+                    {item.badge}
+                  </SidebarMenuBadge>
+                )}
               </SidebarMenuItem>
             ) : (
               <Collapsible

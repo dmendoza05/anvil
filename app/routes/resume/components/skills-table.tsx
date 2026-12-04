@@ -1,10 +1,10 @@
-import { Link } from "react-router"
 import { IconStar, IconStarFilled } from "@tabler/icons-react"
 import { cn } from "cn"
 
 import { Popover, PopoverContent, PopoverTrigger } from "~/components/ui/popover"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "~/components/ui/table"
 import { CollapsibleSection } from "~/routes/resume/components/collapsible-section"
+import { ManageButton } from "~/routes/resume/components/manage-button"
 import type { RatedSkillGroup, SkillNote } from "~/lib/db/skills.server"
 import { SKILL_RATING_LABELS, SKILL_RATINGS } from "~/lib/skill-ratings"
 
@@ -19,21 +19,10 @@ export function SkillsTable({ groups }: { groups: RatedSkillGroup[] }) {
       id="skills"
       title="Skills"
       meta={groups.length > 0 && `${groups.length} ${groups.length === 1 ? "group" : "groups"}`}
-      actions={
-        groups.length > 0 && (
-          <Link to="/skills" className="text-sm text-muted-foreground hover:text-foreground">
-            Manage skills
-          </Link>
-        )
-      }
+      actions={<ManageButton to="/skills" section="Skills" />}
     >
       {groups.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
-          Nothing here yet.{" "}
-          <Link to="/skills" className="underline underline-offset-4">
-            Add skills
-          </Link>
-        </p>
+        <p className="text-sm text-muted-foreground">Nothing here yet.</p>
       ) : (
         <Table>
           <TableHeader>

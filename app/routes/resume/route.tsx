@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { data, Form, Link, useNavigation } from "react-router"
+import { data, Form, useNavigation } from "react-router"
 import type { Route } from "./+types/route"
 import { IconFileUpload, IconPencil, IconWorld } from "@tabler/icons-react"
 
@@ -8,6 +8,9 @@ import { ClaudeImportHint } from "~/routes/resume/components/claude-import-hint"
 import { SkillsTable } from "~/routes/resume/components/skills-table"
 import { SummarySection } from "~/routes/resume/components/summary-section"
 import { ContactForm, ContactSection } from "~/routes/resume/components/contact-section"
+import { CollapsibleSection } from "~/routes/resume/components/collapsible-section"
+import { ManageButton } from "~/routes/resume/components/manage-button"
+import { count as plural } from "~/components/resume-section/section-page"
 import { Diagnostics, RerunDiagnosticsButton } from "~/routes/resume/components/diagnostics"
 import { ResumePreviewPanel } from "~/components/resume-preview/resume-preview-panel"
 import { Button } from "~/components/ui/button"
@@ -310,7 +313,7 @@ function ProfileOverview({ profile, skills, findings }: { profile: Profile; skil
 
         <SkillsTable groups={skills} />
 
-        <OverviewSection id="experience" title="Experience" empty={profile.experience.length === 0}>
+        <OverviewSection id="experience" title="Experience" count={profile.experience.length} noun="role">
           <ul className="flex flex-col gap-6">
             {profile.experience.map((exp, i) => (
               <li key={i}>
@@ -340,7 +343,7 @@ function ProfileOverview({ profile, skills, findings }: { profile: Profile; skil
           </ul>
         </OverviewSection>
 
-        <OverviewSection id="projects" title="Projects" empty={profile.projects.length === 0}>
+        <OverviewSection id="projects" title="Projects" count={profile.projects.length} noun="project">
           <ul className="flex flex-col gap-3 text-sm">
             {profile.projects.map((project, i) => (
               <li key={i}>
@@ -359,7 +362,7 @@ function ProfileOverview({ profile, skills, findings }: { profile: Profile; skil
           </ul>
         </OverviewSection>
 
-        <OverviewSection id="education" title="Education" empty={education.length === 0}>
+        <OverviewSection id="education" title="Education" count={education.length} noun="school">
           <ul className="flex flex-col gap-2 text-sm">
             {education.map((ed, i) => (
               <li key={i} className="flex flex-wrap items-baseline justify-between gap-x-4">
@@ -374,7 +377,7 @@ function ProfileOverview({ profile, skills, findings }: { profile: Profile; skil
           </ul>
         </OverviewSection>
 
-        <OverviewSection id="languages" title="Languages" empty={profile.languages.length === 0}>
+        <OverviewSection id="languages" title="Languages" count={profile.languages.length} noun="language">
           <p className="text-sm">{profile.languages.join(", ")}</p>
         </OverviewSection>
       </div>
@@ -391,34 +394,26 @@ function ProfileOverview({ profile, skills, findings }: { profile: Profile; skil
 function OverviewSection({
   id,
   title,
-  empty,
+  count,
+  noun,
   children,
 }: {
   id: string
   title: string
-  empty: boolean
+  /** How many entries it has, shown next to the title as "3 roles". */
+  count: number
+  /** What one entry is called: "role". */
+  noun: string
   children: React.ReactNode
 }) {
   return (
-    <section id={id} className="scroll-mt-4 border-t pt-6">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4">
-        <h2 className="text-lg font-semibold">{title}</h2>
-        {!empty && (
-          <Link to={`/${id}`} className="text-sm text-muted-foreground hover:text-foreground">
-            Edit {title.toLowerCase()}
-          </Link>
-        )}
-      </div>
-      {empty ? (
-        <p className="text-sm text-muted-foreground">
-          Nothing here yet.{" "}
-          <Link to={`/${id}`} className="underline underline-offset-4">
-            Add {title.toLowerCase()}
-          </Link>
-        </p>
-      ) : (
-        children
-      )}
-    </section>
+    <CollapsibleSection
+      id={id}
+      title={title}
+      meta={count > 0 && plural(count, noun)}
+      actions={<ManageButton to={`/${id}`} section={title} />}
+    >
+      {count === 0 ? <p className="text-sm text-muted-foreground">Nothing here yet.</p> : children}
+    </CollapsibleSection>
   )
 }

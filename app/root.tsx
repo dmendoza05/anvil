@@ -12,7 +12,7 @@ import type { Route } from "./+types/root";
 import { getAgentSetup, getAvailableAgents } from "~/lib/agents/jobs.server";
 import { getCurrentUser } from "~/lib/current-user.server";
 import { getProfile } from "~/lib/db/index.server";
-import { checkResume, countFindings } from "~/lib/resume-check";
+import { checkResume, countFindingsByPage } from "~/lib/resume-check";
 import { sidebarOpenFromCookie } from "~/lib/sidebar-state";
 import { themeFromCookieHeader, themeScript } from "~/lib/theme";
 import { BootScreen, bootScript } from "~/components/boot-screen";
@@ -29,8 +29,8 @@ export async function loader({ request }: Route.LoaderArgs) {
     agents: await getAvailableAgents(request),
     /** Each agent's setup and on/off switch, for the Settings menu. */
     agentSetup: await getAgentSetup(request),
-    /** The master resume's diagnostics counts, for the sidebar. Rerun after every action. */
-    diagnostics: profile ? countFindings(checkResume(profile)) : { issues: 0, recommendations: 0 },
+    /** The master resume's diagnostics, counted by the page that fixes them, for the sidebar. Rerun after every action. */
+    diagnostics: profile ? countFindingsByPage(checkResume(profile)) : {},
   };
 }
 

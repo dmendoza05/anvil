@@ -50,7 +50,7 @@ const data = {
       ],
     },
   ],
-  /** The master resume. Its diagnostics (Issues, Recommendations) are its sub-items. */
+  /** The master resume, where its contact details and summary are edited. */
   resumeOverview: { title: "Resume Overview", url: "/resume", icon: <IconFileCv />, dividerAfter: true },
   /** The master resume's sections. Each has its own page for editing it. */
   forge: [
@@ -71,14 +71,14 @@ const data = {
 };
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
-  // Counts from the master resume's diagnostics; an item shows only when there's something to see.
-  const { issues = 0, recommendations = 0 } = useRouteLoaderData<typeof rootLoader>("root")?.diagnostics ?? {};
-  const diagnostics = [
-    issues > 0 && { title: "Issues", url: "/resume#issues", badge: issues },
-    recommendations > 0 && { title: "Recommendations", url: "/resume#recommendations", badge: recommendations },
-  ].filter((item) => item !== false);
-  // Resume Overview opens to show its diagnostics as sub-items.
-  const overview = { ...data.resumeOverview, isActive: true, items: diagnostics };
+  // Each part of the resume shows how many diagnostics it has (issues and recommendations
+  // together), marked as needing a fix when any is an issue.
+  const diagnostics = useRouteLoaderData<typeof rootLoader>("root")?.diagnostics ?? {};
+  const withBadge = <T extends { url: string }>(item: T) => {
+    const counts = diagnostics[item.url];
+    const total = counts ? counts.issues + counts.recommendations : 0;
+    return total > 0 ? { ...item, badge: total, badgeIssue: counts.issues > 0 } : item;
+  };
 
   return (
     <Sidebar collapsible="icon" {...props}>
@@ -96,7 +96,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
       <SidebarContent>
         <SidebarMain items={data.navMain} />
         <SidebarMain label="Job Applications"  items={data.applications} />
-        <SidebarMain label="The Forge" items={[overview, ...data.forge]} />
+        <SidebarMain label="The Forge" items={[data.resumeOverview, ...data.forge].map(withBadge)} />
       </SidebarContent>
       <SidebarFooter>
         <SidebarSettings />

@@ -176,7 +176,25 @@ export function checkResume(profile: Profile): Finding[] {
 }
 
 /** How many issues (to fix) and recommendations (suggestions) a check found. */
-export function countFindings(findings: Finding[]): { issues: number; recommendations: number } {
-  const issues = findings.filter((f) => f.severity === "fix").length
-  return { issues, recommendations: findings.length - issues }
+export type FindingCounts = { issues: number; recommendations: number }
+
+/** The page that edits each part of the resume a finding's `where` starts with. */
+const SECTION_PAGES: Record<string, string> = {
+  Basics: "/resume",
+  Skills: "/skills",
+  Experience: "/experience",
+  Projects: "/projects",
+  Education: "/education",
+}
+
+/** Findings counted by the page where they're fixed, e.g. { "/experience": { issues: 1, recommendations: 4 } }. */
+export function countFindingsByPage(findings: Finding[]): Record<string, FindingCounts> {
+  const counts: Record<string, FindingCounts> = {}
+  for (const finding of findings) {
+    const page = SECTION_PAGES[finding.where.split(" · ")[0]] ?? "/resume"
+    counts[page] ??= { issues: 0, recommendations: 0 }
+    if (finding.severity === "fix") counts[page].issues++
+    else counts[page].recommendations++
+  }
+  return counts
 }
