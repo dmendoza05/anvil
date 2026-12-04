@@ -20,7 +20,8 @@ app/routes/
 │   ├── route.tsx
 │   └── components/             the animated background, built with Shaders
 ├── dashboard/                  /dashboard  (the overview)
-│   └── route.tsx
+│   ├── route.tsx
+│   └── components/             the application calendar
 ├── applications/               /applications/:status?  (the list: sort and filter)
 │   ├── route.tsx
 │   ├── components/             the application form and the keyword match views

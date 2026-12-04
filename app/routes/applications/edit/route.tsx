@@ -35,6 +35,7 @@ import {
   ValidationError,
 } from "~/lib/db/index.server"
 import type { Profile } from "~/lib/db/profile.server"
+import { STATUS_LABELS } from "~/lib/application-status"
 import { formatDate } from "~/lib/format-date"
 import { matchJob, prioritizeForJob } from "~/lib/job-match"
 
@@ -172,7 +173,7 @@ export default function ApplicationPage({ loaderData, actionData }: Route.Compon
           <ApplicationActions role={application.role} company={application.company} archived={archived !== null} />
         </div>
         <p className="text-sm text-muted-foreground">
-          <span className="capitalize">{application.status}</span> · Added {added}
+          <span>{STATUS_LABELS[application.status]}</span> · Added {added}
           {updated !== added && ` · last changed ${updated}`}. The tailored resume is saved to this application only;
           your master resume stays as it is.
         </p>

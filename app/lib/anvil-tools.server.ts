@@ -16,7 +16,9 @@ import { checkResume } from "./resume-check";
 
 // ---------- schemas (what the model sees as each tool's parameters) ----------
 
-const statusSchema = z.enum(APPLICATION_STATUSES);
+const statusSchema = z
+  .enum(APPLICATION_STATUSES)
+  .describe("wip: work in progress (not applied yet), pending: applied and waiting, rejected: turned down");
 
 export const profileSchema = z.object({
   name: z.string().describe("Full name"),

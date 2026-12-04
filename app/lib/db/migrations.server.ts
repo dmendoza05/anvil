@@ -108,6 +108,61 @@ const migrations: Array<(db: DatabaseSync) => void> = [
       CREATE INDEX chat_permissions_chat_idx ON chat_permissions (chat_id, decision);
     `);
   },
+
+  // 5: statuses become wip / pending / rejected (approved goes, declined is renamed)
+  (db) => {
+    // SQLite can't change a CHECK constraint in place, so the table is rebuilt.
+    // Foreign keys are on and can't be turned off inside the migration's
+    // transaction, so dropping the old table cascades to the chats about each
+    // application: copy those aside first and put them back after.
+    const seq = db.prepare("SELECT seq FROM sqlite_sequence WHERE name = 'applications'").get() as
+      | { seq: number }
+      | undefined;
+    db.exec(`
+      CREATE TEMP TABLE saved_chats AS SELECT * FROM chats;
+      CREATE TEMP TABLE saved_chat_messages AS SELECT * FROM chat_messages;
+      CREATE TEMP TABLE saved_chat_permissions AS SELECT * FROM chat_permissions;
+
+      CREATE TABLE applications_new (
+        id              INTEGER PRIMARY KEY AUTOINCREMENT,
+        company         TEXT    NOT NULL,
+        role            TEXT    NOT NULL,
+        job_url         TEXT,
+        job_description TEXT,
+        status          TEXT    NOT NULL DEFAULT 'pending'
+                                CHECK (status IN ('wip', 'pending', 'rejected')),
+        resume          TEXT    CHECK (resume IS NULL OR json_valid(resume)),
+        created_at      TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+        updated_at      TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+        archived_at     TEXT
+      );
+      -- Approved has no counterpart, so those go back to pending.
+      INSERT INTO applications_new
+        (id, company, role, job_url, job_description, status, resume, created_at, updated_at, archived_at)
+      SELECT id, company, role, job_url, job_description,
+             CASE status WHEN 'declined' THEN 'rejected' WHEN 'approved' THEN 'pending' ELSE status END,
+             resume, created_at, updated_at, archived_at
+      FROM applications;
+
+      -- Empty them all (chats about the master resume aren't cascaded) so the
+      -- copies go back in whole.
+      DELETE FROM chats;
+      DROP TABLE applications;
+      ALTER TABLE applications_new RENAME TO applications;
+      CREATE INDEX applications_status_idx ON applications (status);
+
+      INSERT INTO chats SELECT * FROM temp.saved_chats;
+      INSERT INTO chat_messages SELECT * FROM temp.saved_chat_messages;
+      INSERT INTO chat_permissions SELECT * FROM temp.saved_chat_permissions;
+      DROP TABLE temp.saved_chats;
+      DROP TABLE temp.saved_chat_messages;
+      DROP TABLE temp.saved_chat_permissions;
+    `);
+    // Keep ids of deleted applications from being handed out again.
+    if (seq) {
+      db.prepare("UPDATE sqlite_sequence SET seq = max(seq, ?) WHERE name = 'applications'").run(seq.seq);
+    }
+  },
 ];
 
 /** How many migrations this version of the code knows about. */

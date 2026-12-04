@@ -21,7 +21,7 @@ import {
   type SortField,
   type TailoredFilter,
 } from "~/lib/application-list"
-import { APPLICATION_STATUSES, type ApplicationStatus } from "~/lib/application-status"
+import { APPLICATION_STATUSES, STATUS_LABELS, type ApplicationStatus } from "~/lib/application-status"
 import {
   deleteApplication,
   getProfile,
@@ -32,7 +32,7 @@ import {
 import { formatDate } from "~/lib/format-date"
 import { matchJob } from "~/lib/job-match"
 
-const label = (s: string) => s[0].toUpperCase() + s.slice(1)
+const label = (view: View) => (view === "archived" ? "Archived" : STATUS_LABELS[view])
 
 /** The list's tab: one status, or the archived applications (/applications/archived). */
 type View = ApplicationStatus | "archived"
@@ -43,8 +43,9 @@ function parseStatusParam(status: string | undefined): View | undefined {
   throw data("Not found", { status: 404 })
 }
 
-export function meta({ params }: Route.MetaArgs) {
-  return [{ title: `${params.status ? `${label(params.status)} job applications` : "Job Applications"} · Anvil` }]
+export function meta({ loaderData }: Route.MetaArgs) {
+  const status = loaderData?.status
+  return [{ title: `${status ? `${label(status)} job applications` : "Job Applications"} · Anvil` }]
 }
 
 export function loader({ params, request }: Route.LoaderArgs) {
@@ -162,7 +163,7 @@ export default function Applications({ loaderData, actionData }: Route.Component
               {status === "archived"
                 ? "No archived applications. Archive one from its page to tidy up the list without deleting it."
                 : status
-                  ? `No ${status} applications.`
+                  ? `No ${label(status)} applications.`
                   : "No applications yet."}
             </p>
             {!status && (
@@ -215,11 +216,11 @@ export default function Applications({ loaderData, actionData }: Route.Component
                     defaultValue={app.status}
                     aria-label={`Status for ${app.role} at ${app.company}`}
                     onChange={(e) => e.currentTarget.form?.requestSubmit()}
-                    className="h-9 rounded-md border border-input bg-transparent px-2 text-sm capitalize"
+                    className="h-9 rounded-md border border-input bg-transparent px-2 text-sm"
                   >
                     {APPLICATION_STATUSES.map((s) => (
                       <option key={s} value={s}>
-                        {s}
+                        {STATUS_LABELS[s]}
                       </option>
                     ))}
                   </select>

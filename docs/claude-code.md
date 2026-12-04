@@ -61,7 +61,7 @@ You can also ask in your own words:
 - "Add an application for the Staff Engineer role at Acme. Here's the posting: …"
 - "Which applications are still pending?"
 - "Add my new job at Example Corp to my profile."
-- "Mark the Acme application as declined."
+- "Mark the Acme application as rejected."
 
 ## Chatting in the app
 

@@ -3,7 +3,7 @@ import { Form, Link, useNavigation } from "react-router"
 import { Button } from "~/components/ui/button"
 import { Input } from "~/components/ui/input"
 import { Textarea } from "~/components/ui/textarea"
-import { APPLICATION_STATUSES, type ApplicationStatus } from "~/lib/application-status"
+import { APPLICATION_STATUSES, STATUS_LABELS, type ApplicationStatus } from "~/lib/application-status"
 
 export type ApplicationFormValues = {
   company: string
@@ -54,11 +54,11 @@ export function ApplicationForm({
         <select
           name="status"
           defaultValue={initial?.status ?? "pending"}
-          className="h-9 w-full rounded-md border border-input bg-transparent px-2 text-sm capitalize sm:w-48"
+          className="h-9 w-full rounded-md border border-input bg-transparent px-2 text-sm sm:w-48"
         >
           {APPLICATION_STATUSES.map((s) => (
             <option key={s} value={s}>
-              {s}
+              {STATUS_LABELS[s]}
             </option>
           ))}
         </select>

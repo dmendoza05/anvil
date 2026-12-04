@@ -4,8 +4,10 @@ import { IconPlus } from "@tabler/icons-react"
 
 import { AppShell } from "~/components/app-shell/app-shell"
 import { Button } from "~/components/ui/button"
-import { APPLICATION_STATUSES } from "~/lib/application-status"
+import { APPLICATION_STATUSES, STATUS_LABELS } from "~/lib/application-status"
 import { getProfile, listApplications } from "~/lib/db/index.server"
+import { localDayKey } from "~/lib/format-date"
+import { ApplicationCalendar } from "./components/application-calendar"
 
 export function meta({}: Route.MetaArgs) {
   return [{ title: "Dashboard · Anvil" }]
@@ -22,11 +24,21 @@ export function loader() {
     profileName: profile?.name ?? null,
     counts,
     recent: applications.slice(0, 5).map(({ id, company, role, status }) => ({ id, company, role, status })),
+    // Archived ones too: the calendar is a record of when each job was added.
+    calendar: listApplications(undefined, { archived: "include" }).map((a) => ({
+      id: a.id,
+      company: a.company,
+      role: a.role,
+      status: a.status,
+      archived: a.archivedAt !== null,
+      // Grouped by day here, in the machine's time zone, so server and browser agree.
+      day: localDayKey(new Date(a.createdAt)),
+    })),
   }
 }
 
 export default function Dashboard({ loaderData }: Route.ComponentProps) {
-  const { profileName, counts, recent } = loaderData
+  const { profileName, counts, recent, calendar } = loaderData
 
   return (
     <AppShell crumbs={[{ label: "Dashboard" }]}>
@@ -64,11 +76,13 @@ export default function Dashboard({ loaderData }: Route.ComponentProps) {
             to={`/applications/${s}`}
             className="rounded-xl border p-4 transition-colors hover:bg-muted/50"
           >
-            <p className="text-sm text-muted-foreground capitalize">{s}</p>
+            <p className="text-sm text-muted-foreground">{STATUS_LABELS[s]}</p>
             <p className="text-3xl font-semibold tabular-nums">{counts[s]}</p>
           </Link>
         ))}
       </section>
+
+      <ApplicationCalendar entries={calendar} />
 
       <section className="rounded-xl border">
         <div className="flex items-center justify-between border-b p-4">
@@ -97,7 +111,7 @@ export default function Dashboard({ loaderData }: Route.ComponentProps) {
                   </p>
                   <p className="truncate text-sm text-muted-foreground">{app.company}</p>
                 </div>
-                <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-xs capitalize">{app.status}</span>
+                <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-xs">{STATUS_LABELS[app.status]}</span>
               </li>
             ))}
           </ul>

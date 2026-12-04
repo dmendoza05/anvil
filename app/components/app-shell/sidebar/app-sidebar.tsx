@@ -37,14 +37,14 @@ const data = {
   ],
   applications: [
     {
-      title: "Job Applications",
+      title: "Overview",
       url: "/applications",
       icon: <IconBriefcase />,
       isActive: true,
       items: [
+        { title: "Work In Progress", url: "/applications/wip" },
         { title: "Pending", url: "/applications/pending" },
-        { title: "Approved", url: "/applications/approved" },
-        { title: "Declined", url: "/applications/declined" },
+        { title: "Rejected", url: "/applications/rejected" },
         { title: "Archived", url: "/applications/archived" },
       ],
     },
@@ -55,21 +55,20 @@ const data = {
       title: "Master Resume",
       url: "/resume",
       icon: <IconFileCv />,
-      items: [
-        { title: "Skills", url: "/resume#skills", icon: <IconTools /> },
-        {
-          title: "Experience",
-          url: "/resume#experience",
-          icon: <IconTimeline />,
-        },
-        { title: "Projects", url: "/resume#projects", icon: <IconCode /> },
-        { title: "Education", url: "/resume#education", icon: <IconSchool /> },
-        {
-          title: "Languages",
-          url: "/resume#languages",
-          icon: <IconLanguage />,
-        },
-      ],
+    },
+    // add a divider here
+    { title: "Skills", url: "/resume#skills", icon: <IconTools /> },
+    {
+      title: "Experience",
+      url: "/resume#experience",
+      icon: <IconTimeline />,
+    },
+    { title: "Projects", url: "/resume#projects", icon: <IconCode /> },
+    { title: "Education", url: "/resume#education", icon: <IconSchool /> },
+    {
+      title: "Languages",
+      url: "/resume#languages",
+      icon: <IconLanguage />,
     },
   ],
 };
@@ -90,7 +89,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
       </SidebarHeader>
       <SidebarContent>
         <SidebarMain items={data.navMain} />
-        <SidebarMain label="Applications"  items={data.applications} />
+        <SidebarMain label="Job Applications"  items={data.applications} />
         <SidebarMain label="The Forge" items={data.forge} />
       </SidebarContent>
       <SidebarFooter>
