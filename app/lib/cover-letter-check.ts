@@ -46,6 +46,27 @@ const CALL_TO_ACTION = /\b(discuss|talk|conversation|meet|meeting|chat|call|conn
 
 const short = (text: string, max = 70) => (text.length > max ? `${text.slice(0, max - 1)}…` : text);
 
+const LEGAL_SUFFIX = /[,.]?\s+(inc|incorporated|corp|corporation|co|company|llc|ltd|limited|plc|gmbh|s\.?a|ag|group|holdings)\.?$/i;
+
+/**
+ * Whether the letter names the company the way people do: "Zymo" or "Zymo's"
+ * counts for "Zymo Research Corporation", as does the full name.
+ */
+export function namesCompany(text: string, company: string): boolean {
+  let core = company.trim();
+  while (LEGAL_SUFFIX.test(core)) core = core.replace(LEGAL_SUFFIX, "").trim();
+  const first = core.split(/\s+/)[0] ?? "";
+  if (hasWords(text, core)) return true;
+  // The first word alone, when it's distinctive enough ("The" or "A" isn't).
+  return first.length >= 3 && !/^(the|an?)$/i.test(first) && hasWords(text, first);
+}
+
+/** The phrase as whole words: "Shop" isn't in "Shopify". */
+function hasWords(text: string, phrase: string): boolean {
+  const escaped = phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`(^|[^\\p{L}])${escaped}(?=$|[^\\p{L}])`, "iu").test(text);
+}
+
 export function countWords(text: string): number {
   return text.trim() ? text.trim().split(/\s+/).length : 0;
 }
@@ -143,7 +164,7 @@ export function checkCoverLetter(letter: string, { company }: { company?: string
   if (body && !/\d/.test(body)) {
     add("no-metric", "suggestion", "Letter", "No number anywhere. Include at least one specific result (%, users, time saved, team size) if your resume has one.");
   }
-  if (company && body && !body.toLowerCase().includes(company.toLowerCase())) {
+  if (company && body && !namesCompany(body, company)) {
     add("company", "suggestion", "Letter", `${company} isn't named. Say what specifically draws you to them.`);
   }
 

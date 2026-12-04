@@ -42,7 +42,10 @@ no API key to set up.
     a story), which every letter reuses. Your answers save as you go. Then **Write with Claude**
     (or one of your API providers) writes the letter by the [cover-letter-generator skill](#agent-skills), using
     only your answers and resume. Without an AI agent, Anvil drafts it from your answers, leaving
-    [brackets] where only you can fill in the words.
+    [brackets] where only you can fill in the words. Then edit it with the skill's checklist
+    updating as you type, swap in one of the alternative openings, and save it to the
+    application. **PDF** matches your resume's header; **.txt** and **Copy** are for pasting into
+    application forms.
   - **Job details** changes the company, role, link, job description or status.
 - **Keyword match score.** The share of the posting's skills and terms (TypeScript, GraphQL,
   accessibility, mentoring…) that your resume also contains, with a breakdown of what you have

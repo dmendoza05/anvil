@@ -32,6 +32,8 @@ import {
   saveAboutYou,
   saveCoverLetterAnswers,
   saveGeneratedCoverLetter,
+  saveCoverLetterText,
+  clearCoverLetter,
   saveTailoredResume,
   setApplicationArchived,
   updateApplication,
@@ -116,6 +118,14 @@ export async function loader({ params, request }: Route.LoaderArgs) {
             matchScore: letterMatch?.score ?? null,
             jobDescription: posting,
             /** An agent already writing this letter (another tab, or before a reload). */
+            sender: {
+              name: letterResume.name,
+              location: letterResume.location,
+              email: letterResume.email,
+              website: letterResume.website,
+              linkedin: letterResume.linkedin,
+              github: letterResume.github,
+            },
             agentJobId: claudeAvailable
               ? (findRunningJob({ kind: "cover-letter", applicationId: app.id })?.id ?? null)
               : null,
@@ -146,11 +156,21 @@ export async function action({ params, request }: Route.ActionArgs) {
     // The cover-letter wizard saves through fetchers: each returns its own result.
     case "cover-letter-answers":
     case "cover-letter-template":
+    case "cover-letter-text":
+    case "cover-letter-clear":
     case "about-you": {
       const intent = form.get("intent") as string
       try {
         if (intent === "about-you") {
           saveAboutYou(JSON.parse(String(form.get("aboutYou") ?? "{}")))
+          return { intent, error: null }
+        }
+        if (intent === "cover-letter-text") {
+          if (!saveCoverLetterText(id, String(form.get("letter") ?? ""))) throw data("Not found", { status: 404 })
+          return { intent, error: null }
+        }
+        if (intent === "cover-letter-clear") {
+          clearCoverLetter(id)
           return { intent, error: null }
         }
         const saved = saveCoverLetterAnswers(id, JSON.parse(String(form.get("answers") ?? "{}")))

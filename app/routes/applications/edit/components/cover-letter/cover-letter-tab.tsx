@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { useFetcher } from "react-router"
 import { IconCheck, IconChevronDown } from "@tabler/icons-react"
 
@@ -8,6 +8,8 @@ import { EMPTY_ANSWERS, type AboutYou, type CoverLetter, type CoverLetterAnswers
 import { guessApproach } from "~/lib/cover-letter-guess"
 import type { Keyword, RankedBullet } from "~/lib/job-match"
 import { GenerateLetter } from "./generate-letter"
+import { LetterEditor } from "./letter-editor"
+import type { Sender } from "./letter-export"
 import { ReviewStep } from "./review-step"
 import { firstStep, stepsFor, type StepId } from "./steps"
 import { BestMatchStep, GapsStep, RecipientStep, WhyCompanyStep } from "./wizard-steps"
@@ -24,6 +26,8 @@ export type CoverLetterSetup = {
   jobDescription: string
   /** An agent run writing this letter right now, if any. */
   agentJobId: string | null
+  /** Your name and contact details, for the exported letter's header. */
+  sender: Sender
 }
 
 type SaveResult = { intent: string; error: string | null }
@@ -93,8 +97,35 @@ export function CoverLetterTab({
     window.scrollTo?.({ top: 0 })
   }
 
+  // Start over deleted the letter and the answers: start the wizard afresh.
+  const hadSaved = useRef(setup.saved !== null)
+  useEffect(() => {
+    if (setup.saved === null && hadSaved.current) {
+      const fresh = firstAnswers(setup)
+      setAnswers(fresh)
+      setStep(firstStep(setup.aboutYou, fresh))
+      setFurthest(0)
+      setShowLetter(false)
+    }
+    hadSaved.current = setup.saved !== null
+  }, [setup])
+
   if (showLetter && setup.saved?.letter) {
-    return <SavedLetter letter={setup.saved.letter} onEditAnswers={() => setShowLetter(false)} />
+    return (
+      <LetterEditor
+        // A new letter (rewritten, or drafted again) replaces what's in the editor.
+        key={setup.saved.generatedAt ?? "letter"}
+        saved={{ ...setup.saved, letter: setup.saved.letter }}
+        company={company}
+        sender={setup.sender}
+        applicationPath={applicationPath}
+        onChangeAnswers={() => {
+          setStep("review")
+          setFurthest(steps.length - 1)
+          setShowLetter(false)
+        }}
+      />
+    )
   }
 
   return (
@@ -231,20 +262,5 @@ function WhyWeAsk({ text }: { text: string }) {
       </button>
       {open && <p className="mt-1.5 max-w-prose text-muted-foreground">{text}</p>}
     </div>
-  )
-}
-
-/** The saved letter, read-only for now. */
-function SavedLetter({ letter, onEditAnswers }: { letter: string; onEditAnswers: () => void }) {
-  return (
-    <section className="flex max-w-3xl flex-col gap-4">
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="text-lg font-semibold">Your cover letter</h2>
-        <Button variant="outline" size="sm" onClick={onEditAnswers}>
-          Change answers
-        </Button>
-      </div>
-      <div className="rounded-xl border p-6 text-sm leading-relaxed whitespace-pre-wrap">{letter}</div>
-    </section>
   )
 }

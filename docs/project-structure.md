@@ -118,6 +118,7 @@ index files.
 | `app/lib/resume-check.ts` | The resume check (rules from the resume-builder skill). |
 | `app/lib/cover-letter.ts` | Cover letters: the wizard's answers, About you and the saved letter (types, limits, validation). |
 | `app/lib/cover-letter-check.ts` | The cover letter check (rules from the cover-letter-generator skill). |
+| `app/lib/cover-letter-template.ts` | A cover letter drafted from the wizard's answers without AI. |
 | `app/lib/job-match.ts` | The keyword match score between a resume and a job description. |
 | `app/lib/job-posting.ts` | A job posting's parts (description, responsibilities, location, work type, must-haves, nice-to-haves) and `jobPostingText`, which joins them for matching. |
 | `app/lib/import/` | Reads resumes: text from PDF, Word and web pages, and contact-detail detection. |
