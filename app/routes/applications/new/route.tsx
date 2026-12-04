@@ -1,7 +1,7 @@
 import { data, redirect } from "react-router"
-import type { Route } from "./+types/applications-new"
+import type { Route } from "./+types/route"
 
-import { ApplicationForm } from "~/components/application-form"
+import { ApplicationForm } from "~/routes/applications/components/application-form"
 import { AppShell } from "~/components/app-shell"
 import { createApplication, ValidationError } from "~/lib/db/index.server"
 

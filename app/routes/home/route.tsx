@@ -1,9 +1,9 @@
 import { Link } from "react-router";
 import { IconBrandGithub } from "@tabler/icons-react";
-import type { Route } from "./+types/home";
+import type { Route } from "./+types/route";
 import { AppLogo } from "~/components/app-logo";
 import { Button } from "~/components/ui/button";
-import { HeroBackground } from "~/components/shaders/hero-background";
+import { HeroBackground } from "~/routes/home/components/hero-background";
 import { GITHUB_URL } from "~/lib/links";
 
 export function meta({}: Route.MetaArgs) {

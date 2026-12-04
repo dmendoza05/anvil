@@ -1,9 +1,9 @@
 import { data, Form, Link, redirect, useNavigation } from "react-router"
-import type { Route } from "./+types/user"
+import type { Route } from "./+types/route"
 import { IconCircleCheck, IconFileUpload, IconListCheck, IconPencil, IconWorld } from "@tabler/icons-react"
 
 import { AppShell } from "~/components/app-shell"
-import { ClaudeImportHint } from "~/components/claude-import-hint"
+import { ClaudeImportHint } from "~/routes/resume/components/claude-import-hint"
 import { ResumePreviewPanel } from "~/components/resume-preview-panel"
 import { Button } from "~/components/ui/button"
 import { Input } from "~/components/ui/input"
@@ -50,12 +50,12 @@ export async function action({ request }: Route.ActionArgs) {
         if (!(file instanceof File) || !file.name) throw new ValidationError("Choose a file to upload.")
         const text = await extractTextFromFile(file)
         saveResumeImport({ source: "file", sourceName: file.name, text })
-        return redirect("/user/edit")
+        return redirect("/resume/edit")
       }
       case "url": {
         const { url, text } = await extractTextFromUrl(String(form.get("url") ?? ""))
         saveResumeImport({ source: "url", sourceName: url, text })
-        return redirect("/user/edit")
+        return redirect("/resume/edit")
       }
       case "discard-import":
         clearResumeImport()
@@ -71,7 +71,7 @@ export async function action({ request }: Route.ActionArgs) {
   }
 }
 
-export default function UserDetails({ loaderData, actionData }: Route.ComponentProps) {
+export default function MasterResume({ loaderData, actionData }: Route.ComponentProps) {
   const { profile, findings, pendingImport } = loaderData
 
   return (
@@ -151,7 +151,7 @@ function Welcome({ error, errorFor }: { error: string | null; errorFor: Intent |
           title="Enter it by hand"
           description="Type in your experience, skills and projects."
         >
-          <Button variant="outline" nativeButton={false} render={<Link to="/user/edit" />}>
+          <Button variant="outline" nativeButton={false} render={<Link to="/resume/edit" />}>
             Start typing
           </Button>
         </OptionCard>
@@ -204,7 +204,7 @@ function PendingImport({ sourceName, hasProfile }: { sourceName: string; hasProf
       </div>
       <div className="flex gap-2">
         {!hasProfile && (
-          <Button nativeButton={false} render={<Link to="/user/edit" />}>
+          <Button nativeButton={false} render={<Link to="/resume/edit" />}>
             Finish by hand
           </Button>
         )}
@@ -236,7 +236,7 @@ function ProfileOverview({ profile, findings }: { profile: Profile; findings: Fi
             {profile.headline && <p className="text-muted-foreground">{profile.headline}</p>}
             {contacts.length > 0 && <p className="mt-1 text-sm wrap-anywhere text-muted-foreground">{contacts.join(" | ")}</p>}
           </div>
-          <Button variant="outline" nativeButton={false} render={<Link to="/user/edit" />}>
+          <Button variant="outline" nativeButton={false} render={<Link to="/resume/edit" />}>
             <IconPencil />
             Edit profile
           </Button>
@@ -402,7 +402,7 @@ function OverviewSection({
       {empty ? (
         <p className="text-sm text-muted-foreground">
           Nothing here yet.{" "}
-          <Link to={`/user/edit#${id}`} className="underline underline-offset-4">
+          <Link to={`/resume/edit#${id}`} className="underline underline-offset-4">
             Add {title.toLowerCase()}
           </Link>
         </p>

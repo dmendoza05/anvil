@@ -16,7 +16,7 @@ The web app doesn't need to be running. The server and the app share the same da
 
 ## Importing your resume
 
-On the **Your details** page (`/user`), upload your resume (PDF, Word or text) or import it
+On the **Master Resume** page (`/resume`), upload your resume (PDF, Word or text) or import it
 from a link. Anvil reads the text and fills in what it can detect (name, email, LinkedIn and
 GitHub). To fill in the rest, including every position, skill and project, run:
 

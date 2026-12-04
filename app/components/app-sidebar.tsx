@@ -1,11 +1,11 @@
-"use client"
+"use client";
 
-import * as React from "react"
-import { Link } from "react-router"
+import * as React from "react";
+import { Link } from "react-router";
 
-import { AppLogo } from "~/components/app-logo"
-import { NavMain } from "~/components/nav-main"
-import { NavSettings } from "~/components/nav-settings"
+import { AppLogo } from "~/components/app-logo";
+import { NavMain } from "~/components/nav-main";
+import { NavSettings } from "~/components/nav-settings";
 import {
   Sidebar,
   SidebarContent,
@@ -15,7 +15,7 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarRail,
-} from "~/components/ui/sidebar"
+} from "~/components/ui/sidebar";
 import {
   IconBriefcase,
   IconCode,
@@ -25,7 +25,7 @@ import {
   IconSchool,
   IconTimeline,
   IconTools,
-} from "@tabler/icons-react"
+} from "@tabler/icons-react";
 
 const data = {
   navMain: [
@@ -46,21 +46,31 @@ const data = {
         { title: "Archived", url: "/applications/archived" },
       ],
     },
-    {
-      title: "Master Resume",
-      url: "/user",
-      icon: <IconFileCv />,
-    },
   ],
   /** The master resume's sections, each a link to it on the Master Resume page. */
   forge: [
-    { title: "Skills", url: "/user#skills", icon: <IconTools /> },
-    { title: "Experience", url: "/user#experience", icon: <IconTimeline /> },
-    { title: "Projects", url: "/user#projects", icon: <IconCode /> },
-    { title: "Education", url: "/user#education", icon: <IconSchool /> },
-    { title: "Languages", url: "/user#languages", icon: <IconLanguage /> },
+    {
+      title: "Master Resume",
+      url: "/resume",
+      icon: <IconFileCv />,
+      items: [
+        { title: "Skills", url: "/resume#skills", icon: <IconTools /> },
+        {
+          title: "Experience",
+          url: "/resume#experience",
+          icon: <IconTimeline />,
+        },
+        { title: "Projects", url: "/resume#projects", icon: <IconCode /> },
+        { title: "Education", url: "/resume#education", icon: <IconSchool /> },
+        {
+          title: "Languages",
+          url: "/resume#languages",
+          icon: <IconLanguage />,
+        },
+      ],
+    },
   ],
-}
+};
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   return (
@@ -85,5 +95,5 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
       </SidebarFooter>
       <SidebarRail />
     </Sidebar>
-  )
+  );
 }

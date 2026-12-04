@@ -19,8 +19,8 @@ import { Label } from "~/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "~/components/ui/select"
 import { PREF_KEYS, readPref, writePref } from "~/lib/preferences"
 import type { loader as rootLoader } from "~/root"
-import type { AgentJobView } from "~/routes/api.claude"
-import type { loader as modelsLoader } from "~/routes/api.openrouter-models"
+import type { AgentJobView } from "~/routes/api/claude/route"
+import type { loader as modelsLoader } from "~/routes/api/openrouter/models/route"
 
 const PARAM = "claude"
 const POLL_MS = 1500

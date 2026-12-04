@@ -1,5 +1,5 @@
 import { data } from "react-router";
-import type { Route } from "./+types/api.openrouter-models";
+import type { Route } from "./+types/route";
 
 import { isLocalUser } from "~/lib/agents/jobs.server";
 import { getOpenRouterConfig, listOpenRouterModels } from "~/lib/agents/openrouter.server";

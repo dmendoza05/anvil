@@ -1,9 +1,9 @@
 import { useState } from "react"
 import { data, redirect } from "react-router"
-import type { Route } from "./+types/user-edit"
+import type { Route } from "./+types/route"
 
 import { AppShell } from "~/components/app-shell"
-import { ClaudeImportHint } from "~/components/claude-import-hint"
+import { ClaudeImportHint } from "~/routes/resume/components/claude-import-hint"
 import { friendlyProfileError, ProfileEditor } from "~/components/profile-editor"
 import { ResumePreviewPanel } from "~/components/resume-preview-panel"
 import type { Profile } from "~/lib/db/profile.server"
@@ -35,7 +35,7 @@ export async function action({ request }: Route.ActionArgs) {
     }
     throw error
   }
-  return redirect("/user")
+  return redirect("/resume")
 }
 
 export default function EditProfile({ loaderData, actionData }: Route.ComponentProps) {
@@ -44,7 +44,7 @@ export default function EditProfile({ loaderData, actionData }: Route.ComponentP
   const [draft, setDraft] = useState<Profile | null>(null)
 
   return (
-    <AppShell crumbs={[{ label: "Master Resume", to: "/user" }, { label: isNew ? "Set up" : "Edit" }]}>
+    <AppShell crumbs={[{ label: "Master Resume", to: "/resume" }, { label: isNew ? "Set up" : "Edit" }]}>
       <header className="max-w-3xl">
         <h1 className="text-2xl font-semibold">{isNew ? "Finish your profile" : "Edit profile"}</h1>
         {isNew && resumeImport && (
@@ -68,7 +68,7 @@ export default function EditProfile({ loaderData, actionData }: Route.ComponentP
       )}
 
       <div className="grid grid-cols-1 items-start gap-8 xl:grid-cols-2">
-        <ProfileEditor initial={initial} error={actionData?.error} cancelTo="/user" onChange={setDraft} />
+        <ProfileEditor initial={initial} error={actionData?.error} cancelTo="/resume" onChange={setDraft} />
         {draft && (
           <ResumePreviewPanel
             profile={draft}

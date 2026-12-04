@@ -1,5 +1,5 @@
 import { data } from "react-router";
-import type { Route } from "./+types/api.claude";
+import type { Route } from "./+types/route";
 
 import {
   getAgentJob,

@@ -74,11 +74,11 @@ export function NavUser() {
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
-              <DropdownMenuItem render={<Link to="/user" />}>
+              <DropdownMenuItem render={<Link to="/resume" />}>
                 <IconUser />
                 Your profile
               </DropdownMenuItem>
-              <DropdownMenuItem render={<Link to="/user/edit" />}>
+              <DropdownMenuItem render={<Link to="/resume/edit" />}>
                 <IconPencil />
                 Edit profile
               </DropdownMenuItem>

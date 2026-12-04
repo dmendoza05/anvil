@@ -1,5 +1,5 @@
 import { Link } from "react-router"
-import type { Route } from "./+types/dashboard"
+import type { Route } from "./+types/route"
 import { IconPlus } from "@tabler/icons-react"
 
 import { AppShell } from "~/components/app-shell"
@@ -51,7 +51,7 @@ export default function Dashboard({ loaderData }: Route.ComponentProps) {
               Anvil tailors your resume from your profile. Upload a resume, import one, or type it in.
             </p>
           </div>
-          <Button nativeButton={false} render={<Link to="/user" />}>
+          <Button nativeButton={false} render={<Link to="/resume" />}>
             Set up profile
           </Button>
         </section>

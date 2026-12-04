@@ -17,8 +17,8 @@ import { Input } from "~/components/ui/input"
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "~/components/ui/sheet"
 import { Textarea } from "~/components/ui/textarea"
 import type { loader as rootLoader } from "~/root"
-import type { ChatPermissionView, ChatView } from "~/routes/api.chat"
-import type { ClaudeLoginView } from "~/routes/api.claude-login"
+import type { ChatPermissionView, ChatView } from "~/routes/api/chat/route"
+import type { ClaudeLoginView } from "~/routes/api/claude/login/route"
 
 const POLL_MS = 1000
 const LOGIN_POLL_MS = 2000
@@ -31,7 +31,7 @@ type ChatContext = { applicationId: number | null; label: string }
  */
 function useChatContext(): ChatContext {
   const matches = useMatches()
-  const page = matches.find((m) => m.id === "routes/applications-edit")
+  const page = matches.find((m) => m.id === "routes/applications/edit/route")
   const app = (page?.loaderData as { application?: { id: number; role: string; company: string } } | undefined)?.application
   return app
     ? { applicationId: app.id, label: `${app.role} at ${app.company}` }

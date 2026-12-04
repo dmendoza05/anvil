@@ -1,9 +1,9 @@
 import { data, Form, Link, NavLink, useLocation, useSearchParams } from "react-router"
-import type { Route } from "./+types/applications"
+import type { Route } from "./+types/route"
 import { IconPlus, IconSortAscending, IconSortDescending } from "@tabler/icons-react"
 
 import { AppShell } from "~/components/app-shell"
-import { JobMatchBadge, JobMatchDetails } from "~/components/job-match"
+import { JobMatchBadge, JobMatchDetails } from "~/routes/applications/components/job-match"
 import { Button } from "~/components/ui/button"
 import {
   Select,

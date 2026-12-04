@@ -20,7 +20,7 @@ import { onBackgroundSettled } from "~/lib/boot-signals"
 import { loadPreferences, PREF_KEYS, writePref } from "~/lib/preferences"
 import { applyTheme, hasThemeCookie } from "~/lib/theme"
 import type { loader as rootLoader } from "~/root"
-import type { ClaudeStatus } from "~/routes/api.claude-status"
+import type { ClaudeStatus } from "~/routes/api/claude/status/route"
 
 /**
  * The startup screen, shown on the first page load of a browser session while

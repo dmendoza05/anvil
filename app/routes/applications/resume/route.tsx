@@ -1,5 +1,5 @@
 import { redirect } from "react-router"
-import type { Route } from "./+types/applications-resume"
+import type { Route } from "./+types/route"
 
 /** The tailor page is now the Resume tab of the application page. Old links still work. */
 export function loader({ params, request }: Route.LoaderArgs) {

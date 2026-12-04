@@ -33,14 +33,14 @@ them:
 Each run gets only the tools its task needs: a tailoring run can't change the master resume.
 Both agents can also read the resume-writing guide (the resume-builder skill).
 
-The AI buttons in the app call `api.*.ts` endpoints, which start a run through
+The AI buttons in the app call the endpoints in `app/routes/api/`, which start a run through
 `app/lib/agents/` and track it in a shared run store (`jobs.server.ts`). Claude Code runs only
 when Anvil is opened on the same computer. The OpenRouter key stays on the server: the browser
 only learns whether one is set.
 
 ## Chat with Claude Code
 
-The chat panel (`app/components/claude-chat.tsx`, endpoint `app/routes/api.chat.ts`) runs
+The chat panel (`app/components/claude-chat.tsx`, endpoint `app/routes/api/chat/route.ts`) runs
 `claude -p` for each message (`app/lib/agents/claude-chat.server.ts`). A chat stores the id of
 its Claude Code session: the first message starts it with `--session-id`, later ones pass
 `--resume`, so Claude remembers the conversation without a long-running process. Messages are
@@ -70,7 +70,7 @@ tailored for that job if there is one, otherwise the master resume.
 `app/lib/resume-check.ts` turns the resume-builder skill's checklist into automatic checks:
 weak verbs, pronouns, trailing periods, numbers written as words, bullets without a number,
 "Current" instead of "Present", roles without a technologies line, and more. The same code
-backs the check on `/user` and the `check_resume` agent tool.
+backs the check on `/resume` and the `check_resume` agent tool.
 
 ## Imports
 

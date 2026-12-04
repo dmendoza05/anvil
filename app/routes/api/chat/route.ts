@@ -1,5 +1,5 @@
 import { data } from "react-router";
-import type { Route } from "./+types/api.chat";
+import type { Route } from "./+types/route";
 
 import { getAvailableAgents, isLocalUser, isSameOrigin, stepLabel } from "~/lib/agents/jobs.server";
 import { getLiveTurn, isChatRunning, sendChatMessage, stopChat } from "~/lib/agents/claude-chat.server";

@@ -1,4 +1,4 @@
-import type { Route } from "./+types/api.claude-status";
+import type { Route } from "./+types/route";
 
 import { isLocalUser } from "~/lib/agents/jobs.server";
 import { getClaudeInstall } from "~/lib/agents/claude-code.server";

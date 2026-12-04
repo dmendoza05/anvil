@@ -1,5 +1,5 @@
 import { data } from "react-router";
-import type { Route } from "./+types/api.claude-login";
+import type { Route } from "./+types/route";
 
 import { getAvailableAgents, isLocalUser, isSameOrigin } from "~/lib/agents/jobs.server";
 import {

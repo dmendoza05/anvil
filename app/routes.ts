@@ -1,17 +1,23 @@
 import { type RouteConfig, index, route } from "@react-router/dev/routes";
 
+/**
+ * Each route lives in its own folder under routes/, shaped like its URL: the
+ * folder's route.tsx is the page, components/ holds components only that page
+ * (and its sub-routes) use, and sub-routes are sub-folders. Components shared
+ * across pages stay in app/components/.
+ */
 export default [
-  index("routes/home.tsx"),
-  route("dashboard", "routes/dashboard.tsx"),
-  route("applications/new", "routes/applications-new.tsx"),
-  route("applications/:id/edit", "routes/applications-edit.tsx"),
-  route("applications/:id/resume", "routes/applications-resume.tsx"),
-  route("applications/:status?", "routes/applications.tsx"),
-  route("user", "routes/user.tsx"),
-  route("user/edit", "routes/user-edit.tsx"),
-  route("api/claude", "routes/api.claude.ts"),
-  route("api/claude/status", "routes/api.claude-status.ts"),
-  route("api/claude/login", "routes/api.claude-login.ts"),
-  route("api/chat", "routes/api.chat.ts"),
-  route("api/openrouter/models", "routes/api.openrouter-models.ts"),
+  index("routes/home/route.tsx"),
+  route("dashboard", "routes/dashboard/route.tsx"),
+  route("applications/new", "routes/applications/new/route.tsx"),
+  route("applications/:id/edit", "routes/applications/edit/route.tsx"),
+  route("applications/:id/resume", "routes/applications/resume/route.tsx"),
+  route("applications/:status?", "routes/applications/route.tsx"),
+  route("resume", "routes/resume/route.tsx"),
+  route("resume/edit", "routes/resume/edit/route.tsx"),
+  route("api/claude", "routes/api/claude/route.ts"),
+  route("api/claude/status", "routes/api/claude/status/route.ts"),
+  route("api/claude/login", "routes/api/claude/login/route.ts"),
+  route("api/chat", "routes/api/chat/route.ts"),
+  route("api/openrouter/models", "routes/api/openrouter/models/route.ts"),
 ] satisfies RouteConfig;

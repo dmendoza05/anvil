@@ -1,16 +1,16 @@
 import { useMemo, useState } from "react"
 import { data, Form, Link, redirect, useSearchParams } from "react-router"
-import type { Route } from "./+types/applications-edit"
+import type { Route } from "./+types/route"
 import { IconArchive, IconArchiveOff, IconCircleCheck, IconTrash } from "@tabler/icons-react"
 
-import { ApplicationForm } from "~/components/application-form"
+import { ApplicationForm } from "~/routes/applications/components/application-form"
 import { AppShell } from "~/components/app-shell"
 import { friendlyProfileError, ProfileEditor } from "~/components/profile-editor"
 import { DiffLegend, ResumePreview } from "~/components/resume-preview"
 import { DownloadPdfButton, ResumePreviewPanel } from "~/components/resume-preview-panel"
 import { CollapsiblePane } from "~/components/collapsible-pane"
-import { JobMatchComparison } from "~/components/job-match"
-import { ClaudeCodeTailor, KeywordMatchCard } from "~/components/tailor-panels"
+import { JobMatchComparison } from "~/routes/applications/components/job-match"
+import { ClaudeCodeTailor, KeywordMatchCard } from "~/routes/applications/edit/components/tailor-panels"
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -264,7 +264,7 @@ export default function ApplicationPage({ loaderData, actionData }: Route.Compon
                   : "Add the job description first: Anvil tailors your resume to it."}
               </p>
               {!hasProfile ? (
-                <Button variant="outline" nativeButton={false} render={<Link to="/user" />}>
+                <Button variant="outline" nativeButton={false} render={<Link to="/resume" />}>
                   Set up your profile
                 </Button>
               ) : (
@@ -317,7 +317,7 @@ export default function ApplicationPage({ loaderData, actionData }: Route.Compon
               />
             ) : (
               <p className="text-sm text-muted-foreground">
-                <Link to="/user" className="underline underline-offset-4">
+                <Link to="/resume" className="underline underline-offset-4">
                   Set up your profile
                 </Link>{" "}
                 to see your resume here.
