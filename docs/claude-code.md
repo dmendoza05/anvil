@@ -63,6 +63,29 @@ You can also ask in your own words:
 - "Add my new job at Example Corp to my profile."
 - "Mark the Acme application as declined."
 
+## Chatting in the app
+
+You don't need the terminal to work with Claude. Open Anvil on the computer it runs on and
+click **Chat with Claude** in the header. On an application's page, the chat is about that
+application; everywhere else, it's about your master resume.
+
+- **Signing in.** If Claude Code isn't signed in, the panel offers **Sign in to Claude**. That
+  runs `claude auth login`, which opens the sign-in page in your browser; the panel updates
+  once you're done. If the page shows a code, paste it into the panel. Claude Code keeps the
+  sign-in; Anvil never sees your password or tokens.
+- **Conversations.** Each message runs Claude Code in the background and resumes the chat's
+  session, so Claude remembers what you said. Chats are saved in the database: closing the
+  panel or reloading keeps them. **New chat** starts over. **Stop** ends an answer and keeps
+  what Claude wrote so far.
+- **Permissions.** Claude reads your profile, applications and the resume-writing guide
+  without asking. Before it changes anything (saving your profile or a tailored resume, adding
+  or changing an application, clearing an imported resume) or reads any other file, the panel
+  asks you: **Allow**, **Allow for this chat** or **Deny**. Unanswered requests are denied
+  after 10 minutes. Claude has no other tools in the chat: no shell, no file edits, no web.
+
+The chat uses Claude Code only, not OpenRouter. The chat's sessions are saved by Claude Code
+like any other, so they also show up in `claude --resume` in this folder.
+
 ## Tools
 
 | Tool | What it does | Changes data? |

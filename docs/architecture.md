@@ -38,6 +38,25 @@ The AI buttons in the app call `api.*.ts` endpoints, which start a run through
 when Anvil is opened on the same computer. The OpenRouter key stays on the server: the browser
 only learns whether one is set.
 
+## Chat with Claude Code
+
+The chat panel (`app/components/claude-chat.tsx`, endpoint `app/routes/api.chat.ts`) runs
+`claude -p` for each message (`app/lib/agents/claude-chat.server.ts`). A chat stores the id of
+its Claude Code session: the first message starts it with `--session-id`, later ones pass
+`--resume`, so Claude remembers the conversation without a long-running process. Messages are
+stored in the `chats` and `chat_messages` tables; the answer being written is kept in memory
+and merged in while the panel polls.
+
+Permissions cross two processes through the database. Read-only Anvil tools and reading the
+skill are allowed up front; everything else goes to `--permission-prompt-tool`, which points at
+the Anvil MCP server's `ask_permission` tool. That tool exists only when the app starts the MCP
+server for a chat (`ANVIL_CHAT_ID` in its environment): it writes the request to
+`chat_permissions` and waits for the panel to record the user's answer.
+
+Sign-in uses Claude Code's own commands (`app/lib/agents/claude-auth.server.ts`):
+`claude auth status --json` to check, and `claude auth login` to sign in, which opens the
+browser. Claude Code keeps the credentials.
+
 ## Keyword match score
 
 `app/lib/job-match.ts` compares a resume to a job description without any AI model. It pulls

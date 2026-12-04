@@ -120,8 +120,11 @@ Start `claude` in this folder and approve the `anvil` server when asked. Then ru
 /mcp__anvil__tailor_resume Acme   # tailor your profile to an application
 ```
 
-Opened on this computer, Anvil also shows buttons that run these for you (**Fill in with
-Claude**, **Tailor with Claude**), and checks for Claude Code when it starts. If Claude Code
+Opened on this computer, Anvil also lets you skip the terminal: **Chat with Claude** in the
+header opens a chat about the page you're on, with a **Sign in to Claude** button if Claude
+Code isn't signed in, and asks you in the chat before Claude changes anything. Buttons like
+**Fill in with Claude** and **Tailor with Claude** run the commands above for you. Anvil
+checks for Claude Code when it starts. If Claude Code
 isn't installed, the startup screen shows how to install it; you can skip that for good.
 
 See [docs/claude-code.md](docs/claude-code.md) for setup, everything Claude can do, and how it

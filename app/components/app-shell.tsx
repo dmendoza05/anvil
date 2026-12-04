@@ -2,6 +2,7 @@ import { Fragment } from "react"
 import { Link, useRouteLoaderData } from "react-router"
 
 import { AppSidebar } from "~/components/app-sidebar"
+import { ClaudeChatButton } from "~/components/claude-chat"
 import { ClaudeJobStatus } from "~/components/claude-run"
 import { ModeToggle } from "~/components/mode-toggle"
 import { Button } from "~/components/ui/button"
@@ -75,6 +76,7 @@ export function AppShell({
             </Breadcrumb>
           </div>
           <div className="ml-auto flex shrink-0 items-center gap-2 px-3 sm:gap-3 sm:px-4">
+            <ClaudeChatButton />
             <ModeToggle />
             <Button
               variant="ghost"

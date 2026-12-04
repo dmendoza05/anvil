@@ -132,6 +132,7 @@ const STEP_LABELS: Record<string, string> = {
   match_job: "Scoring keyword match",
   save_tailored_resume: "Saving the tailored resume",
   update_application: "Updating the application",
+  create_application: "Adding the application",
   read_guide: "Reading the resume-writing guide",
   Read: "Reading the resume-writing guide",
 };

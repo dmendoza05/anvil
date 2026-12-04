@@ -45,6 +45,48 @@ for (const [name, def] of Object.entries(ANVIL_TOOLS) as [keyof typeof ANVIL_TOO
   );
 }
 
+// ---------- permission prompts for chats in the app ----------
+
+// When Anvil's chat panel starts Claude Code, it sets ANVIL_CHAT_ID and passes
+// --permission-prompt-tool=mcp__anvil__ask_permission. Claude Code then calls
+// this tool whenever it wants to use a tool that isn't allowed up front. The
+// request goes into the database, the chat panel shows it, and this waits for
+// the user's answer. In a terminal session (no ANVIL_CHAT_ID) the tool doesn't
+// exist: Claude Code asks in the terminal as usual.
+const chatId = Number(process.env.ANVIL_CHAT_ID);
+if (Number.isInteger(chatId) && chatId > 0) {
+  const PERMISSION_TIMEOUT_MS = 10 * 60 * 1000;
+  const POLL_MS = 400;
+  const reply = (decision: object) => ({ content: [{ type: "text" as const, text: JSON.stringify(decision) }] });
+
+  server.registerTool(
+    "ask_permission",
+    {
+      title: "Ask the user",
+      description: "Used by Claude Code to ask the user in the Anvil app before running a tool. Never call it yourself.",
+      inputSchema: { tool_name: z.string(), input: z.record(z.string(), z.unknown()), tool_use_id: z.string().optional() },
+    },
+    async ({ tool_name, input }) => {
+      const chat = db.getChat(chatId);
+      if (!chat) return reply({ behavior: "deny", message: "This chat no longer exists." });
+      if (chat.allowedTools.includes(tool_name)) return reply({ behavior: "allow", updatedInput: input });
+
+      const id = db.requestPermission(chatId, tool_name, input);
+      const deadline = Date.now() + PERMISSION_TIMEOUT_MS;
+      while (Date.now() < deadline) {
+        const request = db.getPermission(id);
+        if (!request || request.decision === "deny") {
+          return reply({ behavior: "deny", message: "The user said no. Ask them what they'd like instead." });
+        }
+        if (request.decision === "allow") return reply({ behavior: "allow", updatedInput: input });
+        await new Promise((resolve) => setTimeout(resolve, POLL_MS));
+      }
+      db.decidePermission(chatId, id, "deny");
+      return reply({ behavior: "deny", message: "The user didn't answer within 10 minutes, so this was skipped." });
+    },
+  );
+}
+
 server.registerPrompt(
   "import_resume",
   {
