@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync } from "node:fs";
+import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { LATEST_SCHEMA_VERSION, migrate } from "./migrations.server";
@@ -12,12 +12,7 @@ import { LATEST_SCHEMA_VERSION, migrate } from "./migrations.server";
  */
 export function getDbPath(): string {
   const dir = path.resolve(process.env.DATA_DIR ?? "data");
-  const current = path.join(dir, "anvil.sqlite");
-  // Before the rename to Anvil the file was jobfit.sqlite. Keep using it where
-  // it exists: moving a SQLite file that another process (the dev server, the
-  // MCP server) may have open risks corrupting it.
-  const legacy = path.join(dir, "jobfit.sqlite");
-  return !existsSync(current) && existsSync(legacy) ? legacy : current;
+  return path.join(dir, "anvil.sqlite");
 }
 
 function open(): DatabaseSync {
