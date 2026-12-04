@@ -20,6 +20,7 @@ import {
   COVER_LETTER_LIMITS,
   INDUSTRIES,
   OPENINGS,
+  recipientParts,
   SCENARIOS,
   type CoverLetter,
 } from "~/lib/cover-letter"
@@ -67,8 +68,8 @@ export function LetterEditor({
     letterExport({
       sender,
       company,
-      recipientName: saved.answers.recipientName,
-      recipientTitle: saved.answers.recipientTitle,
+      recipientName: recipientParts(saved.answers.recipient).name,
+      recipientTitle: recipientParts(saved.answers.recipient).title,
       letter: text,
     })
 

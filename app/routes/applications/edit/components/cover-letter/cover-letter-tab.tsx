@@ -1,29 +1,30 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { useFetcher } from "react-router"
-import { IconCheck, IconChevronDown } from "@tabler/icons-react"
+import { IconCheck } from "@tabler/icons-react"
 
 import { AboutYouFields, EMPTY_ABOUT_YOU } from "~/components/about-you-form"
 import { Button } from "~/components/ui/button"
 import { EMPTY_ANSWERS, type AboutYou, type CoverLetter, type CoverLetterAnswers } from "~/lib/cover-letter"
-import { guessApproach } from "~/lib/cover-letter-guess"
-import type { Keyword, RankedBullet } from "~/lib/job-match"
+import type { CoverLetterHints } from "~/lib/cover-letter-hints"
+import { useT } from "~/lib/i18n"
+import type { RankedBullet } from "~/lib/job-match"
 import { GenerateLetter } from "./generate-letter"
 import { LetterEditor } from "./letter-editor"
 import type { Sender } from "./letter-export"
-import { ReviewStep } from "./review-step"
-import { firstStep, stepsFor, type StepId } from "./steps"
-import { BestMatchStep, GapsStep, RecipientStep, WhyCompanyStep } from "./wizard-steps"
+import { LetterOutline } from "./letter-outline"
+import { firstStep, proofAnswered, stepsFor, whyAnswered, type StepId } from "./steps"
+import { BringStep, GapsStep, ProofStep, WhyStep, WordsStep } from "./wizard-steps"
 
 /** What the page's loader prepares for the Cover letter tab. */
 export type CoverLetterSetup = {
   saved: CoverLetter | null
   aboutYou: AboutYou | null
-  /** Resume bullets, most relevant to the posting first. */
+  /** Resume bullets for "Your proof", best evidence first. */
   candidates: RankedBullet[]
-  /** The posting's keywords the resume is missing, most important first. */
-  missing: Keyword[]
-  matchScore: number | null
-  jobDescription: string
+  /** Chips for the questions: the job's duties and gaps, short bullet labels. */
+  hints: CoverLetterHints | null
+  /** The posting mentions working on site or hybrid. */
+  onsite: boolean
   /** An agent run writing this letter right now, if any. */
   agentJobId: string | null
   /** Your name and contact details, for the exported letter's header. */
@@ -33,9 +34,9 @@ export type CoverLetterSetup = {
 type SaveResult = { intent: string; error: string | null }
 
 /**
- * The Cover letter tab: a short wizard (one question per screen, answers saved
- * as you go) that ends in a review, then the letter. Shows the letter when one
- * is saved, with a way back into the answers.
+ * The Cover letter tab: a questionnaire (one step per screen, answers saved as
+ * you go) beside an outline of the letter it feeds, ending in writing the
+ * letter. Shows the letter when one is saved, with a way back into the answers.
  */
 export function CoverLetterTab({
   applicationId,
@@ -46,6 +47,7 @@ export function CoverLetterTab({
   company: string
   setup: CoverLetterSetup
 }) {
+  const t = useT()
   const applicationPath = `/applications/${applicationId}/edit`
   const [answers, setAnswers] = useState<CoverLetterAnswers>(() => setup.saved?.answers ?? firstAnswers(setup))
   const [about, setAbout] = useState<AboutYou>(setup.aboutYou ?? EMPTY_ABOUT_YOU)
@@ -69,13 +71,16 @@ export function CoverLetterTab({
     }
   }, [generatedAt, seenGeneratedAt])
 
+  const labels = useMemo(
+    () => new Map((setup.hints?.bulletLabels ?? []).map((l) => [l.bullet, l.label])),
+    [setup.hints],
+  )
+  const bulletLabel = (bullet: string) => labels.get(bullet) ?? bullet
+
   const index = steps.findIndex((s) => s.id === step)
   const current = steps[index]
-  const approach = useMemo(
-    () => guessApproach(setup.jobDescription, answers, setup.matchScore),
-    [setup.jobDescription, answers, setup.matchScore],
-  )
-  const blocked = current.required && current.id === "why-company" && !answers.whyCompany?.trim()
+  const last = index === steps.length - 1
+  const ready = whyAnswered(answers) && proofAnswered(answers)
 
   const change = (patch: Partial<CoverLetterAnswers>) => setAnswers((a) => ({ ...a, ...patch }))
 
@@ -84,7 +89,7 @@ export function CoverLetterTab({
       aboutFetcher.submit({ intent: "about-you", aboutYou: JSON.stringify(about) }, { method: "post", action: applicationPath })
     }
     return answersFetcher.submit(
-      { intent: "cover-letter-answers", answers: JSON.stringify(clean(answers)) },
+      { intent: "cover-letter-answers", answers: JSON.stringify(answers) },
       { method: "post", action: applicationPath },
     )
   }
@@ -97,7 +102,7 @@ export function CoverLetterTab({
     window.scrollTo?.({ top: 0 })
   }
 
-  // Start over deleted the letter and the answers: start the wizard afresh.
+  // Start over deleted the letter and the answers: start afresh.
   const hadSaved = useRef(setup.saved !== null)
   useEffect(() => {
     if (setup.saved === null && hadSaved.current) {
@@ -120,7 +125,7 @@ export function CoverLetterTab({
         sender={setup.sender}
         applicationPath={applicationPath}
         onChangeAnswers={() => {
-          setStep("review")
+          setStep(steps[steps.length - 1].id)
           setFurthest(steps.length - 1)
           setShowLetter(false)
         }}
@@ -128,9 +133,12 @@ export function CoverLetterTab({
     )
   }
 
+  const nextStep = steps[index + 1]
+  const skipping = step === "about-you" && aboutIsEmpty(about)
+
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[13rem_minmax(0,42rem)]">
-      <nav aria-label="Cover letter steps" className="flex min-w-0 flex-col gap-3">
+    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[12rem_minmax(0,1fr)] 2xl:grid-cols-[12rem_minmax(0,42rem)_20rem]">
+      <nav aria-label={t("coverLetter.stepsLabel")} className="flex min-w-0 flex-col gap-3">
         <ol className="flex gap-1 overflow-x-auto lg:flex-col">
           {steps.map((s, i) => {
             const done = i < furthest
@@ -152,115 +160,95 @@ export function CoverLetterTab({
                   >
                     {done ? <IconCheck className="size-3" /> : i + 1}
                   </span>
-                  {s.label}
+                  {t(s.label)}
                 </button>
               </li>
             )
           })}
         </ol>
-        <p className="hidden px-2 text-xs text-muted-foreground lg:block">
-          About {steps.length > 5 ? 2 : 1} minute{steps.length > 5 ? "s" : ""}. Your answers save as you go.
-        </p>
+        <p className="hidden px-2 text-xs text-muted-foreground lg:block">{t("coverLetter.intro")}</p>
       </nav>
 
-      <section aria-labelledby="cover-letter-step" className="flex flex-col gap-6 rounded-xl border p-5 sm:p-6">
-        <header className="flex flex-col gap-2">
+      <section aria-labelledby="cover-letter-step" className="flex min-w-0 flex-col gap-6 rounded-xl border p-5 sm:p-6">
+        <header className="flex flex-col gap-1">
           <p className="text-xs text-muted-foreground tabular-nums">
-            Step {index + 1} of {steps.length}
-            {current.required || step === "review" ? "" : " · optional"}
+            {t("coverLetter.stepOf", { n: index + 1, total: steps.length })} ·{" "}
+            {t(current.required ? "coverLetter.required" : "coverLetter.optional")}
           </p>
           <h2 id="cover-letter-step" className="text-lg font-semibold">
-            {current.title}
+            {t(current.label)}
           </h2>
-          <WhyWeAsk text={current.why} />
         </header>
 
         {step === "about-you" && <AboutYouFields value={about} onChange={setAbout} />}
-        {step === "why-company" && <WhyCompanyStep answers={answers} onChange={change} company={company} />}
-        {step === "best-match" && <BestMatchStep answers={answers} onChange={change} candidates={setup.candidates} />}
-        {step === "gaps" && <GapsStep answers={answers} onChange={change} missing={setup.missing} />}
-        {step === "recipient" && <RecipientStep answers={answers} onChange={change} />}
-        {step === "review" && (
-          <>
-            <ReviewStep
-              answers={answers}
-              onChange={change}
-              approach={approach}
-              aboutYou={setup.aboutYou}
-              applicationPath={applicationPath}
-              goTo={goTo}
-            />
-            <GenerateLetter
-              applicationId={applicationId}
-              applicationPath={applicationPath}
-              answersJson={JSON.stringify(clean(answers))}
-              ready={Boolean(answers.whyCompany?.trim())}
-              hasLetter={Boolean(setup.saved?.letter)}
-              activeJobId={setup.agentJobId}
-              saveAnswers={save}
-            />
-          </>
+        {step === "why" && (
+          <WhyStep answers={answers} onChange={change} company={company} duties={setup.hints?.duties ?? []} />
+        )}
+        {step === "proof" && (
+          <ProofStep answers={answers} onChange={change} candidates={setup.candidates} labels={labels} />
+        )}
+        {step === "bring" && (
+          <BringStep answers={answers} onChange={change} careerChange={setup.hints?.careerChange ?? null} />
+        )}
+        {step === "gaps" && (
+          <GapsStep answers={answers} onChange={change} gaps={setup.hints?.gaps ?? []} onsite={setup.onsite} />
+        )}
+        {step === "words" && <WordsStep answers={answers} onChange={change} />}
+
+        {last && (
+          <GenerateLetter
+            applicationId={applicationId}
+            applicationPath={applicationPath}
+            answersJson={JSON.stringify(answers)}
+            ready={ready}
+            hasLetter={Boolean(setup.saved?.letter)}
+            activeJobId={setup.agentJobId}
+            saveAnswers={save}
+          />
         )}
 
         <footer className="flex flex-wrap items-center gap-2 border-t pt-4">
           {index > 0 && (
             <Button variant="ghost" onClick={() => goTo(steps[index - 1].id)}>
-              Back
-            </Button>
-          )}
-          {step === "review" ? (
-            <Button variant="outline" onClick={save}>
-              Save answers
-            </Button>
-          ) : (
-            <Button className="ms-auto" disabled={blocked} onClick={() => goTo(steps[index + 1].id)}>
-              {step === "about-you" && aboutIsEmpty(about) ? "Skip for now" : "Continue"}
+              {t("coverLetter.back")}
             </Button>
           )}
           {setup.saved?.letter && (
-            <Button variant="ghost" className={step === "review" ? "ms-auto" : ""} onClick={() => setShowLetter(true)}>
-              Back to your letter
+            <Button variant="ghost" onClick={() => setShowLetter(true)}>
+              {t("coverLetter.backToLetter")}
+            </Button>
+          )}
+          {nextStep && (
+            <Button className="ms-auto" onClick={() => goTo(nextStep.id)}>
+              {skipping ? t("coverLetter.skipForNow") : t("coverLetter.next", { step: t(nextStep.label) })}
             </Button>
           )}
           {saveError && (
             <p role="alert" className="w-full text-sm text-destructive">
-              Couldn't save your answers: {saveError}
+              {t("coverLetter.saveError", { error: saveError })}
             </p>
           )}
         </footer>
       </section>
+
+      <div className="lg:col-start-2 2xl:col-start-auto 2xl:sticky 2xl:top-0">
+        <LetterOutline
+          answers={answers}
+          aboutYou={step === "about-you" ? about : setup.aboutYou}
+          active={current.feeds}
+          name={setup.sender.name}
+          bulletLabel={bulletLabel}
+        />
+      </div>
     </div>
   )
 }
 
-/** A fresh start: the two most relevant bullets picked. */
+/** A fresh start: the best evidence picked, the first two to lead. */
 function firstAnswers(setup: CoverLetterSetup): CoverLetterAnswers {
-  return { ...EMPTY_ANSWERS, strengths: setup.candidates.slice(0, 2).map((c) => c.text) }
-}
-
-/** What the server accepts: a referral needs a name. */
-function clean(answers: CoverLetterAnswers): CoverLetterAnswers {
-  return { ...answers, referral: answers.referral?.name.trim() ? answers.referral : null }
+  return { ...EMPTY_ANSWERS, proof: setup.candidates.slice(0, 2).map((c) => ({ bullet: c.text })) }
 }
 
 function aboutIsEmpty(about: AboutYou): boolean {
   return Object.values(about.voice).every((v) => v === null) && about.whyNow.length === 0 && !about.whyNowNote && !about.story
-}
-
-function WhyWeAsk({ text }: { text: string }) {
-  const [open, setOpen] = useState(false)
-  return (
-    <div className="text-sm">
-      <button
-        type="button"
-        aria-expanded={open}
-        onClick={() => setOpen((o) => !o)}
-        className="flex items-center gap-1 text-muted-foreground hover:text-foreground"
-      >
-        Why we ask
-        <IconChevronDown className={`size-3.5 transition-transform ${open ? "rotate-180" : ""}`} />
-      </button>
-      {open && <p className="mt-1.5 max-w-prose text-muted-foreground">{text}</p>}
-    </div>
-  )
 }

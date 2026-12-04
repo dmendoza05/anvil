@@ -44,9 +44,10 @@ import {
 import type { Profile } from "~/lib/db/profile.server"
 import { STATUS_LABELS } from "~/lib/application-status"
 import { formatDate } from "~/lib/format-date"
-import { matchJob, prioritizeForJob, rankBulletsForJob } from "~/lib/job-match"
+import { matchJob, prioritizeForJob } from "~/lib/job-match"
 import { jobPostingText } from "~/lib/job-posting"
 import { guessApproach } from "~/lib/cover-letter-guess"
+import { asksOnsite, rankProof } from "~/lib/cover-letter-hints"
 import { draftCoverLetter } from "~/lib/cover-letter-template"
 
 /**
@@ -79,7 +80,6 @@ export async function loader({ params, request }: Route.LoaderArgs) {
   const claudeAvailable = isLocalUser(request)
   // The cover letter works from the tailored resume when there is one.
   const letterResume = resume ?? profile
-  const letterMatch = letterResume && posting ? matchJob(letterResume, posting) : null
 
   return {
     application,
@@ -111,15 +111,8 @@ export async function loader({ params, request }: Route.LoaderArgs) {
             aboutYou: getAboutYou(),
             /** Chips for the questions: the agent's if it saved some for this posting, else rule-based. */
             hints: getCoverLetterHints(app.id),
-            candidates: rankBulletsForJob(letterResume, posting).slice(0, 8),
-            missing: [...(letterMatch?.missing ?? [])]
-              .sort(
-                (a, b) =>
-                  Number(b.importance === "required") - Number(a.importance === "required") || b.mentions - a.mentions,
-              )
-              .slice(0, 6),
-            matchScore: letterMatch?.score ?? null,
-            jobDescription: posting,
+            candidates: rankProof(letterResume, posting).slice(0, 6),
+            onsite: asksOnsite(posting),
             /** An agent already writing this letter (another tab, or before a reload). */
             sender: {
               name: letterResume.name,

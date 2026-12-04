@@ -7,6 +7,7 @@ import {
   coverLetterAnswersSchema,
   EMPTY_ANSWERS,
   generatedLetterSchema,
+  parseAnswers,
   type AboutYou,
   type CoverLetter,
   type CoverLetterAnswers,
@@ -32,10 +33,10 @@ function parse<T>(schema: z.ZodType<T>, value: unknown, what: string): T {
 /** Reads a stored cover letter. Lenient: a field that no longer validates falls back to its default. */
 export function readCoverLetter(json: string): CoverLetter {
   const raw = JSON.parse(json) as Partial<CoverLetter>;
-  const answers = coverLetterAnswersSchema.safeParse(raw.answers ?? {});
+  const answers = parseAnswers(raw.answers ?? {});
   const about = raw.aboutYou ? aboutYouSchema.safeParse(raw.aboutYou) : null;
   return {
-    answers: answers.success ? answers.data : EMPTY_ANSWERS,
+    answers: answers ?? EMPTY_ANSWERS,
     letter: typeof raw.letter === "string" ? raw.letter : null,
     approach: raw.approach ?? null,
     alternatives: Array.isArray(raw.alternatives) ? raw.alternatives : [],

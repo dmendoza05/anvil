@@ -1,259 +1,347 @@
 import { useId } from "react"
 
 import { Field } from "~/components/resume-section/entry-card"
-import { Badge } from "~/components/ui/badge"
-import { Checkbox } from "~/components/ui/checkbox"
 import { Input } from "~/components/ui/input"
-import { Label } from "~/components/ui/label"
-import { Switch } from "~/components/ui/switch"
 import { Textarea } from "~/components/ui/textarea"
-import { ToggleGroup, ToggleGroupItem } from "~/components/ui/toggle-group"
-import { COVER_LETTER_LIMITS, type CoverLetterAnswers } from "~/lib/cover-letter"
-import type { Keyword, RankedBullet } from "~/lib/job-match"
+import { Toggle } from "~/components/ui/toggle"
+import {
+  BRING_KINDS,
+  COVER_LETTER_LIMITS,
+  FOUND_VIA,
+  ONSITE,
+  type BringPick,
+  type CoverLetterAnswers,
+  type ProofPick,
+} from "~/lib/cover-letter"
+import type { GapHint } from "~/lib/cover-letter-hints"
+import { useT } from "~/lib/i18n"
+import type { RankedBullet } from "~/lib/job-match"
 
-/** The wizard's question screens (About you and Review live elsewhere). Each edits the answers it owns. */
+/**
+ * The questionnaire's screens (About you lives elsewhere). Each question offers
+ * chips Anvil suggests, with a box for the user's own words; picks keep the
+ * order they were made in, since the letter leads with the first two.
+ */
 
 type StepProps = {
   answers: CoverLetterAnswers
   onChange: (patch: Partial<CoverLetterAnswers>) => void
 }
 
-const chipPressed = "data-pressed:border-primary data-pressed:bg-primary data-pressed:text-primary-foreground"
+type Chip = { value: string; label: string; badge?: string }
 
-export function WhyCompanyStep({ answers, onChange, company }: StepProps & { company: string }) {
+/** More than this many picks gets a gentle note, not a limit. */
+const LEADS = 2
+
+/**
+ * A set of chips. Multiple picks keep their order and show it once there's more
+ * than one; `single` makes it a choice of one (pick again to clear it).
+ */
+function ChipGroup({
+  label,
+  chips,
+  picked,
+  onChange,
+  single = false,
+  note,
+}: {
+  label: string
+  chips: Chip[]
+  picked: string[]
+  onChange: (next: string[]) => void
+  single?: boolean
+  /** Shown when more than two are picked. */
+  note?: string
+}) {
+  const labelId = useId()
+  const toggle = (value: string, on: boolean) =>
+    onChange(on ? (single ? [value] : [...picked, value]) : picked.filter((v) => v !== value))
+
   return (
-    <div className="flex flex-col gap-5">
-      <Field
-        label={`What caught your attention about ${company}?`}
-        hint="A sentence or two in your own words. Anvil uses only what you write here and what's in the posting."
-      >
-        {(id) => (
-          <Textarea
-            id={id}
-            rows={4}
-            autoFocus
-            maxLength={COVER_LETTER_LIMITS.answer}
-            placeholder="e.g. Their move into real-time payments, the open-source tools their team publishes, how they talk about customers in the posting…"
-            value={answers.whyCompany ?? ""}
-            onChange={(e) => onChange({ whyCompany: e.target.value || null })}
-          />
-        )}
-      </Field>
-      <Field
-        label="Do you use their product? (optional)"
-        hint="If you do, say what for. Being a customer is a strong opening."
-      >
-        {(id) => (
-          <Input
-            id={id}
-            maxLength={COVER_LETTER_LIMITS.shortAnswer}
-            placeholder="e.g. I've used their app to plan every trip for three years"
-            value={answers.usesProduct ?? ""}
-            onChange={(e) => onChange({ usesProduct: e.target.value || null })}
-          />
-        )}
-      </Field>
+    <div className="flex flex-col gap-2">
+      <p id={labelId} className="text-sm font-medium">
+        {label}
+      </p>
+      <div role="group" aria-labelledby={labelId} className="flex flex-wrap gap-2">
+        {chips.map((chip) => {
+          const order = picked.indexOf(chip.value)
+          return (
+            <Toggle
+              key={chip.value}
+              variant="outline"
+              pressed={order >= 0}
+              onPressedChange={(on) => toggle(chip.value, on)}
+              className="h-auto min-h-8 max-w-full justify-start gap-2 py-1.5 text-left font-normal whitespace-normal data-pressed:border-primary data-pressed:bg-primary/10 data-pressed:text-foreground"
+            >
+              {!single && picked.length > 1 && order >= 0 && (
+                <span
+                  aria-hidden
+                  className="flex size-5 shrink-0 items-center justify-center rounded-full bg-primary text-xs text-primary-foreground tabular-nums"
+                >
+                  {order + 1}
+                </span>
+              )}
+              <span className="min-w-0">{chip.label}</span>
+              {chip.badge && <span className="shrink-0 text-xs text-muted-foreground">{chip.badge}</span>}
+            </Toggle>
+          )
+        })}
+      </div>
+      {note && picked.length > LEADS && <p className="text-xs text-muted-foreground">{note}</p>}
     </div>
   )
 }
 
-export function BestMatchStep({ answers, onChange, candidates }: StepProps & { candidates: RankedBullet[] }) {
-  // Picks from before the resume changed stay listed, so they can be unpicked.
-  const known = new Set(candidates.map((c) => c.text))
-  const items: RankedBullet[] = [
-    ...answers.strengths
-      .filter((s) => !known.has(s))
-      .map((text) => ({ text, source: "Picked earlier (no longer on this resume)", roleIndex: null, terms: [], score: 0 })),
-    ...candidates,
+function TextBox({
+  label,
+  value,
+  onChange,
+  placeholder,
+  rows = 2,
+  max = COVER_LETTER_LIMITS.answer,
+}: {
+  label: string
+  value: string | null
+  onChange: (value: string | null) => void
+  placeholder?: string
+  rows?: number
+  max?: number
+}) {
+  return (
+    <Field label={label}>
+      {(id) => (
+        <Textarea
+          id={id}
+          rows={rows}
+          maxLength={max}
+          placeholder={placeholder}
+          value={value ?? ""}
+          onChange={(e) => onChange(e.target.value || null)}
+        />
+      )}
+    </Field>
+  )
+}
+
+/** Keeps picks from before (say, a duty from an earlier version of the posting) so they can be unpicked. */
+function withPicked(chips: Chip[], picked: string[], label = (v: string) => v): Chip[] {
+  const known = new Set(chips.map((c) => c.value))
+  return [...chips, ...picked.filter((v) => !known.has(v)).map((v) => ({ value: v, label: label(v) }))]
+}
+
+export function WhyStep({ answers, onChange, company, duties }: StepProps & { company: string; duties: string[] }) {
+  const t = useT()
+  const roleChips = withPicked(
+    duties.map((d) => ({ value: d, label: d })),
+    answers.roleParts,
+  )
+  return (
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-3">
+        <ChipGroup
+          single
+          label={t("coverLetter.why.found", { company })}
+          chips={FOUND_VIA.map((v) => ({ value: v, label: t(`coverLetter.why.foundVia.${v}`) }))}
+          picked={answers.foundVia ? [answers.foundVia] : []}
+          onChange={([v]) => onChange({ foundVia: (v as CoverLetterAnswers["foundVia"]) ?? null })}
+        />
+        <TextBox
+          label={t("coverLetter.why.foundStory")}
+          value={answers.foundStory}
+          onChange={(foundStory) => onChange({ foundStory })}
+          rows={3}
+        />
+      </div>
+      <div className="flex flex-col gap-3">
+        {roleChips.length > 0 && (
+          <ChipGroup
+            label={t("coverLetter.why.roleParts")}
+            note={t("coverLetter.leadsNote")}
+            chips={roleChips}
+            picked={answers.roleParts}
+            onChange={(roleParts) => onChange({ roleParts })}
+          />
+        )}
+        <TextBox
+          label={t(roleChips.length > 0 ? "coverLetter.why.roleWhy" : "coverLetter.why.roleWhyAlone")}
+          value={answers.roleWhy}
+          onChange={(roleWhy) => onChange({ roleWhy })}
+        />
+      </div>
+    </div>
+  )
+}
+
+const NOT_ON_RESUME = "\u0000not-on-resume"
+
+export function ProofStep({
+  answers,
+  onChange,
+  candidates,
+  labels,
+}: StepProps & { candidates: RankedBullet[]; labels: Map<string, string> }) {
+  const t = useT()
+  const label = (bullet: string) => labels.get(bullet) ?? bullet
+  const chips = [
+    ...withPicked(
+      candidates.map((c) => ({ value: c.text, label: label(c.text) })),
+      answers.proof.flatMap((p) => ("bullet" in p ? [p.bullet] : [])),
+      label,
+    ),
+    { value: NOT_ON_RESUME, label: t("coverLetter.proof.notOnResume") },
   ]
-  const full = answers.strengths.length >= COVER_LETTER_LIMITS.maxStrengths
+  const picked = answers.proof.map((p) => ("bullet" in p ? p.bullet : NOT_ON_RESUME))
+  const setPicked = (next: string[]) =>
+    onChange({ proof: next.map((v): ProofPick => (v === NOT_ON_RESUME ? { notOnResume: true } : { bullet: v })) })
 
-  if (items.length === 0) {
-    return (
-      <p className="text-sm text-muted-foreground">
-        Your resume has no bullets or project descriptions yet, so there's nothing to pick. The letter will lean on your
-        other answers; add accomplishments to your experience for a stronger one.
-      </p>
-    )
-  }
+  return (
+    <div className="flex flex-col gap-6">
+      {candidates.length === 0 && <p className="text-sm text-muted-foreground">{t("coverLetter.proof.noBullets")}</p>}
+      <ChipGroup
+        label={t("coverLetter.proof.lead")}
+        note={t("coverLetter.leadsNote")}
+        chips={chips}
+        picked={picked}
+        onChange={setPicked}
+      />
+      {(picked.length > 0 || candidates.length === 0) && (
+        <div className="grid gap-4 sm:grid-cols-2">
+          <TextBox
+            label={t("coverLetter.proof.story")}
+            placeholder={t("coverLetter.proof.storyPlaceholder")}
+            value={answers.proofStory}
+            onChange={(proofStory) => onChange({ proofStory })}
+            rows={3}
+          />
+          <TextBox
+            label={t("coverLetter.proof.detail")}
+            placeholder={t("coverLetter.proof.detailPlaceholder")}
+            value={answers.proofDetail}
+            onChange={(proofDetail) => onChange({ proofDetail })}
+            rows={3}
+          />
+        </div>
+      )}
+    </div>
+  )
+}
 
-  const toggle = (text: string, on: boolean) =>
-    onChange({ strengths: on ? [...answers.strengths, text] : answers.strengths.filter((s) => s !== text) })
+const CAREER = "career:"
+
+export function BringStep({ answers, onChange, careerChange }: StepProps & { careerChange: string | null }) {
+  const t = useT()
+  const asValue = (b: BringPick) => ("kind" in b ? b.kind : CAREER + b.careerChange)
+  const picked = answers.bring.map(asValue)
+  const careers = [...new Set([careerChange, ...answers.bring.flatMap((b) => ("careerChange" in b ? [b.careerChange] : []))])]
+  const chips: Chip[] = [
+    ...careers.filter((c): c is string => Boolean(c)).map((c) => ({ value: CAREER + c, label: c })),
+    ...BRING_KINDS.map((k) => ({ value: k, label: t(`coverLetter.bring.kinds.${k}`) })),
+  ]
+  const setPicked = (next: string[]) =>
+    onChange({
+      bring: next.map((v): BringPick =>
+        v.startsWith(CAREER) ? { careerChange: v.slice(CAREER.length) } : { kind: v as (typeof BRING_KINDS)[number] },
+      ),
+    })
 
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-sm text-muted-foreground">
-        Pick 1–{COVER_LETTER_LIMITS.maxStrengths}. Anvil picked the top {Math.min(2, candidates.length)}; change them if
-        you'd lead with something else.
-      </p>
-      <ul className="flex flex-col gap-2">
-        {items.map((item) => {
-          const checked = answers.strengths.includes(item.text)
-          return (
-            <li key={item.text}>
-              <Label className="flex cursor-pointer items-start gap-3 rounded-xl border p-3 font-normal leading-snug has-data-checked:border-primary has-data-checked:bg-primary/5 has-data-disabled:cursor-not-allowed has-data-disabled:opacity-60">
-                <Checkbox
-                  className="mt-0.5"
-                  checked={checked}
-                  disabled={!checked && full}
-                  onCheckedChange={(on) => toggle(item.text, on)}
-                />
-                <span className="flex min-w-0 flex-col gap-1">
-                  <span className="text-sm">{item.text}</span>
-                  <span className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
-                    {item.source}
-                    {item.terms.slice(0, 4).map((t) => (
-                      <Badge key={t} variant="secondary" className="font-normal">
-                        {t}
-                      </Badge>
-                    ))}
-                  </span>
-                </span>
-              </Label>
-            </li>
-          )
-        })}
-      </ul>
+      <ChipGroup
+        label={t("coverLetter.bring.question")}
+        note={t("coverLetter.leadsNote")}
+        chips={chips}
+        picked={picked}
+        onChange={setPicked}
+      />
+      <TextBox
+        label={t("coverLetter.bring.more")}
+        placeholder={t("coverLetter.bring.placeholder")}
+        value={answers.bringStory}
+        onChange={(bringStory) => onChange({ bringStory })}
+        rows={3}
+      />
     </div>
   )
 }
 
-export function GapsStep({ answers, onChange, missing }: StepProps & { missing: Keyword[] }) {
-  const terms = [...new Set([...answers.gaps.map((g) => g.keyword), ...missing.map((k) => k.term)])]
-  const picked = answers.gaps.map((g) => g.keyword)
-  const full = picked.length >= COVER_LETTER_LIMITS.maxGaps
-
-  if (terms.length === 0) {
-    return (
-      <p className="text-sm text-muted-foreground">
-        Your resume names every keyword Anvil found in the posting, so there's nothing to address. Continue.
-      </p>
-    )
-  }
-
-  const setPicked = (next: string[]) =>
-    onChange({
-      gaps: next
-        .slice(0, COVER_LETTER_LIMITS.maxGaps)
-        .map((keyword) => answers.gaps.find((g) => g.keyword === keyword) ?? { keyword, response: null }),
-    })
-  const setResponse = (keyword: string, response: string) =>
-    onChange({ gaps: answers.gaps.map((g) => (g.keyword === keyword ? { ...g, response: response || null } : g)) })
-
-  return (
-    <div className="flex flex-col gap-5">
-      <div className="flex flex-col gap-2">
-        <p id="gap-terms" className="text-sm text-muted-foreground">
-          Missing from your resume, most important first. Pick up to {COVER_LETTER_LIMITS.maxGaps} to address, or none.
-        </p>
-        <ToggleGroup
-          multiple
-          variant="outline"
-          size="sm"
-          aria-labelledby="gap-terms"
-          value={picked}
-          onValueChange={(next) => setPicked(next as string[])}
-          className="flex w-full flex-wrap"
-        >
-          {terms.map((term) => (
-            <ToggleGroupItem key={term} value={term} disabled={full && !picked.includes(term)} className={chipPressed}>
-              {term}
-            </ToggleGroupItem>
-          ))}
-        </ToggleGroup>
-      </div>
-      {answers.gaps.map((gap) => (
-        <Field
-          key={gap.keyword}
-          label={`How would you address ${gap.keyword}? (optional)`}
-          hint="Something related you've done, or how you're learning it. Leave it empty and the letter points to transferable experience from your resume."
-        >
-          {(id) => (
-            <Input
-              id={id}
-              maxLength={COVER_LETTER_LIMITS.answer}
-              placeholder="e.g. I've used it in side projects and I'm working through the official course"
-              value={gap.response ?? ""}
-              onChange={(e) => setResponse(gap.keyword, e.target.value)}
-            />
-          )}
-        </Field>
-      ))}
-    </div>
+export function GapsStep({ answers, onChange, gaps, onsite }: StepProps & { gaps: GapHint[]; onsite: boolean }) {
+  const t = useT()
+  const chips = withPicked(
+    gaps.map((g) => ({
+      value: g.label,
+      label: g.label,
+      badge: g.level === "preferred" ? t("coverLetter.gaps.preferred") : undefined,
+    })),
+    answers.gaps,
   )
-}
-
-export function RecipientStep({ answers, onChange }: StepProps) {
-  const referralId = useId()
   return (
-    <div className="flex flex-col gap-5">
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Hiring manager's name (optional)" hint="Leave it empty for “Dear Hiring Manager,”.">
-          {(id) => (
-            <Input
-              id={id}
-              maxLength={COVER_LETTER_LIMITS.shortAnswer}
-              placeholder="e.g. Priya Shah"
-              value={answers.recipientName ?? ""}
-              onChange={(e) => onChange({ recipientName: e.target.value || null })}
-            />
-          )}
-        </Field>
-        <Field label="Their title (optional)">
-          {(id) => (
-            <Input
-              id={id}
-              maxLength={COVER_LETTER_LIMITS.shortAnswer}
-              placeholder="e.g. Engineering Manager"
-              value={answers.recipientTitle ?? ""}
-              onChange={(e) => onChange({ recipientTitle: e.target.value || null })}
-            />
-          )}
-        </Field>
-      </div>
-
-      <div className="flex flex-col gap-4 rounded-xl border p-4">
-        <div className="flex items-center justify-between gap-4">
-          <Label htmlFor={referralId} className="flex flex-col items-start gap-0.5">
-            <span>Someone referred me</span>
-            <span className="text-xs font-normal text-muted-foreground">Someone at the company suggested you apply.</span>
-          </Label>
-          <Switch
-            id={referralId}
-            checked={answers.referral !== null}
-            onCheckedChange={(on) => onChange({ referral: on ? { name: "", relation: null } : null })}
+    <div className="flex flex-col gap-6">
+      {chips.length > 0 ? (
+        <div className="flex flex-col gap-3">
+          <ChipGroup
+            label={t("coverLetter.gaps.question")}
+            note={t("coverLetter.gaps.note")}
+            chips={chips}
+            picked={answers.gaps}
+            onChange={(next) => onChange({ gaps: next })}
           />
+          {answers.gaps.length > 0 && (
+            <TextBox label={t("coverLetter.gaps.how")} value={answers.gapsHow} onChange={(gapsHow) => onChange({ gapsHow })} />
+          )}
         </div>
-        {answers.referral && (
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Their name">
-              {(id) => (
-                <Input
-                  id={id}
-                  autoFocus
-                  maxLength={COVER_LETTER_LIMITS.shortAnswer}
-                  placeholder="e.g. Sam Lee on the platform team"
-                  value={answers.referral?.name ?? ""}
-                  onChange={(e) => onChange({ referral: { relation: null, ...answers.referral, name: e.target.value } })}
-                />
-              )}
-            </Field>
-            <Field label="How you know them (optional)">
-              {(id) => (
-                <Input
-                  id={id}
-                  maxLength={COVER_LETTER_LIMITS.shortAnswer}
-                  placeholder="e.g. We worked together at Acme"
-                  value={answers.referral?.relation ?? ""}
-                  onChange={(e) =>
-                    onChange({ referral: { name: "", ...answers.referral, relation: e.target.value || null } })
-                  }
-                />
-              )}
-            </Field>
-          </div>
-        )}
-      </div>
+      ) : (
+        <p className="text-sm text-muted-foreground">{t("coverLetter.gaps.none")}</p>
+      )}
+      {(onsite || answers.onsite) && (
+        <ChipGroup
+          single
+          label={t("coverLetter.gaps.onsite")}
+          chips={ONSITE.map((v) => ({ value: v, label: t(`coverLetter.gaps.onsiteChoices.${v}`) }))}
+          picked={answers.onsite ? [answers.onsite] : []}
+          onChange={([v]) => onChange({ onsite: (v as CoverLetterAnswers["onsite"]) ?? null })}
+        />
+      )}
+    </div>
+  )
+}
+
+export function WordsStep({ answers, onChange }: StepProps) {
+  const t = useT()
+  return (
+    <div className="flex flex-col gap-6">
+      <TextBox
+        label={t("coverLetter.words.voice")}
+        value={answers.voiceSample}
+        onChange={(voiceSample) => onChange({ voiceSample })}
+        rows={3}
+      />
+      <fieldset className="flex flex-col gap-3">
+        <legend className="mb-2 text-sm font-medium">{t("coverLetter.words.who")}</legend>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label={t("coverLetter.words.referral")}>
+            {(id) => (
+              <Input
+                id={id}
+                maxLength={COVER_LETTER_LIMITS.shortAnswer}
+                placeholder={t("coverLetter.words.referralPlaceholder")}
+                value={answers.referral ?? ""}
+                onChange={(e) => onChange({ referral: e.target.value || null })}
+              />
+            )}
+          </Field>
+          <Field label={t("coverLetter.words.recipient")}>
+            {(id) => (
+              <Input
+                id={id}
+                maxLength={COVER_LETTER_LIMITS.shortAnswer}
+                placeholder={t("coverLetter.words.recipientPlaceholder")}
+                value={answers.recipient ?? ""}
+                onChange={(e) => onChange({ recipient: e.target.value || null })}
+              />
+            )}
+          </Field>
+        </div>
+      </fieldset>
     </div>
   )
 }

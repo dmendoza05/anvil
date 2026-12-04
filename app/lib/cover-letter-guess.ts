@@ -1,9 +1,9 @@
 /**
  * A quick guess at a cover letter's approach (industry tone, company stage,
  * scenario, opening hook) from the posting and the user's answers, without AI.
- * The review screen shows it as "Anvil assumed…" for the user to correct, and
- * the template letter uses it when no agent is available. An agent makes its
- * own call from the same inputs, keeping whatever the user changed.
+ * The template letter uses it when no agent is available; an agent makes its
+ * own call from the same inputs, and the user can switch the opening in the
+ * editor afterwards.
  *
  * Relative imports only: the MCP server may load this outside Vite.
  */
@@ -41,7 +41,11 @@ export function guessApproach(
     stage: startup > enterprise ? "startup" : enterprise > startup ? "enterprise" : null,
     // Career change and overqualified need judgment the agent (or the user) makes.
     scenario: matchScore !== null && matchScore < 40 ? "underqualified" : "standard",
-    opening: answers.referral ? "mutual-connection" : answers.whyCompany ? "company-knowledge" : "achievement",
+    opening: answers.referral
+      ? "mutual-connection"
+      : answers.foundStory || answers.foundVia
+        ? "company-knowledge"
+        : "achievement",
   };
-  return { ...guess, ...answers.approach };
+  return guess;
 }

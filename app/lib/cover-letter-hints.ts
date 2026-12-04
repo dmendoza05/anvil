@@ -210,3 +210,8 @@ export function rankProof(resume: Profile, jobDescription: string): RankedBullet
     .sort((x, y) => y.result - x.result || y.fit - x.fit || x.order - y.order)
     .map(({ b }) => b);
 }
+
+/** The posting asks for on-site or hybrid work, so "Mention where you'd work?" is worth asking. */
+export function asksOnsite(jobDescription: string): boolean {
+  return /\b(on[- ]?site|in[- ](the )?office|hybrid|in[- ]person)\b/i.test(jobDescription);
+}
