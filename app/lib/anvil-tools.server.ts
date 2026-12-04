@@ -19,6 +19,8 @@ import { numbersRule } from "./claude-prompts";
 import { analyzeJob } from "./job-analysis";
 import { jobPostingText } from "./job-posting";
 import { findBulletsMissingNumbers, undeclaredNumbers, type DeclaredNumber } from "./resume-numbers";
+import { checkCoverLetter } from "./cover-letter-check";
+import { generatedLetterSchema } from "./cover-letter";
 
 // ---------- schemas (what the model sees as each tool's parameters) ----------
 
@@ -166,6 +168,7 @@ function summarize(app: ReturnType<typeof db.listApplications>[number]) {
     jobUrl: app.jobUrl,
     hasJobDescription: jobPostingText(app) !== null,
     hasTailoredResume: Boolean(app.resume),
+    hasCoverLetter: Boolean(app.coverLetter?.letter),
     archived: app.archivedAt !== null,
     startedOn: app.startedOn,
     submittedOn: app.submittedOn,
@@ -444,6 +447,55 @@ export const ANVIL_TOOLS = {
       return match
         ? { scored, ...match }
         : { scored, score: null, message: "The job description names no skills Anvil recognizes, so there is no score." };
+    },
+  }),
+
+  get_cover_letter: tool({
+    title: "Get cover letter",
+    description:
+      "Read what you need to write an application's cover letter: the user's answers to Anvil's cover-letter wizard for this job (why the company, their strongest matches, how to address gaps, recipient, referral, and any approach they picked), their About you answers (voice, why they're looking now, a story), and the current letter if there is one. The answers and About you are facts from the user, like the profile. Read the job description and tailored resume with get_application.",
+    input: { id },
+    annotations: { readOnlyHint: true },
+    run: ({ id }) => {
+      const app = db.getApplication(id) ?? notFound(id);
+      const { answers, aboutYou: _usedAboutYou, ...letter } = app.coverLetter ?? {
+        answers: null,
+        aboutYou: null,
+        letter: null,
+      };
+      return {
+        application: { id: app.id, company: app.company, role: app.role },
+        answers: answers ?? { message: "The user hasn't answered the cover-letter wizard for this job." },
+        aboutYou: db.getAboutYou() ?? { message: "The user hasn't filled in About you yet." },
+        ...letter,
+      };
+    },
+  }),
+
+  save_cover_letter: tool({
+    title: "Save cover letter",
+    description:
+      "Save the cover letter written for one application, following the cover-letter-generator skill. `letter` runs from the greeting to the signed name, as plain text paragraphs separated by blank lines, no Markdown; Anvil adds the contact details and date when it exports. `approach` is what you chose: industry tone, the scenario (career change, stretch role...) and the opening hook type. Include the skill's two alternative openings (company knowledge and achievement-led) and 3-5 interview talking points. Use only facts from the profile, tailored resume, skills and the user's answers. Replaces any earlier letter for this application; the user's wizard answers stay.",
+    input: { id, ...generatedLetterSchema.shape },
+    annotations: { destructiveHint: true, idempotentHint: true },
+    run: ({ id, ...generated }) => {
+      if (!db.saveGeneratedCoverLetter(id, generated)) notFound(id);
+      return { saved: true, applicationId: id, ...checkCoverLetter(generated.letter, { company: db.getApplication(id)?.company }) };
+    },
+  }),
+
+  check_cover_letter: tool({
+    title: "Check cover letter",
+    description:
+      "Check a cover letter against the cover-letter-generator skill's quality checklist: 250-400 words in 3-4 paragraphs, no \"I am writing to apply\" or other cliché openers and closers, doesn't start with \"I\", names the company, has at least one number and a clear call to action, a greeting (never \"To Whom It May Concern\") and a signed sign-off, and no leftover [placeholders]. Pass a draft as `letter` to check it before saving (with `applicationId`, it also checks the company is named), or only `applicationId` to check the saved letter. It can't judge the writing itself: still read the skill's checklist.",
+    input: { letter: z.string().optional(), applicationId: id.optional() },
+    annotations: { readOnlyHint: true },
+    run: ({ letter, applicationId }) => {
+      const app = applicationId ? (db.getApplication(applicationId) ?? notFound(applicationId)) : null;
+      const target = letter ?? app?.coverLetter?.letter;
+      if (!target) throw new ToolError(app ? "That application has no cover letter yet." : "Pass a draft as `letter`, or an applicationId.");
+      const result = checkCoverLetter(target, { company: app?.company });
+      return { issues: result.findings.length, ...result };
     },
   }),
 };

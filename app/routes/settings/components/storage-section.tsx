@@ -55,6 +55,7 @@ function DatabaseCard({ storage, local, fetcher }: { storage: Storage; local: bo
     [t("database.applications"), counts.applications],
     [t("database.archivedApplications"), counts.archivedApplications],
     [t("database.tailoredResumes"), counts.tailoredResumes],
+    [t("database.coverLetters"), counts.coverLetters],
     [t("database.skillNotes"), counts.skillNotes],
     [t("database.chats"), t("database.chatsValue", { chats: counts.chats, count: counts.chatMessages })],
   ]

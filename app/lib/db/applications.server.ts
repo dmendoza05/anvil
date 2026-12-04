@@ -2,6 +2,8 @@ import { getTimeZone } from "./app-settings.server";
 import { getDb } from "./client.server";
 import type { Profile } from "./profile.server";
 import { parseProfile } from "./profile.server";
+import { readCoverLetter } from "./cover-letters.server";
+import type { CoverLetter } from "../cover-letter";
 import {
   optionalString,
   optionalUrl,
@@ -24,6 +26,8 @@ export type Application = JobPostingParts & {
   status: ApplicationStatus;
   /** The resume tailored for this job, if one has been made. */
   resume: Profile | null;
+  /** The cover letter and the wizard's answers, once the user has started one. */
+  coverLetter: CoverLetter | null;
   createdAt: string;
   updatedAt: string;
   /** When it was archived, or null while it's active. */
@@ -55,6 +59,7 @@ type Row = {
   job_description: string | null;
   status: ApplicationStatus;
   resume: string | null;
+  cover_letter: string | null;
   created_at: string;
   updated_at: string;
   archived_at: string | null;
@@ -82,6 +87,7 @@ function fromRow(row: Row): Application {
     niceToHaves: row.nice_to_haves,
     status: row.status,
     resume: row.resume ? (JSON.parse(row.resume) as Profile) : null,
+    coverLetter: row.cover_letter ? readCoverLetter(row.cover_letter) : null,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
     archivedAt: row.archived_at,

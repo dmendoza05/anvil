@@ -1,0 +1,157 @@
+/**
+ * Automated parts of the cover-letter-generator skill's quality checklist
+ * (.claude/skills/cover-letter-generator/SKILL.md). Like the resume check, it
+ * catches what a program can (length, cliché openers and closers, a missing
+ * number or call to action, leftover placeholders) and leaves judging the
+ * writing to people and the agent.
+ *
+ * Shared by the check_cover_letter tool and the letter editor in the app.
+ * Relative imports only: the MCP server loads this outside Vite.
+ */
+import { COVER_LETTER_LIMITS } from "./cover-letter";
+import type { Finding, Severity } from "./resume-check";
+
+export type CoverLetterCheck = {
+  /** Words in the letter's paragraphs, not counting the greeting and sign-off (the skill's 250-400). */
+  wordCount: number;
+  paragraphs: number;
+  findings: Finding[];
+};
+
+export type LetterParts = {
+  greeting: string | null;
+  paragraphs: string[];
+  signOff: string | null;
+};
+
+// "Sincerely," and friends, alone on a line.
+const SIGN_OFF = /^(sincerely|best|best regards|best wishes|kind regards|warm regards|warmly|regards|respectfully|thank you|thanks|cheers|with gratitude|all the best),?$/i;
+const GREETING = /^(dear|hi|hello|greetings|to)\b/i;
+
+/** Opening Don'ts. */
+const CLICHE_OPENINGS: [RegExp, string][] = [
+  [/\bI am writing to (apply|express|submit)\b|\bI'm writing to (apply|express)\b/i, '"I am writing to apply…" is the opener the skill says to avoid. Lead with a hook instead.'],
+  [/\b(perfect|ideal|best) (candidate|fit) for\b/i, "Let them decide you're the perfect candidate: show the experience that makes the case."],
+  [/\b(saw|found|came across) (your|the) (job )?(posting|listing|ad|advert|opening)\b/i, "Where you saw the posting isn't news to them. Open with something about them or what you've done."],
+];
+
+/** Closing Don'ts. */
+const CLICHE_CLOSINGS: [RegExp, string][] = [
+  [/\bI look forward to hearing from you\b/i, '"I look forward to hearing from you" is passive. Suggest a next step instead.'],
+  [/\b(please find|attached is|I have attached|I've attached) (my )?(resume|CV)\b|\bresume (is )?attached\b/i, "They know your resume is attached. Use the space for something they don't know."],
+  [/\bavailable (for an interview )?at your (earliest )?convenience\b/i, '"At your convenience" reads as eager. Suggest a conversation with confidence instead.'],
+];
+
+const CALL_TO_ACTION = /\b(discuss|talk|conversation|meet|meeting|chat|call|connect|interview|speak|share more|walk you through)\b/i;
+
+const short = (text: string, max = 70) => (text.length > max ? `${text.slice(0, max - 1)}…` : text);
+
+export function countWords(text: string): number {
+  return text.trim() ? text.trim().split(/\s+/).length : 0;
+}
+
+/** Splits a letter into its greeting, paragraphs and sign-off (blank lines between paragraphs). */
+export function splitLetter(letter: string): LetterParts {
+  const blocks = letter
+    .replace(/\r\n?/g, "\n")
+    .split(/\n\s*\n/)
+    .map((b) => b.trim())
+    .filter(Boolean);
+
+  let greeting: string | null = null;
+  const first = blocks[0];
+  if (first && GREETING.test(first)) {
+    // "Dear Ms. Chen,\nFirst paragraph…" without a blank line between them.
+    const [line, ...rest] = first.split("\n");
+    if (line.length <= 120) {
+      greeting = line.trim();
+      if (rest.length) blocks[0] = rest.join("\n").trim();
+      else blocks.shift();
+    }
+  }
+
+  let signOff: string | null = null;
+  for (let i = blocks.length - 1; i >= Math.max(0, blocks.length - 2) && signOff === null; i--) {
+    const lines = blocks[i].split("\n");
+    const at = lines.findIndex((l) => SIGN_OFF.test(l.trim()));
+    if (at < 0) continue;
+    // Everything from the sign-off line on, including a name in the block after it.
+    signOff = [lines.slice(at).join("\n"), ...blocks.slice(i + 1)].join("\n").trim();
+    const before = lines.slice(0, at).join("\n").trim();
+    blocks.splice(i, blocks.length - i, ...(before ? [before] : []));
+  }
+
+  return { greeting, paragraphs: blocks, signOff };
+}
+
+export function checkCoverLetter(letter: string, { company }: { company?: string } = {}): CoverLetterCheck {
+  const { greeting, paragraphs, signOff } = splitLetter(letter);
+  const findings: Finding[] = [];
+  const add = (rule: string, severity: Severity, where: string, message: string, excerpt?: string) =>
+    findings.push({ rule, severity, where, message, ...(excerpt && { excerpt: short(excerpt) }) });
+
+  const body = paragraphs.join("\n\n");
+  const wordCount = countWords(body);
+  const opening = paragraphs[0] ?? "";
+  const closing = paragraphs.length > 1 ? paragraphs[paragraphs.length - 1] : "";
+  const whereIs = (i: number) =>
+    i === 0 ? "Opening" : i === paragraphs.length - 1 ? "Closing" : `Paragraph ${i + 1}`;
+
+  const placeholder = letter.match(/\[[^\]\n]{1,60}\]/);
+  if (placeholder) add("placeholder", "fix", "Letter", "Fill in or remove the placeholder.", placeholder[0]);
+
+  if (!greeting) {
+    add("greeting", "suggestion", "Greeting", 'Start with a greeting: "Dear [name]," or "Dear Hiring Manager,".');
+  } else if (/to whom it may concern/i.test(greeting)) {
+    add("greeting", "fix", "Greeting", '"To Whom It May Concern" is too impersonal. Use a name, "Dear Hiring Manager," or "Dear [Team] Team,".', greeting);
+  }
+
+  if (wordCount < COVER_LETTER_LIMITS.minWords || wordCount > COVER_LETTER_LIMITS.maxWords) {
+    add(
+      "length",
+      "fix",
+      "Letter",
+      wordCount < COVER_LETTER_LIMITS.minWords
+        ? `${wordCount} words: aim for ${COVER_LETTER_LIMITS.minWords}-${COVER_LETTER_LIMITS.maxWords}. Add a specific result or what draws you to the company.`
+        : `${wordCount} words: aim for ${COVER_LETTER_LIMITS.minWords}-${COVER_LETTER_LIMITS.maxWords}. Cut what your resume already says.`,
+    );
+  }
+  if (paragraphs.length > 0 && (paragraphs.length < 3 || paragraphs.length > 4)) {
+    add("paragraphs", "suggestion", "Letter", `${paragraphs.length} paragraph${paragraphs.length === 1 ? "" : "s"}: the skill's structure is 3-4 (opening, 1-2 body paragraphs, closing).`);
+  }
+
+  for (const [re, message] of CLICHE_OPENINGS) {
+    paragraphs.forEach((p, i) => {
+      const hit = p.match(re);
+      if (hit) add("cliche-opening", "fix", whereIs(i), message, hit[0]);
+    });
+  }
+  if (/^I\b/.test(opening)) {
+    add("starts-with-i", "suggestion", "Opening", 'Don\'t start with "I": open with them, or with a hook.', opening);
+  }
+
+  for (const [re, message] of CLICHE_CLOSINGS) {
+    paragraphs.forEach((p, i) => {
+      const hit = p.match(re);
+      if (hit) add("cliche-closing", "fix", whereIs(i), message, hit[0]);
+    });
+  }
+  if (closing && !CALL_TO_ACTION.test(closing)) {
+    add("call-to-action", "suggestion", "Closing", "End with a clear next step, such as a conversation about what you'd bring.", closing);
+  }
+
+  if (body && !/\d/.test(body)) {
+    add("no-metric", "suggestion", "Letter", "No number anywhere. Include at least one specific result (%, users, time saved, team size) if your resume has one.");
+  }
+  if (company && body && !body.toLowerCase().includes(company.toLowerCase())) {
+    add("company", "suggestion", "Letter", `${company} isn't named. Say what specifically draws you to them.`);
+  }
+
+  if (!signOff) {
+    add("sign-off", "suggestion", "Sign-off", 'End with a sign-off and your name: "Sincerely," then your name.');
+  } else if (!signOff.includes("\n")) {
+    add("sign-off", "suggestion", "Sign-off", "Put your name under the sign-off.", signOff);
+  }
+
+  return { wordCount, paragraphs: paragraphs.length, findings };
+}

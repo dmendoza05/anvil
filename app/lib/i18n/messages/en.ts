@@ -340,6 +340,7 @@ export const en = {
     applications: "Applications",
     archivedApplications: "Archived applications",
     tailoredResumes: "Tailored resumes",
+    coverLetters: "Cover letters",
     skillNotes: "Skill notes",
     chats: "Chats",
     chatsValue: { one: "{chats} ({count} message)", other: "{chats} ({count} messages)" },
@@ -360,14 +361,14 @@ export const en = {
     chatsConfirm:
       "Every conversation with Claude Code in Anvil is deleted, about your resume and about each application. Your resume and applications don't change.",
     archivedTitle: "Archived applications",
-    archivedDescription: "{count} archived, with their job details, tailored resumes and chats.",
+    archivedDescription: "{count} archived, with their job details, tailored resumes, cover letters and chats.",
     archivedButton: "Delete archived",
     archivedConfirmTitle: {
       one: "Delete {count} archived application?",
       other: "Delete {count} archived applications?",
     },
     archivedConfirm:
-      "They're deleted for good, with their tailored resumes and chats, and leave the dashboard calendar. Active applications stay.",
+      "They're deleted for good, with their tailored resumes, cover letters and chats, and leave the dashboard calendar. Active applications stay.",
     importTitle: "Pending resume import",
     importPending: "Text from an uploaded resume that hasn't been turned into your profile yet.",
     importNone: "None waiting.",
@@ -399,7 +400,7 @@ export const en = {
     button: "Delete everything",
     confirmTitle: "Delete all your data?",
     confirm:
-      "This deletes every profile but the first, and empties that one: resume, skill notes, every application with its tailored resume, and all chats. It can't be undone: download a backup of each profile first if you might want it back. API keys and browser preferences stay.",
+      "This deletes every profile but the first, and empties that one: resume, skill notes, About you answers, every application with its tailored resume and cover letter, and all chats. It can't be undone: download a backup of each profile first if you might want it back. API keys and browser preferences stay.",
     typeToConfirm: "Type <b>DELETE</b> to confirm",
   },
 }

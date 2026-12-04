@@ -22,7 +22,9 @@ process.env.DATA_DIR ??= path.join(projectRoot, "data");
 const { ANVIL_TOOLS, anvilInstructions, callAnvilTool } = await import("../app/lib/anvil-tools.server");
 const db = await import("../app/lib/db/index.server");
 
-const { SKILL, importResumePrompt, tailorResumePrompt, improveResumePrompt } = await import("../app/lib/claude-prompts");
+const { SKILL, importResumePrompt, tailorResumePrompt, improveResumePrompt, writeCoverLetterPrompt } = await import(
+  "../app/lib/claude-prompts"
+);
 
 // ---------- server ----------
 
@@ -127,6 +129,29 @@ server.registerPrompt(
         content: {
           type: "text",
           text: tailorResumePrompt(application, db.getAllowEstimates()),
+        },
+      },
+    ],
+  }),
+);
+
+// Shows up in Claude Code as /mcp__anvil__write_cover_letter
+server.registerPrompt(
+  "write_cover_letter",
+  {
+    title: "Write a cover letter",
+    description: "Write a cover letter for one of your Anvil applications, using your wizard answers, and save it.",
+    argsSchema: {
+      application: z.string().describe('Application id, or the company name, e.g. "3" or "Acme"'),
+    },
+  },
+  ({ application }) => ({
+    messages: [
+      {
+        role: "user",
+        content: {
+          type: "text",
+          text: writeCoverLetterPrompt(application),
         },
       },
     ],

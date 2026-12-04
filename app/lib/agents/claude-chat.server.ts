@@ -5,8 +5,8 @@
  * (db/chats.server.ts); what Claude is writing right now is kept here, in
  * memory, until the answer is finished.
  *
- * Permissions: Claude may read your Anvil data and the resume-writing guide
- * without asking. Anything else (saving your profile or a tailored resume,
+ * Permissions: Claude may read your Anvil data and the resume and cover-letter writing guides
+ * without asking. Anything else (saving your profile, a tailored resume or a cover letter,
  * changing an application, reading other files) goes to the Anvil MCP
  * server's ask_permission tool, which waits for you to answer in the chat
  * panel. Claude has no other built-in tools: no shell, no file edits, no web.
@@ -23,7 +23,7 @@ import {
   updateChatMessage,
   type Chat,
 } from "~/lib/db/index.server";
-import { numbersRule, SKILL } from "~/lib/claude-prompts";
+import { COVER_LETTER_SKILL, numbersRule, SKILL } from "~/lib/claude-prompts";
 import { getActiveProfileId } from "~/lib/db/profiles.server";
 import type { AnvilToolName } from "~/lib/anvil-tools.server";
 import { languageInstruction, stepLabel } from "./jobs.server";
@@ -39,6 +39,8 @@ const READ_ONLY_TOOLS: AnvilToolName[] = [
   "find_bullets_missing_numbers",
   "analyze_job_posting",
   "match_job",
+  "get_cover_letter",
+  "check_cover_letter",
 ];
 
 const TURN_TIMEOUT_MS = 20 * 60 * 1000;
@@ -238,7 +240,7 @@ export function sendChatMessage(chat: Chat, message: string, { firstMessage }: {
 }
 
 function spawnClaude(chat: Chat, resume: boolean): ChildProcess {
-  const allowed = [...READ_ONLY_TOOLS.map((name) => `mcp__anvil__${name}`), `Read(./${SKILL}/**)`];
+  const allowed = [...READ_ONLY_TOOLS.map((name) => `mcp__anvil__${name}`), `Read(./${SKILL}/**)`, `Read(./${COVER_LETTER_SKILL}/**)`];
   return spawn(
     "claude",
     [

@@ -349,6 +349,7 @@ export const fr: Messages = {
     applications: "Candidatures",
     archivedApplications: "Candidatures archivées",
     tailoredResumes: "CV adaptés",
+    coverLetters: "Lettres de motivation",
     skillNotes: "Notes de compétences",
     chats: "Discussions",
     chatsValue: { one: "{chats} ({count} message)", other: "{chats} ({count} messages)" },
@@ -370,14 +371,14 @@ export const fr: Messages = {
     chatsConfirm:
       "Toutes les conversations avec Claude Code dans Anvil sont supprimées, sur votre CV comme sur chaque candidature. Votre CV et vos candidatures ne changent pas.",
     archivedTitle: "Candidatures archivées",
-    archivedDescription: "{count} archivées, avec les détails du poste, les CV adaptés et les discussions.",
+    archivedDescription: "{count} archivées, avec les détails du poste, les CV adaptés, les lettres de motivation et les discussions.",
     archivedButton: "Supprimer les archivées",
     archivedConfirmTitle: {
       one: "Supprimer {count} candidature archivée ?",
       other: "Supprimer {count} candidatures archivées ?",
     },
     archivedConfirm:
-      "Elles sont supprimées définitivement, avec leurs CV adaptés et leurs discussions, et disparaissent du calendrier du tableau de bord. Les candidatures actives restent.",
+      "Elles sont supprimées définitivement, avec leurs CV adaptés, leurs lettres de motivation et leurs discussions, et disparaissent du calendrier du tableau de bord. Les candidatures actives restent.",
     importTitle: "Import de CV en attente",
     importPending: "Le texte d'un CV importé qui n'a pas encore été transformé en profil.",
     importNone: "Aucun en attente.",
@@ -410,7 +411,7 @@ export const fr: Messages = {
     button: "Tout supprimer",
     confirmTitle: "Supprimer toutes vos données ?",
     confirm:
-      "Cela supprime tous les profils sauf le premier, et vide celui-ci : CV, notes de compétences, chaque candidature avec son CV adapté et toutes les discussions. C'est irréversible : téléchargez d'abord une sauvegarde de chaque profil si vous pourriez en avoir besoin. Les clés d'API et les préférences du navigateur sont conservées.",
+      "Cela supprime tous les profils sauf le premier, et vide celui-ci : CV, notes de compétences, réponses « À propos de vous », chaque candidature avec son CV adapté et sa lettre de motivation, et toutes les discussions. C'est irréversible : téléchargez d'abord une sauvegarde de chaque profil si vous pourriez en avoir besoin. Les clés d'API et les préférences du navigateur sont conservées.",
     typeToConfirm: "Tapez <b>DELETE</b> pour confirmer",
   },
 }

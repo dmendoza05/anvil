@@ -56,6 +56,28 @@ export function tailorResumePrompt(application: string, estimates = false): stri
   ].join("\n")
 }
 
+/** @param application Application id, or the company name. */
+export function writeCoverLetterPrompt(application: string): string {
+  return [
+    `Write a cover letter for this Anvil application: ${application}.`,
+    "",
+    `Follow the cover-letter-generator skill in this project: read ${COVER_LETTER_SKILL}/SKILL.md, and ${COVER_LETTER_SKILL}/SOURCE.md for how Anvil adapts it. Its Markdown output format doesn't apply here; Anvil stores the parts with save_cover_letter.`,
+    "",
+    "1. Find the application with list_applications (match on id or company), then read it with get_application: the job description, and the tailored resume if there is one. If it has no job description, ask me to paste one and save it with update_application.",
+    "2. Read my answers with get_cover_letter: why this company, my strongest matches, how I'd address gaps, the recipient, a referral, any approach I picked, and my About you (voice, why I'm looking now, a story). Read my master resume with get_profile and my skill context with get_skills, and run match_job on the application for the posting's keywords I'm missing.",
+    "3. If I haven't said why this company (answers.whyCompany), ask me what draws me to it and whether I use their product. Ask about the other answers only if they're missing and matter for this letter: a few questions at a time, briefly.",
+    "4. Choose the approach, unless my answers already set part of it: the industry tone and startup or established company (from the posting), the scenario (a good fit, career change, stretch role, overqualified: from my experience against the requirements) and the opening hook. Lead with a referral if I have one; otherwise prefer company knowledge when I gave you some, and an achievement when I didn't.",
+    "5. Write the letter by the skill's structure, 250-400 words in 3-4 paragraphs: a hook, then my strongest match to their top need with a specific result, then more value and the gaps I chose to address (as I said I'd address them, without apologizing), then a closing with a clear next step. Greet the recipient by name if I gave one, otherwise \"Dear Hiring Manager,\". Sign off with \"Sincerely,\" and my name.",
+    "6. Write it in my voice (About you: formal or conversational, reserved or enthusiastic, concise or storytelling) and use why I'm looking now where it fits. Use at most one or two personal details (my story, my use of their product), and only where they serve the point.",
+    "7. Use only facts from my profile, tailored resume, skill context and answers. Never invent experience, employers, numbers or company research: what you know about the company is the job description and what I told you.",
+    "8. Write the letter as plain text paragraphs separated by blank lines, from the greeting to my name: no Markdown, no contact details or date (Anvil adds them). Run check_cover_letter on the draft with the applicationId and fix what it finds.",
+    "9. Write the skill's two alternative openings (company knowledge and achievement-led) and 3-5 interview talking points from the letter. Save it all with save_cover_letter, with the approach you chose.",
+    "10. Tell me the approach you chose and why, and anything you left out because I hadn't given you the facts.",
+    "",
+    "Save only with save_cover_letter: it belongs to this application. Never change my profile, my skills, or the application's details.",
+  ].join("\n")
+}
+
 export function improveResumePrompt(estimates = false): string {
   return [
     "Help me improve my Anvil resume.",

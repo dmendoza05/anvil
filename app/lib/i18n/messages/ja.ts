@@ -343,6 +343,7 @@ export const ja: Messages = {
     applications: "応募",
     archivedApplications: "アーカイブ済みの応募",
     tailoredResumes: "求人別の履歴書",
+    coverLetters: "カバーレター",
     skillNotes: "スキルのメモ",
     chats: "チャット",
     chatsValue: { one: "{chats}（{count} 件のメッセージ）", other: "{chats}（{count} 件のメッセージ）" },
@@ -363,14 +364,14 @@ export const ja: Messages = {
     chatsConfirm:
       "Anvil 内の Claude Code とのすべての会話（履歴書について、各応募についての会話）が削除されます。履歴書と応募は変わりません。",
     archivedTitle: "アーカイブ済みの応募",
-    archivedDescription: "アーカイブ済み {count} 件（求人の詳細、求人別の履歴書、チャットを含む）。",
+    archivedDescription: "アーカイブ済み {count} 件（求人の詳細、求人別の履歴書、カバーレター、チャットを含む）。",
     archivedButton: "アーカイブ済みを削除",
     archivedConfirmTitle: {
       one: "アーカイブ済みの応募 {count} 件を削除しますか？",
       other: "アーカイブ済みの応募 {count} 件を削除しますか？",
     },
     archivedConfirm:
-      "求人別の履歴書やチャットとともに完全に削除され、ダッシュボードのカレンダーからも消えます。進行中の応募は残ります。",
+      "求人別の履歴書、カバーレター、チャットとともに完全に削除され、ダッシュボードのカレンダーからも消えます。進行中の応募は残ります。",
     importTitle: "保留中の履歴書インポート",
     importPending: "アップロードされた履歴書のうち、まだプロフィールに変換されていないテキストです。",
     importNone: "保留中のものはありません。",
@@ -401,7 +402,7 @@ export const ja: Messages = {
     button: "すべて削除",
     confirmTitle: "すべてのデータを削除しますか？",
     confirm:
-      "最初のプロフィール以外はすべて削除され、最初のプロフィールも空になります（履歴書、スキルのメモ、すべての応募とその求人別の履歴書、すべてのチャット）。元に戻せません。必要になる可能性がある場合は、先に各プロフィールのバックアップをダウンロードしてください。API キーとブラウザーの設定は残ります。",
+      "最初のプロフィール以外はすべて削除され、最初のプロフィールも空になります（履歴書、スキルのメモ、「自己紹介」の回答、すべての応募とその求人別の履歴書とカバーレター、すべてのチャット）。元に戻せません。必要になる可能性がある場合は、先に各プロフィールのバックアップをダウンロードしてください。API キーとブラウザーの設定は残ります。",
     typeToConfirm: "確認のため <b>DELETE</b> と入力してください",
   },
 }

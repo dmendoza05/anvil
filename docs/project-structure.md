@@ -115,10 +115,12 @@ index files.
 | `app/lib/i18n/` | Interface translations. `messages/en.ts` is the source text; `es`, `fr`, `zh` and `ja` must have the same keys (TypeScript checks). Use `useT()` in components and `createTranslator(getLanguage())` on the server. Translated so far: the app shell and the Settings page. |
 | `app/lib/anvil-tools.server.ts` | The Anvil tools an AI agent can use, shared by the MCP server and the API-provider agent. |
 | `app/lib/resume-check.ts` | The resume check (rules from the resume-builder skill). |
+| `app/lib/cover-letter.ts` | Cover letters: the wizard's answers, About you and the saved letter (types, limits, validation). |
+| `app/lib/cover-letter-check.ts` | The cover letter check (rules from the cover-letter-generator skill). |
 | `app/lib/job-match.ts` | The keyword match score between a resume and a job description. |
 | `app/lib/job-posting.ts` | A job posting's parts (description, responsibilities, location, work type, must-haves, nice-to-haves) and `jobPostingText`, which joins them for matching. |
 | `app/lib/import/` | Reads resumes: text from PDF, Word and web pages, and contact-detail detection. |
-| `app/lib/db/` | Storage: connection, migrations, validation, and functions for the profile and applications. Saving the profile records which sections changed that day (`activity.server.ts`). Server-only. |
+| `app/lib/db/` | Storage: connection, migrations, validation, and functions for the profile, applications and cover letters. Saving the profile records which sections changed that day (`activity.server.ts`). Server-only. |
 | `app/components/ui/` | Generated [shadcn/ui](https://ui.shadcn.com/) components (on Base UI). Don't add your own files here: add shadcn components with `pnpm dlx shadcn@latest add <component>`, and put Anvil's components in `app/components/` or a route's `components/`. See [`.claude/rules/shadcn-ui.md`](../.claude/rules/shadcn-ui.md). |
 | `mcp/` | The MCP server Claude Code uses (its tools come from `app/lib/anvil-tools.server.ts`). See [claude-code.md](claude-code.md). |
 | `.claude/skills/resume-builder/` | The resume-builder skill, unchanged from its repo. See `SOURCE.md` there. |

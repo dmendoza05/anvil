@@ -348,6 +348,7 @@ export const es: Messages = {
     applications: "Candidaturas",
     archivedApplications: "Candidaturas archivadas",
     tailoredResumes: "Currículums adaptados",
+    coverLetters: "Cartas de presentación",
     skillNotes: "Notas de habilidades",
     chats: "Chats",
     chatsValue: { one: "{chats} ({count} mensaje)", other: "{chats} ({count} mensajes)" },
@@ -369,14 +370,14 @@ export const es: Messages = {
     chatsConfirm:
       "Se eliminan todas las conversaciones con Claude Code en Anvil, tanto sobre tu currículum como sobre cada candidatura. Tu currículum y tus candidaturas no cambian.",
     archivedTitle: "Candidaturas archivadas",
-    archivedDescription: "{count} archivadas, con sus datos del puesto, currículums adaptados y chats.",
+    archivedDescription: "{count} archivadas, con sus datos del puesto, currículums adaptados, cartas de presentación y chats.",
     archivedButton: "Eliminar archivadas",
     archivedConfirmTitle: {
       one: "¿Eliminar {count} candidatura archivada?",
       other: "¿Eliminar {count} candidaturas archivadas?",
     },
     archivedConfirm:
-      "Se eliminan definitivamente, con sus currículums adaptados y chats, y desaparecen del calendario del panel. Las candidaturas activas se mantienen.",
+      "Se eliminan definitivamente, con sus currículums adaptados, cartas de presentación y chats, y desaparecen del calendario del panel. Las candidaturas activas se mantienen.",
     importTitle: "Importación de currículum pendiente",
     importPending: "Texto de un currículum subido que todavía no se ha convertido en tu perfil.",
     importNone: "No hay ninguna en espera.",
@@ -408,7 +409,7 @@ export const es: Messages = {
     button: "Eliminar todo",
     confirmTitle: "¿Eliminar todos tus datos?",
     confirm:
-      "Se eliminan todos los perfiles salvo el primero, y este se vacía: currículum, notas de habilidades, todas las candidaturas con sus currículums adaptados y todos los chats. No se puede deshacer: descarga antes una copia de seguridad de cada perfil si podrías necesitarla. Las claves de API y las preferencias del navegador se mantienen.",
+      "Se eliminan todos los perfiles salvo el primero, y este se vacía: currículum, notas de habilidades, tus respuestas de Sobre ti, todas las candidaturas con sus currículums adaptados y cartas de presentación, y todos los chats. No se puede deshacer: descarga antes una copia de seguridad de cada perfil si podrías necesitarla. Las claves de API y las preferencias del navegador se mantienen.",
     typeToConfirm: "Escribe <b>DELETE</b> para confirmar",
   },
 }

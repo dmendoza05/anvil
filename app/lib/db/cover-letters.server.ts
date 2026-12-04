@@ -1,0 +1,132 @@
+import { z } from "zod";
+
+import { getDb, transaction } from "./client.server";
+import { ValidationError } from "./validate.server";
+import {
+  aboutYouSchema,
+  coverLetterAnswersSchema,
+  EMPTY_ANSWERS,
+  generatedLetterSchema,
+  type AboutYou,
+  type CoverLetter,
+  type CoverLetterAnswers,
+  type GeneratedLetter,
+} from "../cover-letter";
+
+/**
+ * Cover letters (one per application, in applications.cover_letter) and the
+ * About you answers they share (the about_you table). See app/lib/cover-letter.ts
+ * for the shapes.
+ */
+
+const NOW = "strftime('%Y-%m-%dT%H:%M:%fZ', 'now')";
+
+function parse<T>(schema: z.ZodType<T>, value: unknown, what: string): T {
+  const result = schema.safeParse(value);
+  if (!result.success) throw new ValidationError(`Invalid ${what}: ${z.prettifyError(result.error)}`);
+  return result.data;
+}
+
+/** Reads a stored cover letter. Lenient: a field that no longer validates falls back to its default. */
+export function readCoverLetter(json: string): CoverLetter {
+  const raw = JSON.parse(json) as Partial<CoverLetter>;
+  const answers = coverLetterAnswersSchema.safeParse(raw.answers ?? {});
+  const about = raw.aboutYou ? aboutYouSchema.safeParse(raw.aboutYou) : null;
+  return {
+    answers: answers.success ? answers.data : EMPTY_ANSWERS,
+    letter: typeof raw.letter === "string" ? raw.letter : null,
+    approach: raw.approach ?? null,
+    alternatives: Array.isArray(raw.alternatives) ? raw.alternatives : [],
+    talkingPoints: Array.isArray(raw.talkingPoints) ? raw.talkingPoints : [],
+    aboutYou: about?.success ? about.data : null,
+    generatedAt: raw.generatedAt ?? null,
+    editedAt: raw.editedAt ?? null,
+  };
+}
+
+const EMPTY_LETTER: CoverLetter = {
+  answers: EMPTY_ANSWERS,
+  letter: null,
+  approach: null,
+  alternatives: [],
+  talkingPoints: [],
+  aboutYou: null,
+  generatedAt: null,
+  editedAt: null,
+};
+
+/**
+ * Changes an application's cover letter in one transaction, so a save from the
+ * app and one from an agent can't lose each other's changes. Returns the
+ * result, or null when there's no such application.
+ */
+function updateCoverLetter(id: number, change: (current: CoverLetter) => CoverLetter): CoverLetter | null {
+  return transaction((db) => {
+    const row = db.prepare("SELECT cover_letter FROM applications WHERE id = ?").get(id) as
+      | { cover_letter: string | null }
+      | undefined;
+    if (!row) return null;
+    const next = change(row.cover_letter ? readCoverLetter(row.cover_letter) : EMPTY_LETTER);
+    db.prepare(`UPDATE applications SET cover_letter = ?, updated_at = ${NOW} WHERE id = ?`).run(JSON.stringify(next), id);
+    return next;
+  });
+}
+
+const now = () => new Date().toISOString();
+
+/** Saves the wizard's answers. The letter, if there is one, stays as it is. */
+export function saveCoverLetterAnswers(id: number, answers: unknown): CoverLetter | null {
+  const parsed: CoverLetterAnswers = parse(coverLetterAnswersSchema, answers, "answers");
+  return updateCoverLetter(id, (current) => ({ ...current, answers: parsed }));
+}
+
+/**
+ * Saves a letter an agent (or the template) wrote, replacing any earlier one,
+ * with a copy of the About you answers it was written with.
+ */
+export function saveGeneratedCoverLetter(id: number, generated: unknown): CoverLetter | null {
+  const parsed: GeneratedLetter = parse(generatedLetterSchema, generated, "cover letter");
+  const aboutYou = getAboutYou();
+  return updateCoverLetter(id, (current) => ({
+    ...current,
+    ...parsed,
+    aboutYou,
+    generatedAt: now(),
+    editedAt: null,
+  }));
+}
+
+/** Saves the user's own edits to the letter's text. */
+export function saveCoverLetterText(id: number, letter: unknown): CoverLetter | null {
+  const text = parse(generatedLetterSchema.shape.letter, letter, "cover letter");
+  return updateCoverLetter(id, (current) => ({ ...current, letter: text, editedAt: now() }));
+}
+
+/** Deletes the application's cover letter and the wizard's answers, to start over. */
+export function clearCoverLetter(id: number): boolean {
+  const result = getDb()
+    .prepare(`UPDATE applications SET cover_letter = NULL, updated_at = ${NOW} WHERE id = ?`)
+    .run(id);
+  return Number(result.changes) > 0;
+}
+
+// ---------- About you ----------
+
+/** The About you answers, or null if the user hasn't given them yet. */
+export function getAboutYou(): AboutYou | null {
+  const row = getDb().prepare("SELECT data FROM about_you WHERE id = 1").get() as { data: string } | undefined;
+  if (!row) return null;
+  const parsed = aboutYouSchema.safeParse(JSON.parse(row.data));
+  return parsed.success ? parsed.data : null;
+}
+
+export function saveAboutYou(input: unknown): AboutYou {
+  const about = parse(aboutYouSchema, input, "About you");
+  getDb()
+    .prepare(
+      `INSERT INTO about_you (id, data) VALUES (1, ?)
+       ON CONFLICT (id) DO UPDATE SET data = excluded.data, updated_at = ${NOW}`,
+    )
+    .run(JSON.stringify(about));
+  return about;
+}

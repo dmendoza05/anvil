@@ -63,6 +63,22 @@ You can also ask in your own words:
 - "Add my new job at Example Corp to my profile."
 - "Mark the Acme application as rejected."
 
+## Writing a cover letter
+
+```
+/mcp__anvil__write_cover_letter Acme
+```
+
+Claude follows the [cover-letter-generator skill](../.claude/skills/cover-letter-generator/SKILL.md)
+included in this repo. It reads the job description, your tailored resume (or your master
+resume) and your answers to the app's cover-letter questions, including About you: your voice,
+why you're looking now and a story that isn't on your resume. If you haven't said why you want
+to work there, it asks; it asks about anything else only when the letter needs it. It writes a
+250-400 word letter in your voice, runs `check_cover_letter`, and saves the letter with two
+alternative openings and interview talking points to the application. It uses only facts from
+your profile and your answers: what it knows about the company is the job description and what
+you told it.
+
 ## Chatting in the app
 
 You don't need the terminal to work with Claude. Open Anvil on the computer it runs on and
@@ -77,9 +93,9 @@ application; everywhere else, it's about your resume.
   session, so Claude remembers what you said. Chats are saved in the database: closing the
   panel or reloading keeps them. **New chat** starts over. **Stop** ends an answer and keeps
   what Claude wrote so far.
-- **Permissions.** Claude reads your profile, applications and the resume-writing guide
-  without asking. Before it changes anything (saving your profile or a tailored resume, adding
-  or changing an application, clearing an imported resume) or reads any other file, the panel
+- **Permissions.** Claude reads your profile, applications and the resume and cover-letter writing
+  guides without asking. Before it changes anything (saving your profile or a tailored resume, adding
+  or changing an application, saving a cover letter, clearing an imported resume) or reads any other file, the panel
   asks you: **Allow**, **Allow for this chat** or **Deny**. Unanswered requests are denied
   after 10 minutes. Claude has no other tools in the chat: no shell, no file edits, no web.
 
@@ -105,6 +121,9 @@ like any other, so they also show up in `claude --resume` in this folder.
 | `match_job` | Score a resume against an application's job description by keywords, with matched and missing keywords | No |
 | `find_bullets_missing_numbers` | List bullets with no number, with the questions to ask you, and whether estimates are allowed | No |
 | `analyze_job_posting` | Read a posting: required vs. preferred skills, years and level asked for, work mode, salary, red flags, and your fit (missing skills, skills you rated 1-2) | No |
+| `get_cover_letter` | Read an application's cover-letter answers, your About you, and its letter if there is one | No |
+| `save_cover_letter` | Save the cover letter written for one application, with alternative openings and talking points | Yes |
+| `check_cover_letter` | Check a draft or saved cover letter against the cover-letter-generator checklist | No |
 
 Prompts:
 
@@ -113,6 +132,9 @@ Prompts:
 - `tailor_resume`: runs as `/mcp__anvil__tailor_resume <id or company>`. Tailors your profile to one
   application, following the skill's tailoring steps: pull out the posting's requirements, match
   them to your experience, reorder rather than rewrite, and never add anything you don't have.
+- `write_cover_letter`: runs as `/mcp__anvil__write_cover_letter <id or company>`. Writes a cover
+  letter for one application from your answers and resume, following the cover-letter-generator
+  skill, and saves it to the application.
 
 ## Safety
 
