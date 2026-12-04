@@ -22,7 +22,7 @@ import {
 import { PinnedAlertDialogContent, PinnedDialogFooter, PinnedDialogHeader } from "~/components/pinned-dialog"
 import { Button } from "~/components/ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "~/components/ui/tabs"
-import { findRunningJob, isLocalUser } from "~/lib/agents/jobs.server"
+import { findRevisionJob, findRunningJob, isLocalUser } from "~/lib/agents/jobs.server"
 import {
   clearTailoredResume,
   deleteApplication,
@@ -132,6 +132,8 @@ export async function loader({ params, request }: Route.LoaderArgs) {
             hintsJobId: claudeAvailable
               ? (findRunningJob({ kind: "cover-letter-hints", applicationId: app.id })?.id ?? null)
               : null,
+            /** A paragraph rewrite already going (the editor's ask fixes). */
+            reviseJobId: claudeAvailable ? (findRevisionJob(app.id)?.id ?? null) : null,
           }
         : null,
     /** What to preview without a job description: the saved tailored resume, or the master. */

@@ -14,7 +14,9 @@ import { agentsOffFromCookie } from "~/lib/agent-settings";
 import {
   COVER_LETTER_SKILL,
   importResumePrompt,
+  reviseCoverLetterParagraphPrompt,
   SKILL,
+  type ParagraphRevision,
   suggestCoverLetterHintsPrompt,
   tailorResumePrompt,
   writeCoverLetterPrompt,
@@ -32,7 +34,9 @@ export type AgentTask =
   | { kind: "tailor"; applicationId: number }
   | { kind: "cover-letter"; applicationId: number }
   /** The cover-letter questionnaire's suggestions: runs on its own when the Cover letter tab opens. */
-  | { kind: "cover-letter-hints"; applicationId: number };
+  | { kind: "cover-letter-hints"; applicationId: number }
+  /** One paragraph of the letter, rewritten for an issue the user asked about in the editor. */
+  | ({ kind: "cover-letter-revise"; applicationId: number } & ParagraphRevision);
 export type AgentChoice = { kind: "claude" } | { kind: "provider"; provider: ProviderId; model: string };
 
 export type AgentJob = {
@@ -184,17 +188,23 @@ export function promptFor(task: AgentTask): string {
         ? writeCoverLetterPrompt(String(task.applicationId))
         : task.kind === "cover-letter-hints"
           ? suggestCoverLetterHintsPrompt(String(task.applicationId))
-          : importResumePrompt();
+          : task.kind === "cover-letter-revise"
+            ? reviseCoverLetterParagraphPrompt(String(task.applicationId), task)
+            : importResumePrompt();
   const language = languageInstruction(
     "final message",
-    task.kind === "cover-letter" ? "cover letter" : task.kind === "cover-letter-hints" ? "suggestions" : "resume",
+    task.kind === "cover-letter" || task.kind === "cover-letter-revise"
+      ? "cover letter"
+      : task.kind === "cover-letter-hints"
+        ? "suggestions"
+        : "resume",
   );
   return [base, HEADLESS_NOTE, ...(language ? ["", language] : [])].join("\n");
 }
 
 /** The skill folder a task's instructions point the agent to. */
 export function skillFor(task: AgentTask): string {
-  return task.kind === "cover-letter" || task.kind === "cover-letter-hints" ? COVER_LETTER_SKILL : SKILL;
+  return task.kind.startsWith("cover-letter") ? COVER_LETTER_SKILL : SKILL;
 }
 
 /** The Anvil tools each run may use; everything else is refused. */
@@ -212,6 +222,14 @@ export const TOOLS: Record<AgentTask["kind"], AnvilToolName[]> = {
     "save_cover_letter",
   ],
   "cover-letter-hints": ["get_application", "get_profile", "get_cover_letter_hints", "save_cover_letter_hints"],
+  "cover-letter-revise": [
+    "get_application",
+    "get_profile",
+    "get_skills",
+    "get_cover_letter",
+    "check_cover_letter",
+    "revise_cover_letter_paragraph",
+  ],
 };
 
 const STEP_LABELS: Record<string, string> = {
@@ -233,6 +251,7 @@ const STEP_LABELS: Record<string, string> = {
   save_cover_letter: "Saving the cover letter",
   get_cover_letter_hints: "Reading the current suggestions",
   save_cover_letter_hints: "Saving the suggestions",
+  revise_cover_letter_paragraph: "Saving the paragraph",
   update_application: "Updating the application",
   create_application: "Adding the application",
   read_guide: "Reading the writing guide",
@@ -271,6 +290,11 @@ export function findRunningJob(task: AgentTask): AgentJob | undefined {
   for (const job of store.values()) {
     if (job.key === key && job.status === "running") return job;
   }
+}
+
+/** The paragraph rewrite running for an application, whichever paragraph it is. */
+export function findRevisionJob(applicationId: number): AgentJob | undefined {
+  return findRunningJob({ kind: "cover-letter-revise", applicationId, paragraph: 0, issue: "", excerpt: null, answer: null });
 }
 
 /** Starts a run, or returns the one already running for the same task (whichever agent it uses). */

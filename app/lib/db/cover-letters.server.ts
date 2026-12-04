@@ -4,6 +4,7 @@ import { getDb, transaction } from "./client.server";
 import { ValidationError } from "./validate.server";
 import {
   aboutYouSchema,
+  COVER_LETTER_LIMITS,
   coverLetterAnswersSchema,
   EMPTY_ANSWERS,
   generatedLetterSchema,
@@ -14,6 +15,7 @@ import {
   type GeneratedLetter,
 } from "../cover-letter";
 import { coverLetterHintsSchema, postingHash, ruleHints, type CoverLetterHints } from "../cover-letter-hints";
+import { splitLetter } from "../cover-letter-check";
 import { getProfile } from "./profile.server";
 
 /**
@@ -103,6 +105,26 @@ export function saveGeneratedCoverLetter(id: number, generated: unknown): CoverL
 export function saveCoverLetterText(id: number, letter: unknown): CoverLetter | null {
   const text = parse(generatedLetterSchema.shape.letter, letter, "cover letter");
   return updateCoverLetter(id, (current) => ({ ...current, letter: text, editedAt: now() }));
+}
+
+/**
+ * Replaces one paragraph of the saved letter (counted from 0 after the
+ * greeting, as the cover letter check counts them): an agent's rewrite of a
+ * passage the user asked about. Null when there's no such application.
+ */
+export function reviseCoverLetterParagraph(id: number, paragraph: number, text: unknown): CoverLetter | null {
+  const next = parse(z.string().trim().min(1).max(COVER_LETTER_LIMITS.answer * 2), text, "paragraph");
+  if (/\n\s*\n/.test(next)) throw new ValidationError("The paragraph can't contain blank lines: write one paragraph.");
+  return updateCoverLetter(id, (current) => {
+    if (!current.letter) throw new ValidationError("That application has no cover letter yet.");
+    const { greeting, paragraphs, signOff } = splitLetter(current.letter);
+    if (!Number.isInteger(paragraph) || paragraph < 0 || paragraph >= paragraphs.length) {
+      throw new ValidationError(`There's no paragraph ${paragraph}: the letter has ${paragraphs.length}, counted from 0.`);
+    }
+    paragraphs[paragraph] = next;
+    const letter = [greeting, ...paragraphs, signOff].filter(Boolean).join("\n\n");
+    return { ...current, letter, editedAt: now() };
+  });
 }
 
 /** Deletes the application's cover letter and the wizard's answers, to start over. */

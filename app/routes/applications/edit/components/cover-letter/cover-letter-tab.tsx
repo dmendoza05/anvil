@@ -34,6 +34,8 @@ export type CoverLetterSetup = {
   agentJobId: string | null
   /** An agent run improving the suggestions right now, if any. */
   hintsJobId: string | null
+  /** An agent run rewriting a paragraph of the letter right now, if any. */
+  reviseJobId: string | null
   /** Your name and contact details, for the exported letter's header. */
   sender: Sender
 }
@@ -140,6 +142,8 @@ export function CoverLetterTab({
       <LetterEditor
         // A new letter (rewritten, or drafted again) replaces what's in the editor.
         key={setup.saved.generatedAt ?? "letter"}
+        applicationId={applicationId}
+        reviseJobId={setup.reviseJobId}
         saved={{ ...setup.saved, letter: setup.saved.letter }}
         company={company}
         checkContext={checkContext}

@@ -15,8 +15,14 @@ import type { Finding, Severity } from "./resume-check";
 
 export type { LetterContext } from "./cover-letter-voice-check";
 
-/** A finding, with the paragraph it's in (an index into the letter's paragraphs) when it's about one. */
-export type CoverLetterFinding = Finding & { paragraph?: number };
+/**
+ * A finding, with the paragraph it's in (an index into the letter's paragraphs)
+ * when it's about one. `note` names its message and values, so the editor can
+ * show it in the interface language; `message` is the English, for agents.
+ */
+export type CoverLetterFinding = Finding & { paragraph?: number; note: FindingNote };
+
+export type FindingNote = { id: string; vars?: Record<string, string | number> };
 
 export type CoverLetterCheck = {
   /** Words in the letter's paragraphs, not counting the greeting and sign-off (the skill's 250-400). */
@@ -36,17 +42,17 @@ const SIGN_OFF = /^(sincerely|best|best regards|best wishes|kind regards|warm re
 const GREETING = /^(dear|hi|hello|greetings|to)\b/i;
 
 /** Opening Don'ts. */
-const CLICHE_OPENINGS: [RegExp, string][] = [
-  [/\bI am writing to (apply|express|submit)\b|\bI'm writing to (apply|express)\b/i, '"I am writing to apply…" is the opener the skill says to avoid. Lead with a hook instead.'],
-  [/\b(perfect|ideal|best) (candidate|fit) for\b/i, "Let them decide you're the perfect candidate: show the experience that makes the case."],
-  [/\b(saw|found|came across) (your|the) (job )?(posting|listing|ad|advert|opening)\b/i, "Where you saw the posting isn't news to them. Open with something about them or what you've done."],
+const CLICHE_OPENINGS: [RegExp, string, string][] = [
+  [/\bI am writing to (apply|express|submit)\b|\bI'm writing to (apply|express)\b/i, '"I am writing to apply…" is the opener the skill says to avoid. Lead with a hook instead.', "writingToApply"],
+  [/\b(perfect|ideal|best) (candidate|fit) for\b/i, "Let them decide you're the perfect candidate: show the experience that makes the case.", "perfectCandidate"],
+  [/\b(saw|found|came across) (your|the) (job )?(posting|listing|ad|advert|opening)\b/i, "Where you saw the posting isn't news to them. Open with something about them or what you've done.", "sawPosting"],
 ];
 
 /** Closing Don'ts. */
-const CLICHE_CLOSINGS: [RegExp, string][] = [
-  [/\bI look forward to hearing from you\b/i, '"I look forward to hearing from you" is passive. Suggest a next step instead.'],
-  [/\b(please find|attached is|I have attached|I've attached) (my )?(resume|CV)\b|\bresume (is )?attached\b/i, "They know your resume is attached. Use the space for something they don't know."],
-  [/\bavailable (for an interview )?at your (earliest )?convenience\b/i, '"At your convenience" reads as eager. Suggest a conversation with confidence instead.'],
+const CLICHE_CLOSINGS: [RegExp, string, string][] = [
+  [/\bI look forward to hearing from you\b/i, '"I look forward to hearing from you" is passive. Suggest a next step instead.', "lookForward"],
+  [/\b(please find|attached is|I have attached|I've attached) (my )?(resume|CV)\b|\bresume (is )?attached\b/i, "They know your resume is attached. Use the space for something they don't know.", "resumeAttached"],
+  [/\bavailable (for an interview )?at your (earliest )?convenience\b/i, '"At your convenience" reads as eager. Suggest a conversation with confidence instead.', "atYourConvenience"],
 ];
 
 const CALL_TO_ACTION = /\b(discuss|talk|conversation|meet|meeting|chat|call|connect|interview|speak|share more|walk you through)\b/i;
@@ -120,12 +126,21 @@ export function checkCoverLetter(letter: string, context: LetterContext = {}): C
   const { company } = context;
   const { greeting, paragraphs, signOff } = splitLetter(letter);
   const findings: CoverLetterFinding[] = [];
-  const add = (rule: string, severity: Severity, where: string, message: string, excerpt?: string, paragraph?: number) =>
+  const add = (
+    rule: string,
+    severity: Severity,
+    where: string,
+    message: string,
+    note: FindingNote,
+    excerpt?: string,
+    paragraph?: number,
+  ) =>
     findings.push({
       rule,
       severity,
       where,
       message,
+      note,
       ...(excerpt && { excerpt: short(excerpt, 120) }),
       ...(paragraph !== undefined && { paragraph }),
     });
@@ -138,12 +153,15 @@ export function checkCoverLetter(letter: string, context: LetterContext = {}): C
     i === 0 ? "Opening" : i === paragraphs.length - 1 ? "Closing" : `Paragraph ${i + 1}`;
 
   const placeholder = letter.match(/\[[^\]\n]{1,60}\]/);
-  if (placeholder) add("placeholder", "fix", "Letter", "Fill in or remove the placeholder.", placeholder[0]);
+  if (placeholder) {
+    const at = paragraphs.findIndex((p) => p.includes(placeholder[0]));
+    add("placeholder", "fix", at >= 0 ? whereIs(at) : "Letter", "Fill in or remove the placeholder.", { id: "placeholder" }, placeholder[0], at >= 0 ? at : undefined);
+  }
 
   if (!greeting) {
-    add("greeting", "suggestion", "Greeting", 'Start with a greeting: "Dear [name]," or "Dear Hiring Manager,".');
+    add("greeting", "suggestion", "Greeting", 'Start with a greeting: "Dear [name]," or "Dear Hiring Manager,".', { id: "greetingMissing" });
   } else if (/to whom it may concern/i.test(greeting)) {
-    add("greeting", "fix", "Greeting", '"To Whom It May Concern" is too impersonal. Use a name, "Dear Hiring Manager," or "Dear [Team] Team,".', greeting);
+    add("greeting", "fix", "Greeting", '"To Whom It May Concern" is too impersonal. Use a name, "Dear Hiring Manager," or "Dear [Team] Team,".', { id: "greetingImpersonal" }, greeting);
   }
 
   if (wordCount < COVER_LETTER_LIMITS.minWords || wordCount > COVER_LETTER_LIMITS.maxWords) {
@@ -154,47 +172,51 @@ export function checkCoverLetter(letter: string, context: LetterContext = {}): C
       wordCount < COVER_LETTER_LIMITS.minWords
         ? `${wordCount} words: aim for ${COVER_LETTER_LIMITS.minWords}-${COVER_LETTER_LIMITS.maxWords}. Add a specific result or what draws you to the company.`
         : `${wordCount} words: aim for ${COVER_LETTER_LIMITS.minWords}-${COVER_LETTER_LIMITS.maxWords}. Cut what your resume already says.`,
+      {
+        id: wordCount < COVER_LETTER_LIMITS.minWords ? "tooShort" : "tooLong",
+        vars: { words: wordCount, min: COVER_LETTER_LIMITS.minWords, max: COVER_LETTER_LIMITS.maxWords },
+      },
     );
   }
   if (paragraphs.length > 0 && (paragraphs.length < 3 || paragraphs.length > 4)) {
-    add("paragraphs", "suggestion", "Letter", `${paragraphs.length} paragraph${paragraphs.length === 1 ? "" : "s"}: the skill's structure is 3-4 (opening, 1-2 body paragraphs, closing).`);
+    add("paragraphs", "suggestion", "Letter", `${paragraphs.length} paragraph${paragraphs.length === 1 ? "" : "s"}: the skill's structure is 3-4 (opening, 1-2 body paragraphs, closing).`, { id: "paragraphs", vars: { count: paragraphs.length } });
   }
 
-  for (const [re, message] of CLICHE_OPENINGS) {
+  for (const [re, message, id] of CLICHE_OPENINGS) {
     paragraphs.forEach((p, i) => {
       const hit = p.match(re);
-      if (hit) add("cliche-opening", "fix", whereIs(i), message, hit[0], i);
+      if (hit) add("cliche-opening", "fix", whereIs(i), message, { id }, hit[0], i);
     });
   }
   if (/^I\b/.test(opening)) {
-    add("starts-with-i", "suggestion", "Opening", 'Don\'t start with "I": open with them, or with a hook.', opening, 0);
+    add("starts-with-i", "suggestion", "Opening", 'Don\'t start with "I": open with them, or with a hook.', { id: "startsWithI" }, opening, 0);
   }
 
-  for (const [re, message] of CLICHE_CLOSINGS) {
+  for (const [re, message, id] of CLICHE_CLOSINGS) {
     paragraphs.forEach((p, i) => {
       const hit = p.match(re);
-      if (hit) add("cliche-closing", "fix", whereIs(i), message, hit[0], i);
+      if (hit) add("cliche-closing", "fix", whereIs(i), message, { id }, hit[0], i);
     });
   }
   if (closing && !CALL_TO_ACTION.test(closing)) {
-    add("call-to-action", "suggestion", "Closing", "End with a clear next step, such as a conversation about what you'd bring.", closing, paragraphs.length - 1);
+    add("call-to-action", "suggestion", "Closing", "End with a clear next step, such as a conversation about what you'd bring.", { id: "callToAction" }, undefined, paragraphs.length - 1);
   }
 
   if (body && !/\d/.test(body)) {
-    add("no-metric", "suggestion", "Letter", "No number anywhere. Include at least one specific result (%, users, time saved, team size) if your resume has one.");
+    add("no-metric", "suggestion", "Letter", "No number anywhere. Include at least one specific result (%, users, time saved, team size) if your resume has one.", { id: "noMetric" });
   }
   if (company && body && !namesCompany(body, company)) {
-    add("company", "suggestion", "Letter", `${company} isn't named. Say what specifically draws you to them.`);
+    add("company", "suggestion", "Letter", `${company} isn't named. Say what specifically draws you to them.`, { id: "company", vars: { company } });
   }
 
   if (!signOff) {
-    add("sign-off", "suggestion", "Sign-off", 'End with a sign-off and your name: "Sincerely," then your name.');
+    add("sign-off", "suggestion", "Sign-off", 'End with a sign-off and your name: "Sincerely," then your name.', { id: "signOffMissing" });
   } else if (!signOff.includes("\n")) {
-    add("sign-off", "suggestion", "Sign-off", "Put your name under the sign-off.", signOff);
+    add("sign-off", "suggestion", "Sign-off", "Put your name under the sign-off.", { id: "signOffName" }, signOff);
   }
 
   for (const f of voiceFindings(paragraphs, context)) {
-    add(f.rule, f.severity, f.paragraph === null ? "Letter" : whereIs(f.paragraph), f.message, f.excerpt, f.paragraph ?? undefined);
+    add(f.rule, f.severity, f.paragraph === null ? "Letter" : whereIs(f.paragraph), f.message, f.note, f.excerpt, f.paragraph ?? undefined);
   }
 
   return { wordCount, paragraphs: paragraphs.length, findings };

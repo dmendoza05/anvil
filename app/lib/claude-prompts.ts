@@ -78,6 +78,39 @@ export function writeCoverLetterPrompt(application: string): string {
   ].join("\n")
 }
 
+/** A fix the user asked for in the letter editor: one paragraph, one issue, maybe their answer. */
+export type ParagraphRevision = {
+  /** Counted from 0 after the greeting. */
+  paragraph: number;
+  /** What the check said, in English. */
+  issue: string;
+  /** The phrase it's about. */
+  excerpt: string | null;
+  /** The user's answer to the note's question. */
+  answer: string | null;
+};
+
+/** @param application Application id. */
+export function reviseCoverLetterParagraphPrompt(application: string, r: ParagraphRevision): string {
+  const quote = (text: string) => text.replace(/\s+/g, " ").trim();
+  return [
+    `Rewrite one paragraph of the cover letter for Anvil application ${application}: paragraph ${r.paragraph}, counted from 0 after the greeting.`,
+    "",
+    `What's wrong with it: ${quote(r.issue)}`,
+    ...(r.excerpt ? [`The phrase: "${quote(r.excerpt)}"`] : []),
+    r.answer
+      ? `What I said when asked about it (my words, facts you can use): "${quote(r.answer)}"`
+      : "I didn't add anything: fix it with what my answers and resume already have.",
+    "",
+    `1. Read the letter, my answers and About you with get_cover_letter, the posting with get_application, my resume with get_profile, and ${COVER_LETTER_SKILL}/references/human-voice.md.`,
+    "2. Rewrite only that paragraph so the problem is gone, working in what I said. Keep its job in the letter (opening, body or closing), roughly its length, and my voice: keep my own words where they work. Use only facts from my resume, my answers and what I said here.",
+    "3. Run check_cover_letter on the whole letter with your paragraph in place, with the applicationId, and fix what it flags in your paragraph.",
+    "4. Save it with revise_cover_letter_paragraph. Don't change the other paragraphs or anything else.",
+    "",
+    "Your final message is one short sentence saying what you changed.",
+  ].join("\n");
+}
+
 /** @param application Application id. */
 export function suggestCoverLetterHintsPrompt(application: string): string {
   return [

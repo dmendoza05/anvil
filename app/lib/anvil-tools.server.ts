@@ -550,6 +550,19 @@ export const ANVIL_TOOLS = {
     },
   }),
 
+  revise_cover_letter_paragraph: tool({
+    title: "Revise a cover letter paragraph",
+    description:
+      "Replace one paragraph of an application's saved cover letter with your rewrite: `paragraph` counts from 0 after the greeting, as check_cover_letter's findings do. Plain text, one paragraph, no blank lines. The rest of the letter stays as it is. Returns the check of the whole letter with your paragraph in it.",
+    input: { id, paragraph: z.number().int().min(0), text: z.string() },
+    annotations: { destructiveHint: true, idempotentHint: true },
+    run: ({ id, paragraph, text }) => {
+      if (!db.reviseCoverLetterParagraph(id, paragraph, text)) notFound(id);
+      const app = db.getApplication(id);
+      return { saved: true, applicationId: id, paragraph, ...checkCoverLetter(app?.coverLetter?.letter ?? "", letterContext(app)) };
+    },
+  }),
+
   check_cover_letter: tool({
     title: "Check cover letter",
     description:

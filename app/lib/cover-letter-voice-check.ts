@@ -17,6 +17,8 @@ import type { Severity } from "./resume-check";
 
 export type VoiceFinding = {
   rule: string;
+  /** The message's id and values, for showing it in the interface language. */
+  note: { id: string; vars?: Record<string, string | number> };
   severity: Severity;
   /** Index into the letter's paragraphs; null for the letter as a whole. */
   paragraph: number | null;
@@ -161,24 +163,31 @@ const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
 export function voiceFindings(paragraphs: string[], ctx: LetterContext): VoiceFinding[] {
   const findings: VoiceFinding[] = [];
   const seen = new Set<string>();
-  const add = (rule: string, severity: Severity, paragraph: number | null, message: string, excerpt?: string) => {
+  const add = (
+    rule: string,
+    severity: Severity,
+    paragraph: number | null,
+    message: string,
+    note: VoiceFinding["note"],
+    excerpt?: string,
+  ) => {
     // Two patterns can catch the same sentence: report it once.
     const key = `${rule}|${paragraph}|${excerpt ?? ""}`;
     if (seen.has(key)) return;
     seen.add(key);
-    findings.push({ rule, severity, paragraph, message, ...(excerpt && { excerpt }) });
+    findings.push({ rule, note, severity, paragraph, message, ...(excerpt && { excerpt }) });
   };
 
   paragraphs.forEach((p, i) => {
     for (const re of STOCK) {
       const hit = p.match(re);
-      if (hit) add("stock-phrase", "fix", i, "A stock phrase: any applicant could write it. Say it as you would out loud, or cut it.", hit[0].trim());
+      if (hit) add("stock-phrase", "fix", i, "A stock phrase: any applicant could write it. Say it as you would out loud, or cut it.", { id: "stockPhrase" }, hit[0].trim());
     }
     for (const re of MATCH_NARRATION) {
       const hit = p.match(re);
       if (hit) {
         const sentence = sentences(p).find((s) => s.text.includes(hit[0]))?.text ?? hit[0];
-        add("match-narration", "fix", i, "Spells out how you match the posting. Let the example make the point: they'll see the connection.", sentence);
+        add("match-narration", "fix", i, "Spells out how you match the posting. Let the example make the point: they'll see the connection.", { id: "matchNarration" }, sentence);
       }
     }
   });
@@ -205,6 +214,7 @@ export function voiceFindings(paragraphs: string[], ctx: LetterContext): VoiceFi
             span.length >= 8 ? "fix" : "suggestion",
             i,
             "Copied from the posting. They wrote it, so it tells them nothing new: say what it means to you instead.",
+            { id: "postingEcho" },
             p.slice(toks[runStart].start, toks[runEnd - 1].end),
           );
         }
@@ -242,6 +252,7 @@ export function voiceFindings(paragraphs: string[], ctx: LetterContext): VoiceFi
             "fix",
             i,
             "Repeats your resume, which they'll read anyway. Tell what happened instead: the problem, what you did, what changed.",
+            { id: "resumeEcho" },
             s.text.slice(toks[best[0]].start, toks[best[0] + best[1] - 1].end),
           );
         }
@@ -260,12 +271,12 @@ export function voiceFindings(paragraphs: string[], ctx: LetterContext): VoiceFi
       const inList = [...s.text.matchAll(LIST)].some((m) => new Set(techTerms(m[0], ctx.resume)).size >= 3);
       if (terms.length >= 5 || (inList && terms.length >= 3)) {
         listed = true;
-        add("tool-list", "fix", i, `Lists ${terms.length} tools (${terms.join(", ")}). Your resume has them: name the one that matters here, if any.`, s.text);
+        add("tool-list", "fix", i, `Lists ${terms.length} tools (${terms.join(", ")}). Your resume has them: name the one that matters here, if any.`, { id: "toolList", vars: { count: terms.length, tools: terms.join(", ") } }, s.text);
       }
     }
     const terms = [...new Set(techTerms(p, ctx.resume))];
     if (!listed && terms.length >= 4) {
-      add("tool-list", "suggestion", i, `Names ${terms.length} tools (${terms.join(", ")}). One per paragraph is plenty; the rest are on your resume.`);
+      add("tool-list", "suggestion", i, `Names ${terms.length} tools (${terms.join(", ")}). One per paragraph is plenty; the rest are on your resume.`, { id: "toolsInParagraph", vars: { count: terms.length, tools: terms.join(", ") } });
     }
   });
 
@@ -276,20 +287,20 @@ export function voiceFindings(paragraphs: string[], ctx: LetterContext): VoiceFi
     const avg = mean(lengths);
     const spread = Math.sqrt(mean(lengths.map((n) => (n - avg) ** 2))) / avg;
     if (avg > 22) {
-      add("monotone", "suggestion", null, `Sentences run long (${Math.round(avg)} words on average). Break a few up; a short one after a long one lands.`);
+      add("monotone", "suggestion", null, `Sentences run long (${Math.round(avg)} words on average). Break a few up; a short one after a long one lands.`, { id: "longSentences", vars: { words: Math.round(avg) } });
     } else if (spread < 0.3) {
-      add("monotone", "suggestion", null, `Sentences are all about the same length (${Math.round(avg)} words). Vary them: a short one stands out.`);
+      add("monotone", "suggestion", null, `Sentences are all about the same length (${Math.round(avg)} words). Vary them: a short one stands out.`, { id: "sameLength", vars: { words: Math.round(avg) } });
     }
   }
   const dashes = (body.match(/—/g) ?? []).length;
-  if (dashes > 2) add("dashes", "suggestion", null, `${dashes} em dashes. Use a period or comma for most of them.`);
+  if (dashes > 2) add("dashes", "suggestion", null, `${dashes} em dashes. Use a period or comma for most of them.`, { id: "dashes", vars: { count: dashes } });
 
   if (ctx.voice?.formality === "conversational" && body && !/\b\w+['’](?:m|re|ve|ll|d)\b|n['’]t\b/i.test(body)) {
-    add("contractions", "suggestion", null, "No contractions, but About you says conversational. Write I'm, I've, don't where you'd say them.");
+    add("contractions", "suggestion", null, "No contractions, but About you says conversational. Write I'm, I've, don't where you'd say them.", { id: "contractions" });
   }
   const words = body.trim() ? body.trim().split(/\s+/).length : 0;
   if (ctx.voice?.style === "concise" && words > 300) {
-    add("concise", "suggestion", null, `${words} words, and About you says concise: aim for 250-300.`);
+    add("concise", "suggestion", null, `${words} words, and About you says concise: aim for 250-300.`, { id: "concise", vars: { words } });
   }
 
   return findings;

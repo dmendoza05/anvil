@@ -1,61 +1,136 @@
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { useFetcher } from "react-router"
-import {
-  IconAlertTriangle,
-  IconCheck,
-  IconCircleCheck,
-  IconCopy,
-  IconDownload,
-  IconFileText,
-  IconLoader2,
-  IconPencil,
-} from "@tabler/icons-react"
+import { IconCheck, IconCopy, IconDownload, IconFileText, IconLoader2, IconPencil } from "@tabler/icons-react"
 
 import { Badge } from "~/components/ui/badge"
 import { Button } from "~/components/ui/button"
+import { Input } from "~/components/ui/input"
 import { Textarea } from "~/components/ui/textarea"
-import { checkCoverLetter, splitLetter, type LetterContext } from "~/lib/cover-letter-check"
 import {
-  COMPANY_STAGES,
-  COVER_LETTER_LIMITS,
-  INDUSTRIES,
-  OPENINGS,
-  recipientParts,
-  SCENARIOS,
-  type CoverLetter,
-} from "~/lib/cover-letter"
+  checkCoverLetter,
+  splitLetter,
+  type CoverLetterFinding,
+  type LetterContext,
+} from "~/lib/cover-letter-check"
+import { COVER_LETTER_LIMITS, recipientParts, type CoverLetter, type OpeningKind } from "~/lib/cover-letter"
 import { formatDate } from "~/lib/format-date"
+import { useT, type MessageKey } from "~/lib/i18n"
+import {
+  dropIfEmpty,
+  excerptText,
+  fromDoc,
+  paragraphIndexes,
+  placeOf,
+  removeSentence,
+  replaceDashes,
+  replaceSentence,
+  setParagraph,
+  toDoc,
+  type LetterDoc,
+  type NotePlace,
+} from "./letter-doc"
 import { letterAsText, letterExport, letterFileName, saveBlob, type Sender } from "./letter-export"
+import { NoteCard, type AskFix, type QuickFix } from "./letter-notes"
+import { useAgentRun } from "./use-agent-run"
 
 type SaveResult = { intent: string; error: string | null }
 
+/** The question a note asks, for the passages only the user can make personal. */
+const QUESTIONS: Record<string, MessageKey> = {
+  resumeEcho: "coverLetter.editor.questions.whatHappened",
+  postingEcho: "coverLetter.editor.questions.yourWords",
+  toolList: "coverLetter.editor.questions.oneTool",
+  toolsInParagraph: "coverLetter.editor.questions.oneTool",
+  matchNarration: "coverLetter.editor.questions.example",
+  stockPhrase: "coverLetter.editor.questions.outLoud",
+  writingToApply: "coverLetter.editor.questions.opening",
+  perfectCandidate: "coverLetter.editor.questions.opening",
+  sawPosting: "coverLetter.editor.questions.opening",
+  startsWithI: "coverLetter.editor.questions.opening",
+  callToAction: "coverLetter.editor.questions.nextStep",
+  lookForward: "coverLetter.editor.questions.nextStep",
+  resumeAttached: "coverLetter.editor.questions.nextStep",
+  atYourConvenience: "coverLetter.editor.questions.nextStep",
+  placeholder: "coverLetter.editor.questions.placeholder",
+}
+
+/** Notes whose sentence can simply go. */
+const REMOVABLE = new Set([
+  "stockPhrase",
+  "matchNarration",
+  "writingToApply",
+  "perfectCandidate",
+  "sawPosting",
+  "lookForward",
+  "resumeAttached",
+  "atYourConvenience",
+])
+
+const noteKey = (f: CoverLetterFinding) => `${f.note.id}|${f.paragraph ?? ""}|${f.excerpt ?? ""}`
+
 /**
- * The last step: the letter, editable, with the skill's checklist updating as
- * you type, the alternative openings to swap in, the interview talking points,
- * and export (PDF, .txt, copy). Edits are yours until you save them.
+ * The last step: the letter laid out like the page it exports to, one
+ * editable block per paragraph, with the check's notes beside the paragraph
+ * they're about. A note can fix its passage in one click, or ask a question
+ * and have the agent rewrite just that paragraph with the answer. The toolbar
+ * switches the opening, counts words and exports. Edits are yours until saved.
  */
 export function LetterEditor({
+  applicationId,
   saved,
   company,
   checkContext,
   sender,
   applicationPath,
+  reviseJobId,
   onChangeAnswers,
 }: {
+  applicationId: number
   saved: CoverLetter & { letter: string }
   company: string
   /** What the check compares the letter with: the posting, the resume, the voice. */
   checkContext: LetterContext
   sender: Sender
   applicationPath: string
+  /** A paragraph rewrite already running (another tab, or before a reload). */
+  reviseJobId: string | null
   onChangeAnswers: () => void
 }) {
-  const [text, setText] = useState(saved.letter)
-  const dirty = text !== saved.letter
+  const t = useT()
+  const [doc, setDoc] = useState<LetterDoc>(() => toDoc(saved.letter))
+  const [baseline, setBaseline] = useState(() => fromDoc(toDoc(saved.letter)))
+  const text = fromDoc(doc)
+  const dirty = text !== baseline
   const save = useFetcher<SaveResult>()
   const clear = useFetcher<SaveResult>()
   const saving = save.state !== "idle"
   const saveError = save.data?.intent === "cover-letter-text" ? save.data.error : null
+  const [dismissed, setDismissed] = useState<Set<string>>(new Set())
+  const paragraphRefs = useRef<(HTMLTextAreaElement | null)[]>([])
+
+  // The opening the letter came with, to switch back to after trying an alternative.
+  const [firstOpening] = useState(() => toDoc(saved.letter).paragraphs[0] ?? "")
+
+  // ---------- paragraph rewrites ----------
+  const run = useAgentRun(reviseJobId)
+  /** The paragraph being rewritten: where it is in the doc, and in the saved letter. */
+  const [revising, setRevising] = useState<{ doc: number; saved: number; note: string } | null>(null)
+
+  // The saved letter changed (saved here, or rewritten by the agent): take it in.
+  useEffect(() => {
+    const next = fromDoc(toDoc(saved.letter))
+    if (next === baseline) return
+    if (revising && run.status === "done") {
+      // Only the rewritten paragraph: other edits made meanwhile stay.
+      const rewritten = splitLetter(saved.letter).paragraphs[revising.saved]
+      if (rewritten) setDoc((d) => setParagraph(d, revising.doc, rewritten))
+      setRevising(null)
+    } else if (!dirty) {
+      setDoc(toDoc(saved.letter))
+    }
+    setBaseline(next)
+    // Runs when the saved letter changes; the rest is read as it is then.
+  }, [saved.letter])
 
   // Warn before leaving the page with unsaved edits.
   useEffect(() => {
@@ -66,7 +141,14 @@ export function LetterEditor({
   }, [dirty])
 
   const check = useMemo(() => checkCoverLetter(text, checkContext), [text, checkContext])
-  const opening = useMemo(() => splitLetter(text).paragraphs[0] ?? "", [text])
+  const indexes = useMemo(() => paragraphIndexes(doc, text), [doc, text])
+  const visible = check.findings.filter((f) => !dismissed.has(noteKey(f)) && f.rule !== "length")
+  const placed = visible.map((f) => ({ finding: f, place: placeOf(f, indexes) }))
+  const notesAt = (match: (p: NotePlace) => boolean) => placed.filter((n) => match(n.place)).map((n) => n.finding)
+
+  const saveLetter = () =>
+    save.submit({ intent: "cover-letter-text", letter: text }, { method: "post", action: applicationPath })
+
   const exported = () =>
     letterExport({
       sender,
@@ -75,202 +157,349 @@ export function LetterEditor({
       recipientTitle: recipientParts(saved.answers.recipient).title,
       letter: text,
     })
-
-  const swapOpening = (next: string) => setText((t) => replaceOpening(t, next))
+  const page = exported()
 
   const leave = (then: () => void) => {
-    if (!dirty || confirm("Leave without saving your edits to the letter?")) then()
+    if (!dirty || confirm(t("coverLetter.editor.leaveConfirm"))) then()
   }
 
-  return (
-    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
-      <section aria-labelledby="letter-heading" className="flex min-w-0 flex-col gap-4">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="flex flex-col gap-1">
-            <h2 id="letter-heading" className="text-lg font-semibold">
-              Your cover letter
-            </h2>
-            <p className="text-sm text-muted-foreground">
-              {saved.editedAt
-                ? `Edited ${formatDate(saved.editedAt)}`
-                : saved.generatedAt
-                  ? `Written ${formatDate(saved.generatedAt)}`
-                  : "Saved"}
-              {saved.approach &&
-                ` · ${[
-                  INDUSTRIES[saved.approach.industry],
-                  saved.approach.stage && COMPANY_STAGES[saved.approach.stage],
-                  SCENARIOS[saved.approach.scenario],
-                  `${OPENINGS[saved.approach.opening].toLowerCase()} opening`,
-                ]
-                  .filter(Boolean)
-                  .join(" · ")}`}
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Button variant="outline" size="sm" onClick={() => leave(onChangeAnswers)}>
-              <IconPencil />
-              Change answers or rewrite
-            </Button>
-          </div>
-        </div>
+  // ---------- what each note offers ----------
+  function fixesFor(f: CoverLetterFinding, place: NotePlace): QuickFix[] {
+    const phrase = excerptText(f.excerpt)
+    const id = f.note.id
+    if (place.kind === "paragraph" && phrase) {
+      const paragraph = doc.paragraphs[place.index]
+      if (!paragraph.includes(phrase)) return []
+      const set = (value: string) => setDoc((d) => setParagraph(d, place.index, value))
+      const fixes: QuickFix[] = []
+      if (id === "lookForward") {
+        const line = t("coverLetter.editor.nextStepLine", { company })
+        fixes.push({ label: t("coverLetter.editor.useLine", { line }), apply: () => set(replaceSentence(paragraph, phrase, line)) })
+      }
+      if (REMOVABLE.has(id)) {
+        fixes.push({ label: t("coverLetter.editor.removeSentence"), apply: () => set(removeSentence(paragraph, phrase)) })
+      }
+      return fixes
+    }
+    if (id === "greetingMissing" || id === "greetingImpersonal") {
+      const greeting = t("coverLetter.outline.dearHiringManager")
+      return [{ label: t("coverLetter.editor.useGreeting", { greeting }), apply: () => setDoc((d) => ({ ...d, greeting })) }]
+    }
+    if (id === "signOffMissing" || id === "signOffName") {
+      const signOff = t("coverLetter.outline.signOff", { name: sender.name })
+      return [{ label: t("coverLetter.editor.addSignOff"), apply: () => setDoc((d) => ({ ...d, signOff })) }]
+    }
+    if (id === "dashes") {
+      return [
+        {
+          label: t("coverLetter.editor.replaceDashes"),
+          apply: () => setDoc((d) => ({ ...d, paragraphs: d.paragraphs.map(replaceDashes) })),
+        },
+      ]
+    }
+    return []
+  }
 
-        <Textarea
-          aria-label="Cover letter"
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          maxLength={COVER_LETTER_LIMITS.letter}
-          className="field-sizing-content min-h-[32rem] p-5 text-[15px] leading-relaxed"
-          onKeyDown={(e) => {
-            // Cmd/Ctrl+S saves, as in any editor.
-            if (e.key === "s" && (e.metaKey || e.ctrlKey)) {
-              e.preventDefault()
-              document.getElementById("save-letter")?.click()
-            }
-          }}
+  function askFor(f: CoverLetterFinding, place: NotePlace): AskFix | null {
+    const question = QUESTIONS[f.note.id]
+    if (!question || place.kind !== "paragraph" || f.paragraph === undefined || !run.usable) return null
+    const key = noteKey(f)
+    const mine = revising?.note === key
+    return {
+      question: t(question),
+      agentName: run.agentName,
+      disabled: run.busy || saving,
+      busy: mine && run.busy,
+      error: mine && run.status === "failed" ? (run.job?.result ?? "") : null,
+      run: async (answer) => {
+        // The agent rewrites the saved letter: save edits first.
+        if (dirty) await saveLetter()
+        setRevising({ doc: place.index, saved: f.paragraph!, note: key })
+        run.start({
+          task: "cover-letter-revise",
+          applicationId: String(applicationId),
+          paragraph: String(f.paragraph),
+          issue: f.message,
+          excerpt: excerptText(f.excerpt) ?? "",
+          answer,
+        })
+      },
+    }
+  }
+
+  function showFor(f: CoverLetterFinding, place: NotePlace): (() => void) | null {
+    const phrase = excerptText(f.excerpt)
+    if (place.kind !== "paragraph" || !phrase) return null
+    return () => {
+      const area = paragraphRefs.current[place.index]
+      const at = area?.value.indexOf(phrase) ?? -1
+      if (!area || at < 0) return
+      area.focus()
+      area.setSelectionRange(at, at + phrase.length)
+    }
+  }
+
+  const notes = (findings: CoverLetterFinding[]) =>
+    findings.map((f) => {
+      const place = placeOf(f, indexes)
+      return (
+        <NoteCard
+          key={noteKey(f)}
+          finding={f}
+          fixes={fixesFor(f, place)}
+          ask={askFor(f, place)}
+          onShow={showFor(f, place)}
+          onDismiss={() => setDismissed((d) => new Set(d).add(noteKey(f)))}
         />
+      )
+    })
 
-        <div className="flex flex-wrap items-center gap-2">
-          <save.Form method="post" action={applicationPath}>
-            <input type="hidden" name="intent" value="cover-letter-text" />
-            <input type="hidden" name="letter" value={text} />
-            <Button id="save-letter" type="submit" disabled={!dirty || saving || !text.trim()}>
-              {saving ? <IconLoader2 className="animate-spin" /> : <IconCheck />}
-              {saving ? "Saving…" : dirty ? "Save letter" : "Saved"}
-            </Button>
-          </save.Form>
-          {dirty && (
-            <Button variant="ghost" onClick={() => setText(saved.letter)}>
-              Discard edits
-            </Button>
-          )}
-          <span className="mx-1 hidden h-6 border-s sm:block" aria-hidden />
+  // ---------- where the notes go ----------
+  const wide = useWideLayout()
+  const pageRef = useRef<HTMLDivElement>(null)
+  const anchors = useRef<Record<string, HTMLElement | null>>({})
+  const groupRefs = useRef<Record<string, HTMLElement | null>>({})
+  const anchor = (key: string) => (el: HTMLElement | null) => {
+    anchors.current[key] = el
+  }
+  const groups: Record<string, CoverLetterFinding[]> = {
+    letter: notesAt((p) => p.kind === "letter" || p.kind === "greeting"),
+    ...Object.fromEntries(doc.paragraphs.map((_, i) => [`p${i}`, notesAt((p) => p.kind === "paragraph" && p.index === i)])),
+    signOff: notesAt((p) => p.kind === "signOff"),
+  }
+  // The letter's group always shows: it carries the Notes heading.
+  const groupKeys = Object.keys(groups).filter((k) => k === "letter" || groups[k].length > 0)
+
+  function noteGroup(key: string) {
+    const list = notes(groups[key] ?? [])
+    if (key !== "letter") return list
+    return (
+      <>
+        <div className="flex items-baseline justify-between gap-2">
+          <h3 className="text-sm font-medium">{t("coverLetter.editor.notesTitle")}</h3>
+          <span className="text-xs text-muted-foreground tabular-nums">
+            {t("coverLetter.editor.notesCount", { count: visible.length })}
+          </span>
+        </div>
+        {visible.length === 0 ? <p className="text-xs text-muted-foreground">{t("coverLetter.editor.nothingToFix")}</p> : list}
+      </>
+    )
+  }
+
+  // Each group starts level with its part of the letter, or just below the group above it.
+  const [tops, setTops] = useState<Record<string, number>>({})
+  const [marginHeight, setMarginHeight] = useState(0)
+  const [pageHeight, setPageHeight] = useState(0)
+  const layoutNotes = () => {
+    if (!wide || !pageRef.current) return
+    const next: Record<string, number> = {}
+    let bottom = -Infinity
+    for (const key of groupKeys) {
+      const at = anchors.current[key]
+      const group = groupRefs.current[key]
+      if (!at || !group) continue
+      const top = Math.max(at.offsetTop - (key === "letter" ? 40 : 0), bottom + 8, 0)
+      next[key] = top
+      bottom = top + group.offsetHeight
+    }
+    const height = Math.max(bottom, 0)
+    const ownHeight = pageRef.current.offsetHeight - Math.max(0, marginHeight - pageHeight)
+    if (JSON.stringify(next) !== JSON.stringify(tops)) setTops(next)
+    if (height !== marginHeight) setMarginHeight(height)
+    if (ownHeight !== pageHeight) setPageHeight(ownHeight)
+  }
+  useLayoutEffect(layoutNotes)
+  useEffect(() => {
+    if (!wide) return
+    const observer = new ResizeObserver(() => layoutNotes())
+    if (pageRef.current) observer.observe(pageRef.current)
+    for (const el of Object.values(groupRefs.current)) if (el) observer.observe(el)
+    return () => observer.disconnect()
+  })
+
+  // ---------- layout ----------
+  const { minWords, maxWords } = COVER_LETTER_LIMITS
+  const inRange = check.wordCount >= minWords && check.wordCount <= maxWords
+  const openings: { kind: OpeningKind | null; text: string }[] = [
+    { kind: saved.approach?.opening ?? null, text: firstOpening },
+    ...saved.alternatives.map((a) => ({ kind: a.opening, text: a.text })),
+  ].filter((o, i, all) => o.text.trim() && all.findIndex((x) => x.text.trim() === o.text.trim()) === i)
+
+  return (
+    <div className="flex flex-col gap-4">
+      {/* Toolbar */}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <div className="flex min-w-0 flex-col">
+          <h2 className="text-lg font-semibold">{t("coverLetter.editor.title")}</h2>
+          <p className="text-xs text-muted-foreground" aria-live="polite">
+            {saving
+              ? t("coverLetter.editor.saving")
+              : dirty
+                ? t("coverLetter.editor.unsaved")
+                : saved.editedAt
+                  ? t("coverLetter.editor.edited", { date: formatDate(saved.editedAt) })
+                  : saved.generatedAt
+                    ? t("coverLetter.editor.written", { date: formatDate(saved.generatedAt) })
+                    : t("coverLetter.editor.saved")}
+          </p>
+        </div>
+        {openings.length > 1 && (
+          <div role="group" aria-label={t("coverLetter.editor.opening")} className="flex flex-wrap items-center gap-1">
+            <span className="text-xs text-muted-foreground">{t("coverLetter.editor.opening")}</span>
+            {openings.map((o, i) => {
+              const active = doc.paragraphs[0]?.trim() === o.text.trim()
+              return (
+                <Button
+                  key={i}
+                  size="xs"
+                  variant={active ? "secondary" : "ghost"}
+                  aria-pressed={active}
+                  title={o.text}
+                  onClick={() => setDoc((d) => ({ ...d, paragraphs: [o.text, ...d.paragraphs.slice(1)] }))}
+                >
+                  {o.kind ? t(`coverLetter.openings.${o.kind}`) : t("coverLetter.editor.yourOpening")}
+                </Button>
+              )
+            })}
+          </div>
+        )}
+        <Badge variant={inRange ? "secondary" : "outline"} className="tabular-nums">
+          {t("coverLetter.editor.words", { count: check.wordCount, min: minWords, max: maxWords })}
+        </Badge>
+        <div className="ms-auto flex flex-wrap items-center gap-2">
           <ExportButtons build={exported} text={text} name={sender.name} company={company} />
-          {saveError && (
-            <p role="alert" className="w-full text-sm text-destructive">
-              Couldn't save: {saveError}
-            </p>
-          )}
+          <Button size="sm" disabled={!dirty || saving || !text.trim()} onClick={saveLetter}>
+            {saving ? <IconLoader2 className="animate-spin" /> : <IconCheck />}
+            {t("coverLetter.editor.save")}
+          </Button>
+        </div>
+      </div>
+      {saveError && (
+        <p role="alert" className="text-sm text-destructive">
+          {t("coverLetter.editor.saveError", { error: saveError })}
+        </p>
+      )}
+
+      {/* The page, with its notes beside each part: in a margin on wide screens, under the part on narrow ones */}
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-x-6 xl:grid-cols-[minmax(0,48rem)_20rem]">
+        <div ref={pageRef} className="relative flex flex-col rounded-xl border bg-background px-6 pt-10 pb-10 sm:px-12">
+          <div ref={anchor("letter")}>
+            <p className="text-lg font-semibold">{sender.name}</p>
+            {page.contacts.length > 0 && <p className="text-xs text-muted-foreground">{page.contacts.join(" | ")}</p>}
+            <p className="mt-6 text-sm">{page.date}</p>
+            <div className="mt-4 text-sm">
+              {page.recipient.map((line) => (
+                <p key={line}>{line}</p>
+              ))}
+            </div>
+            <Input
+              aria-label={t("coverLetter.editor.greeting")}
+              value={doc.greeting}
+              onChange={(e) => setDoc((d) => ({ ...d, greeting: e.target.value }))}
+              className="mt-6 h-auto border-transparent bg-transparent px-1 py-1 text-[15px] hover:bg-muted/50 focus-visible:bg-muted/30"
+            />
+          </div>
+          {!wide && <div className="my-3 flex flex-col gap-2">{noteGroup("letter")}</div>}
+
+          {doc.paragraphs.map((paragraph, i) => {
+            const rewriting = revising?.doc === i && run.busy
+            return (
+              <div key={i} ref={anchor(`p${i}`)} className="pt-3">
+                <Textarea
+                  ref={(el) => {
+                    paragraphRefs.current[i] = el
+                  }}
+                  aria-label={t("coverLetter.editor.paragraph", { n: i + 1 })}
+                  value={paragraph}
+                  readOnly={rewriting}
+                  maxLength={COVER_LETTER_LIMITS.letter}
+                  onChange={(e) => setDoc((d) => setParagraph(d, i, e.target.value))}
+                  onBlur={() => setDoc((d) => dropIfEmpty(d, i))}
+                  onKeyDown={(e) => {
+                    // Cmd/Ctrl+S saves, as in any editor.
+                    if (e.key === "s" && (e.metaKey || e.ctrlKey)) {
+                      e.preventDefault()
+                      if (dirty && !saving) saveLetter()
+                    }
+                  }}
+                  className={`min-h-0 rounded-md border-transparent bg-transparent px-1 py-1 text-[15px] leading-relaxed hover:bg-muted/50 focus-visible:bg-muted/30 ${
+                    rewriting ? "animate-pulse opacity-60" : ""
+                  }`}
+                />
+                {!wide && <div className="mt-2 flex flex-col gap-2 empty:hidden">{noteGroup(`p${i}`)}</div>}
+              </div>
+            )
+          })}
+
+          <div ref={anchor("signOff")} className="pt-3">
+            <Textarea
+              aria-label={t("coverLetter.editor.signOff")}
+              value={doc.signOff}
+              onChange={(e) => setDoc((d) => ({ ...d, signOff: e.target.value }))}
+              className="min-h-0 rounded-md border-transparent bg-transparent px-1 py-1 text-[15px] hover:bg-muted/50 focus-visible:bg-muted/30"
+            />
+            {!wide && <div className="mt-2 flex flex-col gap-2 empty:hidden">{noteGroup("signOff")}</div>}
+          </div>
+          {/* Notes run past the page's end: keep the page as long as its margin. */}
+          {wide && <div aria-hidden style={{ height: Math.max(0, marginHeight - pageHeight) }} />}
         </div>
 
+        {wide && (
+          <div className="relative" style={{ height: marginHeight }}>
+            {groupKeys.map((key) => (
+              <div
+                key={key}
+                ref={(el) => {
+                  groupRefs.current[key] = el
+                }}
+                className="absolute inset-x-0 flex flex-col gap-2"
+                style={{ top: tops[key] ?? 0, visibility: key in tops ? "visible" : "hidden" }}
+              >
+                {noteGroup(key)}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <p className="text-xs text-muted-foreground xl:max-w-3xl">{t("coverLetter.editor.checkHint")}</p>
+
+      <div className="flex flex-wrap items-center gap-2">
+        {dirty && (
+          <Button variant="ghost" size="sm" onClick={() => setDoc(toDoc(baseline))}>
+            {t("coverLetter.editor.discard")}
+          </Button>
+        )}
+        <Button variant="outline" size="sm" onClick={() => leave(onChangeAnswers)}>
+          <IconPencil />
+          {t("coverLetter.editor.changeAnswers")}
+        </Button>
         <clear.Form
           method="post"
           action={applicationPath}
           onSubmit={(e) => {
-            if (!confirm("Delete this cover letter and your answers for this job, and start over?")) e.preventDefault()
+            if (!confirm(t("coverLetter.editor.startOverConfirm"))) e.preventDefault()
           }}
         >
           <input type="hidden" name="intent" value="cover-letter-clear" />
           <Button type="submit" variant="ghost" size="sm" className="text-muted-foreground">
-            Start over
+            {t("coverLetter.editor.startOver")}
           </Button>
         </clear.Form>
-      </section>
+      </div>
 
-      <aside className="flex flex-col gap-6 xl:sticky xl:top-0">
-        <Checklist wordCount={check.wordCount} findings={check.findings} />
-
-        {saved.alternatives.length > 0 && (
-          <section className="flex flex-col gap-3 text-sm">
-            <h3 className="font-medium">Other openings</h3>
-            {saved.alternatives.map((alt) => {
-              const inUse = opening.trim() === alt.text.trim()
-              return (
-                <div key={alt.text} className="flex flex-col gap-2 rounded-xl border p-3">
-                  <p className="text-xs text-muted-foreground">{OPENINGS[alt.opening]}</p>
-                  <p>{alt.text}</p>
-                  <Button
-                    variant="outline"
-                    size="xs"
-                    className="self-start"
-                    disabled={inUse}
-                    onClick={() => swapOpening(alt.text)}
-                  >
-                    {inUse ? "In use" : "Use this opening"}
-                  </Button>
-                </div>
-              )
-            })}
-            <p className="text-xs text-muted-foreground">
-              Swapping replaces the letter's first paragraph. Save to keep it; Discard edits brings the old one back.
-            </p>
-          </section>
-        )}
-
-        {saved.talkingPoints.length > 0 && (
-          <section className="flex flex-col gap-2 text-sm">
-            <h3 className="font-medium">For the interview</h3>
-            <p className="text-xs text-muted-foreground">Be ready to say more about what the letter claims.</p>
-            <ul className="list-disc space-y-1 pl-5">
-              {saved.talkingPoints.map((point) => (
-                <li key={point}>{point}</li>
-              ))}
-            </ul>
-          </section>
-        )}
-      </aside>
+      {saved.talkingPoints.length > 0 && (
+        <section className="flex flex-col gap-2 text-sm xl:max-w-3xl">
+          <h3 className="font-medium">{t("coverLetter.editor.talkingPoints")}</h3>
+          <p className="text-xs text-muted-foreground">{t("coverLetter.editor.talkingPointsHint")}</p>
+          <ul className="list-disc space-y-1 pl-5">
+            {saved.talkingPoints.map((point) => (
+              <li key={point}>{point}</li>
+            ))}
+          </ul>
+        </section>
+      )}
     </div>
-  )
-}
-
-/** Replaces the letter's first paragraph (after the greeting) with another opening. */
-export function replaceOpening(letter: string, opening: string): string {
-  const { greeting, paragraphs, signOff } = splitLetter(letter)
-  const body = paragraphs.length ? [opening.trim(), ...paragraphs.slice(1)] : [opening.trim()]
-  return [greeting, ...body, signOff].filter(Boolean).join("\n\n")
-}
-
-function Checklist({ wordCount, findings }: { wordCount: number; findings: ReturnType<typeof checkCoverLetter>["findings"] }) {
-  const { minWords, maxWords } = COVER_LETTER_LIMITS
-  const inRange = wordCount >= minWords && wordCount <= maxWords
-  const fixes = findings.filter((f) => f.severity === "fix" && f.rule !== "length")
-  const suggestions = findings.filter((f) => f.severity === "suggestion")
-
-  return (
-    <section aria-live="polite" className="flex flex-col gap-3 rounded-xl border p-4 text-sm">
-      <div className="flex items-center justify-between gap-2">
-        <h3 className="font-medium">Checklist</h3>
-        <Badge variant={inRange ? "secondary" : "outline"} className="tabular-nums">
-          {wordCount} / {minWords}–{maxWords} words
-        </Badge>
-      </div>
-      <div className="h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden>
-        <div
-          className={`h-full rounded-full ${inRange ? "bg-primary" : "bg-amber-500"}`}
-          style={{ width: `${Math.min(100, (wordCount / maxWords) * 100)}%` }}
-        />
-      </div>
-      {!inRange && (
-        <p className="text-xs text-muted-foreground">
-          {wordCount < minWords ? "A little short: add a specific result or what draws you to them." : "Too long: cut what your resume already says."}
-        </p>
-      )}
-      {fixes.length === 0 && suggestions.length === 0 ? (
-        <p className="flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400">
-          <IconCircleCheck className="size-4" aria-hidden />
-          {inRange ? "Nothing to fix." : "Nothing else to fix."}
-        </p>
-      ) : (
-        <ul className="flex flex-col gap-2">
-          {[...fixes, ...suggestions].map((f, i) => (
-            <li key={`${f.rule}-${i}`} className="flex gap-2">
-              <IconAlertTriangle
-                className={`mt-0.5 size-4 shrink-0 ${f.severity === "fix" ? "text-destructive" : "text-amber-600 dark:text-amber-400"}`}
-                aria-label={f.severity === "fix" ? "Fix" : "Suggestion"}
-              />
-              <span>
-                <span className="text-muted-foreground">{f.where}: </span>
-                {f.message}
-                {f.excerpt && <span className="block truncate text-xs text-muted-foreground">“{f.excerpt}”</span>}
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
-      <p className="text-xs text-muted-foreground">
-        It checks what a program can. Read it once more as the hiring manager: would you want to meet this person?
-      </p>
-    </section>
   )
 }
 
@@ -285,6 +514,7 @@ function ExportButtons({
   name: string
   company: string
 }) {
+  const t = useT()
   const [pdfState, setPdfState] = useState<"idle" | "busy" | "failed">("idle")
   const [copied, setCopied] = useState(false)
 
@@ -292,6 +522,30 @@ function ExportButtons({
     <>
       <Button
         variant="outline"
+        size="sm"
+        aria-label={copied ? t("coverLetter.editor.copied") : t("coverLetter.editor.copyLetter")}
+        onClick={async () => {
+          await navigator.clipboard.writeText(text.trim())
+          setCopied(true)
+          setTimeout(() => setCopied(false), 2000)
+        }}
+      >
+        {copied ? <IconCheck /> : <IconCopy />}
+        {copied ? t("coverLetter.editor.copied") : t("coverLetter.editor.copy")}
+      </Button>
+      <Button
+        variant="outline"
+        size="sm"
+        onClick={() =>
+          saveBlob(new Blob([letterAsText(build())], { type: "text/plain;charset=utf-8" }), letterFileName(name, company, "txt"))
+        }
+      >
+        <IconFileText />
+        .txt
+      </Button>
+      <Button
+        variant="outline"
+        size="sm"
         disabled={pdfState === "busy"}
         onClick={async () => {
           setPdfState("busy")
@@ -306,29 +560,21 @@ function ExportButtons({
         }}
       >
         {pdfState === "busy" ? <IconLoader2 className="animate-spin" /> : <IconDownload />}
-        {pdfState === "failed" ? "Couldn't make the PDF, try again" : "PDF"}
-      </Button>
-      <Button
-        variant="outline"
-        onClick={() =>
-          saveBlob(new Blob([letterAsText(build())], { type: "text/plain;charset=utf-8" }), letterFileName(name, company, "txt"))
-        }
-      >
-        <IconFileText />
-        .txt
-      </Button>
-      <Button
-        variant="outline"
-        aria-label={copied ? "Copied" : "Copy the letter"}
-        onClick={async () => {
-          await navigator.clipboard.writeText(text.trim())
-          setCopied(true)
-          setTimeout(() => setCopied(false), 2000)
-        }}
-      >
-        {copied ? <IconCheck /> : <IconCopy />}
-        {copied ? "Copied" : "Copy"}
+        {pdfState === "failed" ? t("coverLetter.editor.pdfFailed") : t("coverLetter.editor.pdf")}
       </Button>
     </>
   )
+}
+
+/** Wide enough for the notes to sit in a margin beside the page (Tailwind's xl). */
+function useWideLayout(): boolean {
+  const [wide, setWide] = useState(false)
+  useEffect(() => {
+    const query = window.matchMedia("(min-width: 1280px)")
+    const update = () => setWide(query.matches)
+    update()
+    query.addEventListener("change", update)
+    return () => query.removeEventListener("change", update)
+  }, [])
+  return wide
 }
