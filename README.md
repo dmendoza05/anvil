@@ -202,6 +202,12 @@ can't change a key set that way. Inside Docker, reach Ollama on the host with
   narrower descriptions so they don't compete with resume-builder, and the quantifier and job
   analyzer call Anvil's `find_bullets_missing_numbers` and `analyze_job_posting` tools and
   follow the Estimated numbers setting. Each skill's `SOURCE.md` has the commit and its changes.
+- **[cover-letter-generator](https://github.com/Paramchoudhary/ResumeSkills/tree/main/skills/cover-letter-generator)**
+  (MIT) by Resume Skills, vendored unchanged in `.claude/skills/cover-letter-generator/` (see
+  its `SOURCE.md` for the commit and how Anvil adapts it). Anvil follows it for cover letters:
+  250-400 words, an opening hook instead of "I am writing to apply", a body paragraph that
+  ties your strongest experience to the job's top need, honest handling of gaps, and a clear
+  call to action.
 
 ### Built with
 

@@ -122,5 +122,6 @@ index files.
 | `app/components/ui/` | Generated [shadcn/ui](https://ui.shadcn.com/) components (on Base UI). Don't add your own files here: add shadcn components with `pnpm dlx shadcn@latest add <component>`, and put Anvil's components in `app/components/` or a route's `components/`. See [`.claude/rules/shadcn-ui.md`](../.claude/rules/shadcn-ui.md). |
 | `mcp/` | The MCP server Claude Code uses (its tools come from `app/lib/anvil-tools.server.ts`). See [claude-code.md](claude-code.md). |
 | `.claude/skills/resume-builder/` | The resume-builder skill, unchanged from its repo. See `SOURCE.md` there. |
+| `.claude/skills/cover-letter-generator/` | The cover-letter-generator skill, unchanged from its repo. See `SOURCE.md` there for how Anvil adapts it. |
 | `data/` | Your database (`anvil.sqlite`). Created on first run and gitignored. |
 | `docs/` | Documentation and the README banner. |

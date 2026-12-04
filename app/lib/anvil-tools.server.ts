@@ -10,6 +10,7 @@
 import { z } from "zod";
 
 import { APPLICATION_STATUSES } from "./application-status";
+import { COVER_LETTER_SKILL } from "./claude-prompts";
 import * as db from "./db/index.server";
 import { matchJob } from "./job-match";
 import { SKILL_RATING_LABELS } from "./skill-ratings";
@@ -479,6 +480,7 @@ export function anvilInstructions(skillPath: string, estimates = db.getAllowEsti
     `Write resume content by the resume-builder skill in this project (${skillPath}/SKILL.md and its references): action-verb bullets with domain context and numbers where the facts support them, and run check_resume before saving. ` +
     "When saving with update_profile or save_tailored_resume, declare in newNumbers every number the user gave you in conversation, computed, or (only if allowed) estimated; Anvil refuses numbers it can't trace. " +
     "To find bullets that need numbers, use find_bullets_missing_numbers. To judge a job posting or whether to apply, use analyze_job_posting. " +
+    `For cover letters, follow the cover-letter-generator skill (${COVER_LETTER_SKILL}/SKILL.md and its SOURCE.md for how Anvil adapts it), not the resume-builder skill, with the same rule: only facts from the profile and what the user tells you. ` +
     "When the user uploads a resume in the app, its text waits in get_resume_import until it is turned into the profile."
   );
 }

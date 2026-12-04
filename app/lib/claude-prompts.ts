@@ -20,6 +20,9 @@ export function numbersRule(estimates: boolean, voice: "me" | "the user" = "me")
     : `Never make up a number ${user.haveNot} given you: ask ${user.me} for it, or use honest scale words or leave it out.`
 }
 
+/** The cover-letter-generator skill vendored in this repo (MIT, from github.com/Paramchoudhary/ResumeSkills). */
+export const COVER_LETTER_SKILL = ".claude/skills/cover-letter-generator";
+
 export function importResumePrompt(): string {
   return [
     "Turn the resume I imported in Anvil into my profile.",
