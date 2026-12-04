@@ -516,7 +516,7 @@ export const es: Messages = {
       checkHint: "Las notas detectan lo que un programa puede detectar. Léela una vez más como quien contrata: ¿querrías conocer a esta persona?",
       fix: "Corregir",
       suggestion: "Sugerencia",
-      ask: "Pregúntame",
+      ask: "Responder una pregunta",
       show: "Mostrar",
       dismiss: "Descartar",
       askHint: "Opcional. Solo se reescribe este párrafo, con lo que le has contado a Anvil.",

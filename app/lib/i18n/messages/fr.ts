@@ -518,7 +518,7 @@ export const fr: Messages = {
       checkHint: "Les notes repèrent ce qu'un programme peut repérer. Relisez-la en recruteur : auriez-vous envie de rencontrer cette personne ?",
       fix: "À corriger",
       suggestion: "Suggestion",
-      ask: "Me demander",
+      ask: "Répondre à une question",
       show: "Afficher",
       dismiss: "Ignorer",
       askHint: "Facultatif. Seul ce paragraphe est réécrit, avec ce que vous avez dit à Anvil.",

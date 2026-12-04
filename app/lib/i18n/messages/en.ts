@@ -507,7 +507,7 @@ export const en = {
       checkHint: "The notes catch what a program can. Read it once more as the hiring manager: would you want to meet this person?",
       fix: "Fix",
       suggestion: "Suggestion",
-      ask: "Ask me",
+      ask: "Answer a question",
       show: "Show",
       dismiss: "Dismiss",
       askHint: "Optional. Only this paragraph is rewritten, using what you've told Anvil.",

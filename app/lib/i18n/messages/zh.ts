@@ -486,7 +486,7 @@ export const zh: Messages = {
       checkHint: "批注只能发现程序能发现的问题。以招聘经理的身份再读一遍：你会想见这个人吗？",
       fix: "需修改",
       suggestion: "建议",
-      ask: "问我",
+      ask: "回答一个问题",
       show: "显示",
       dismiss: "忽略",
       askHint: "选填。只重写这一段，并且只用你告诉 Anvil 的内容。",
