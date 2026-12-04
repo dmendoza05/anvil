@@ -56,3 +56,27 @@ export function improveResumePrompt(): string {
     "Leave my skill list as it is (send the skills back exactly as get_profile returned them): I manage it on Anvil's Skills page. Suggest changes to it instead, and make them only if I ask.",
   ].join("\n")
 }
+
+/**
+ * Asks Claude to help write one bullet of a role the user is editing on the
+ * Experience page. Claude only suggests: the user pastes the one they pick
+ * into the form, which still has their other unsaved changes.
+ *
+ * @param role The role as the form has it now: "Senior Engineer at Acme".
+ * @param draft What the user has written so far ("" for none).
+ * @param others The role's other bullets, for context and to avoid repeating them.
+ */
+export function writeBulletPrompt(role: string, draft: string, others: string[]): string {
+  return [
+    `Help me write a bullet for my ${role} role on my Anvil master resume.`,
+    "",
+    draft
+      ? `Here's my draft:\n\n"${draft}"`
+      : "I haven't written it yet. Ask me what I did that's worth a bullet.",
+    ...(others.length > 0 ? ["", "The role's other bullets, so we don't repeat them:", ...others.map((b) => `- ${b}`)] : []),
+    "",
+    `Follow ${SKILL}/references/bullet-writing-guide.md: action verb + what + technical context + impact. Read my profile with get_profile and my skill context with get_skills for facts about this role.`,
+    "Use only those facts and what I tell you. Ask me for anything you need (the domain, the scale, a result I can quantify) and never make up a number.",
+    "Give me 2-3 options. Don't save anything: I'm editing this role in Anvil and will paste the one I pick.",
+  ].join("\n")
+}

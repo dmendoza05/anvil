@@ -52,19 +52,19 @@ const data = {
   ],
   /** The master resume. Its diagnostics (Issues, Recommendations) are its sub-items. */
   resumeOverview: { title: "Resume Overview", url: "/resume", icon: <IconFileCv />, dividerAfter: true },
-  /** The master resume's sections. Skills has its own page (ratings and explanations); the rest link into the Master Resume page. */
+  /** The master resume's sections. Each has its own page for editing it. */
   forge: [
     { title: "Skills", url: "/skills", icon: <IconTools /> },
     {
       title: "Experience",
-      url: "/resume#experience",
+      url: "/experience",
       icon: <IconTimeline />,
     },
-    { title: "Projects", url: "/resume#projects", icon: <IconCode /> },
-    { title: "Education", url: "/resume#education", icon: <IconSchool /> },
+    { title: "Projects", url: "/projects", icon: <IconCode /> },
+    { title: "Education", url: "/education", icon: <IconSchool /> },
     {
       title: "Languages",
-      url: "/resume#languages",
+      url: "/languages",
       icon: <IconLanguage />,
     },
   ],

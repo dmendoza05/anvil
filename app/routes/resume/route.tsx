@@ -6,6 +6,7 @@ import { AppShell } from "~/components/app-shell/app-shell"
 import { ClaudeImportHint } from "~/routes/resume/components/claude-import-hint"
 import { SkillsTable } from "~/routes/resume/components/skills-table"
 import { SummarySection } from "~/routes/resume/components/summary-section"
+import { ContactSection } from "~/routes/resume/components/contact-section"
 import { Diagnostics, RerunDiagnosticsButton } from "~/routes/resume/components/diagnostics"
 import { ResumePreviewPanel } from "~/components/resume-preview/resume-preview-panel"
 import { Button } from "~/components/ui/button"
@@ -233,29 +234,31 @@ type Profile = NonNullable<Route.ComponentProps["loaderData"]["profile"]>
 type Skills = Route.ComponentProps["loaderData"]["skills"]
 
 function ProfileOverview({ profile, skills, findings }: { profile: Profile; skills: Skills; findings: Finding[] }) {
-  const contacts = [profile.location, profile.email, profile.website, profile.linkedin, profile.github].filter(Boolean)
   const education = profile.education ?? []
 
   return (
     <div className="grid grid-cols-1 items-start gap-8 xl:grid-cols-2">
-      <div className="flex flex-col gap-8">
-        <header className="flex flex-wrap items-start justify-between gap-4">
-          <div className="min-w-0">
-            <h1 className="text-2xl font-semibold">{profile.name}</h1>
-            {profile.headline && <p className="text-muted-foreground">{profile.headline}</p>}
-            {contacts.length > 0 && <p className="mt-1 text-sm wrap-anywhere text-muted-foreground">{contacts.join(" | ")}</p>}
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {/* With nothing found there's no Diagnostics panel, so its button lives here. */}
-            {findings.length === 0 && <RerunDiagnosticsButton variant="outline" />}
-            <Button variant="outline" nativeButton={false} render={<Link to="/resume/edit" />}>
-              <IconPencil />
-              Edit profile
-            </Button>
-          </div>
-        </header>
+      <h1 className="sr-only">Master Resume</h1>
+      {findings.length > 0 && (
+        <div className="xl:col-span-2">
+          <Diagnostics findings={findings} />
+        </div>
+      )}
 
-        {findings.length > 0 && <Diagnostics findings={findings} />}
+      <div className="flex flex-col gap-8">
+        <ContactSection
+          profile={profile}
+          actions={
+            <>
+              {/* With nothing found there's no Diagnostics panel, so its button lives here. */}
+              {findings.length === 0 && <RerunDiagnosticsButton variant="outline" size="sm" />}
+              <Button variant="outline" size="sm" nativeButton={false} render={<Link to="/resume/edit" />}>
+                <IconPencil />
+                Edit profile
+              </Button>
+            </>
+          }
+        />
 
         <SummarySection summary={profile.summary} />
 
@@ -352,11 +355,18 @@ function OverviewSection({
 }) {
   return (
     <section id={id} className="scroll-mt-4 border-t pt-6">
-      <h2 className="mb-3 text-lg font-semibold">{title}</h2>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4">
+        <h2 className="text-lg font-semibold">{title}</h2>
+        {!empty && (
+          <Link to={`/${id}`} className="text-sm text-muted-foreground hover:text-foreground">
+            Edit {title.toLowerCase()}
+          </Link>
+        )}
+      </div>
       {empty ? (
         <p className="text-sm text-muted-foreground">
           Nothing here yet.{" "}
-          <Link to={`/resume/edit#${id}`} className="underline underline-offset-4">
+          <Link to={`/${id}`} className="underline underline-offset-4">
             Add {title.toLowerCase()}
           </Link>
         </p>

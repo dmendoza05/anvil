@@ -36,6 +36,12 @@ app/routes/
 ├── skills/                     /skills  (your skill list: manage, rate and explain skills and groups)
 │   ├── route.tsx
 │   └── components/             the skill group cards: star ratings and explanations
+├── experience/                 /experience  (roles: edit each one, bullets with Claude's help)
+│   ├── route.tsx
+│   └── components/             the role card and form, the bullets editor
+├── projects/                   /projects  (projects on the master resume)
+├── education/                  /education  (schools on the master resume)
+├── languages/                  /languages  (spoken languages on the master resume)
 └── api/                        endpoints the AI buttons and the chat panel use
     ├── chat/                   /api/chat
     ├── claude/                 /api/claude  (button runs)
@@ -73,10 +79,14 @@ app/components/
 │   ├── resume-preview.tsx      the resume as it will look, with before/after highlights
 │   ├── resume-preview-panel.tsx  the preview pane with the Download PDF button
 │   └── resume-pdf.tsx          the PDF version, loaded when you download
+├── resume-section/             what the Experience, Projects, Education and Languages pages share
+│   ├── section-page.tsx        the page frame, with the "set up your profile first" state
+│   └── entry-card.tsx          an entry's card (edit, move, delete), its form and the Add box
 ├── app-logo.tsx
 ├── boot-screen.tsx             the startup checks
 ├── claude-run.tsx              the Ask Claude buttons and run status
 ├── collapsible-pane.tsx
+├── item-menu.tsx               the "…" menu (rename, move, remove) and the confirm-delete dialog
 ├── profile-editor.tsx
 └── ui/                         generated shadcn/ui components (see below)
 ```

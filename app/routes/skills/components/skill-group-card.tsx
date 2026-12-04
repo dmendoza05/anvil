@@ -1,36 +1,11 @@
 import { useEffect, useRef, useState } from "react"
 import { useFetcher } from "react-router"
-import {
-  IconArrowDown,
-  IconArrowUp,
-  IconChevronRight,
-  IconDots,
-  IconPencil,
-  IconPlus,
-  IconStar,
-  IconStarFilled,
-  IconTrash,
-} from "@tabler/icons-react"
+import { IconChevronRight, IconPencil, IconPlus, IconStar, IconStarFilled } from "@tabler/icons-react"
 import { cn } from "cn"
 
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "~/components/ui/alert-dialog"
+import { ConfirmRemove, ItemMenu } from "~/components/item-menu"
 import { Button } from "~/components/ui/button"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "~/components/ui/collapsible"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "~/components/ui/dropdown-menu"
 import { Input } from "~/components/ui/input"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "~/components/ui/table"
 import { Textarea } from "~/components/ui/textarea"
@@ -205,93 +180,6 @@ function SkillRow({ group, skill, first, last }: { group: string; skill: Skill; 
         <RatingInput kind="skill" name={skill.name} rating={skill.rating} />
       </TableCell>
     </TableRow>
-  )
-}
-
-/** The "…" menu on a group or a skill: rename, move up or down, remove. */
-function ItemMenu({
-  label,
-  first,
-  last,
-  removeText,
-  onRename,
-  onMove,
-  onRemove,
-}: {
-  label: string
-  first: boolean
-  last: boolean
-  removeText: string
-  onRename: () => void
-  onMove: (direction: "up" | "down") => void
-  onRemove: () => void
-}) {
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        render={<Button variant="ghost" size="icon-sm" aria-label={label} className="shrink-0 text-muted-foreground" />}
-      >
-        <IconDots />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-44">
-        <DropdownMenuItem onClick={onRename}>
-          <IconPencil />
-          Rename
-        </DropdownMenuItem>
-        <DropdownMenuItem disabled={first} onClick={() => onMove("up")}>
-          <IconArrowUp />
-          Move up
-        </DropdownMenuItem>
-        <DropdownMenuItem disabled={last} onClick={() => onMove("down")}>
-          <IconArrowDown />
-          Move down
-        </DropdownMenuItem>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem variant="destructive" onClick={onRemove}>
-          <IconTrash />
-          {removeText}
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
-  )
-}
-
-function ConfirmRemove({
-  open,
-  onOpenChange,
-  title,
-  description,
-  confirmText,
-  onConfirm,
-}: {
-  open: boolean
-  onOpenChange: (open: boolean) => void
-  title: string
-  description: string
-  confirmText: string
-  onConfirm: () => void
-}) {
-  return (
-    <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>{title}</AlertDialogTitle>
-          <AlertDialogDescription>{description}</AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>Cancel</AlertDialogCancel>
-          <Button
-            variant="destructive"
-            onClick={() => {
-              onConfirm()
-              onOpenChange(false)
-            }}
-          >
-            {confirmText}
-          </Button>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
   )
 }
 
