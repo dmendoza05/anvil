@@ -19,7 +19,7 @@ import { numbersRule } from "./claude-prompts";
 import { analyzeJob } from "./job-analysis";
 import { jobPostingText } from "./job-posting";
 import { findBulletsMissingNumbers, undeclaredNumbers, type DeclaredNumber } from "./resume-numbers";
-import { checkCoverLetter } from "./cover-letter-check";
+import { checkCoverLetter, type LetterContext } from "./cover-letter-check";
 import { generatedLetterSchema } from "./cover-letter";
 
 // ---------- schemas (what the model sees as each tool's parameters) ----------
@@ -236,6 +236,22 @@ function resumeFor(resume: unknown, applicationId: number | undefined): unknown 
   const profile = db.getProfile();
   if (!profile) throw new ToolError("No profile saved yet.");
   return profile;
+}
+
+/**
+ * What the cover letter check compares a letter with: the application's posting,
+ * the resume the letter draws on (tailored, else the profile) and the About you voice
+ * it was written in (else the current one).
+ */
+function letterContext(app: ReturnType<typeof db.getApplication>): LetterContext {
+  if (!app) return {};
+  return {
+    company: app.company,
+    role: app.role,
+    posting: jobPostingText(app),
+    resume: app.resume ?? db.getProfile(),
+    voice: (app.coverLetter?.aboutYou ?? db.getAboutYou())?.voice ?? null,
+  };
 }
 
 export const ANVIL_TOOLS = {
@@ -480,21 +496,21 @@ export const ANVIL_TOOLS = {
     annotations: { destructiveHint: true, idempotentHint: true },
     run: ({ id, ...generated }) => {
       if (!db.saveGeneratedCoverLetter(id, generated)) notFound(id);
-      return { saved: true, applicationId: id, ...checkCoverLetter(generated.letter, { company: db.getApplication(id)?.company }) };
+      return { saved: true, applicationId: id, ...checkCoverLetter(generated.letter, letterContext(db.getApplication(id))) };
     },
   }),
 
   check_cover_letter: tool({
     title: "Check cover letter",
     description:
-      "Check a cover letter against the cover-letter-generator skill's quality checklist: 250-400 words in 3-4 paragraphs, no \"I am writing to apply\" or other cliché openers and closers, doesn't start with \"I\", names the company, has at least one number and a clear call to action, a greeting (never \"To Whom It May Concern\") and a signed sign-off, and no leftover [placeholders]. Pass a draft as `letter` to check it before saving (with `applicationId`, it also checks the company is named), or only `applicationId` to check the saved letter. It can't judge the writing itself: still read the skill's checklist.",
+      "Check a cover letter against the cover-letter-generator skill's quality checklist: 250-400 words in 3-4 paragraphs, no \"I am writing to apply\" or other cliché openers and closers, doesn't start with \"I\", names the company, has at least one number and a clear call to action, a greeting (never \"To Whom It May Concern\") and a signed sign-off, and no leftover [placeholders]. It also runs the human-voice checks (references/human-voice.md): stock phrases, sentences that narrate the match, tool lists, sentence rhythm, and, with `applicationId`, phrases copied from the job description, resume bullets restated and length and contractions against the user's About you voice. Each finding has the paragraph it's in (`paragraph`, counted from 0 after the greeting) and the phrase. Pass a draft as `letter` to check it before saving (with `applicationId` for the full check), or only `applicationId` to check the saved letter. It can't judge whether the letter sounds like the user: still read the guide's last section.",
     input: { letter: z.string().optional(), applicationId: id.optional() },
     annotations: { readOnlyHint: true },
     run: ({ letter, applicationId }) => {
       const app = applicationId ? (db.getApplication(applicationId) ?? notFound(applicationId)) : null;
       const target = letter ?? app?.coverLetter?.letter;
       if (!target) throw new ToolError(app ? "That application has no cover letter yet." : "Pass a draft as `letter`, or an applicationId.");
-      const result = checkCoverLetter(target, { company: app?.company });
+      const result = checkCoverLetter(target, letterContext(app));
       return { issues: result.findings.length, ...result };
     },
   }),

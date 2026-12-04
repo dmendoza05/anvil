@@ -118,6 +118,7 @@ index files.
 | `app/lib/resume-check.ts` | The resume check (rules from the resume-builder skill). |
 | `app/lib/cover-letter.ts` | Cover letters: the wizard's answers, About you and the saved letter (types, limits, validation). |
 | `app/lib/cover-letter-check.ts` | The cover letter check (rules from the cover-letter-generator skill). |
+| `app/lib/cover-letter-voice-check.ts` | The check's human-voice rules: stock phrases, text copied from the posting or resume, tool lists, narrating the match, rhythm. |
 | `app/lib/cover-letter-template.ts` | A cover letter drafted from the wizard's answers without AI. |
 | `app/lib/cover-letter-hints.ts` | Suggestions for the cover-letter questions (the job's duties, gaps, best bullets) from the posting's sections, without AI; an agent can save better ones per posting. |
 | `app/lib/job-match.ts` | The keyword match score between a resume and a job description. |

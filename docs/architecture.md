@@ -45,10 +45,17 @@ Each run gets only the tools its task needs: tailoring and cover letter runs can
 resume. Both agents can also read the writing guide for their task: the resume-builder skill,
 or for cover letters the cover-letter-generator skill.
 
-Cover letters can also be drafted without AI (`app/lib/cover-letter-template.ts`): the wizard's
-answers and resume facts in the skill's structure, with [placeholders] for what only the user
-can write. The cover letter check (`app/lib/cover-letter-check.ts`) flags those, like any
-other issue.
+Cover letters can also be drafted without AI (`app/lib/cover-letter-template.ts`): the
+questionnaire's answers and resume facts in the skill's structure, with [placeholders] for what
+only the user can write. The cover letter check (`app/lib/cover-letter-check.ts`) flags those,
+like any other issue.
+
+The check also looks for what makes a letter read as machine-written
+(`app/lib/cover-letter-voice-check.ts`, the rules in the skill's `references/human-voice.md`):
+stock phrases, phrases copied from the posting, resume bullets restated, tool lists, sentences
+that narrate the match, and a rhythm or length that doesn't fit the user's About you voice. The
+agent runs it on each draft and rewrites until nothing needs fixing; the editor runs it as the
+user types.
 
 The AI buttons in the app call the endpoints in `app/routes/api/`, which start a run through
 `app/lib/agents/` and track it in a shared run store (`jobs.server.ts`). Claude Code runs only

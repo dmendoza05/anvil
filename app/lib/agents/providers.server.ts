@@ -268,7 +268,7 @@ function toolsFor(task: AgentTask) {
       name: "read_guide",
       description:
         task.kind === "cover-letter"
-          ? "Read the cover-letter-generator skill, the cover-letter guide Anvil follows. Call it without a path to list its files, then read SKILL.md and SOURCE.md."
+          ? "Read the cover-letter-generator skill, the cover-letter guide Anvil follows. Call it without a path to list its files, then read SKILL.md, SOURCE.md and references/human-voice.md."
           : "Read the resume-builder skill, the resume-writing guide Anvil follows. Call it without a path to list its files, then read SKILL.md and the references it points to.",
       parameters: schemaOf({ path: z.string().optional().describe('A path inside the skill folder, e.g. "SKILL.md"') }),
     },

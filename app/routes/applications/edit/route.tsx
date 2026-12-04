@@ -113,6 +113,9 @@ export async function loader({ params, request }: Route.LoaderArgs) {
             hints: getCoverLetterHints(app.id),
             candidates: rankProof(letterResume, posting).slice(0, 6),
             onsite: asksOnsite(posting),
+            /** For the letter check: phrases copied from the posting or the resume. */
+            jobDescription: posting,
+            resume: letterResume,
             /** An agent already writing this letter (another tab, or before a reload). */
             sender: {
               name: letterResume.name,
@@ -393,7 +396,12 @@ export default function ApplicationPage({ loaderData, actionData }: Route.Compon
         {/* Stays mounted like the others, so the wizard keeps its place and what you're typing. */}
         {coverLetter && (
           <TabsContent value="cover-letter" keepMounted className="xl:min-h-0 xl:overflow-y-auto">
-            <CoverLetterTab applicationId={application.id} company={application.company} setup={coverLetter} />
+            <CoverLetterTab
+              applicationId={application.id}
+              company={application.company}
+              role={application.role}
+              setup={coverLetter}
+            />
           </TabsContent>
         )}
 

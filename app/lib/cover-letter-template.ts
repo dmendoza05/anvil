@@ -124,7 +124,7 @@ export function draftCoverLetter({ profile, company, role, answers, aboutYou, ap
   // ---------- closing: a clear next step ----------
   const closing = conversational
     ? `I'd love to talk about what I could help ${company} build.`
-    : `I would welcome the chance to discuss how I could contribute to ${company}'s [team or initiative].`;
+    : `I'd be glad to talk about where I could help ${company} first, starting with [the team or project you'd join].`;
 
   const { name } = recipientParts(answers.recipient);
   const greeting = name ? `Dear ${name},` : "Dear Hiring Manager,";

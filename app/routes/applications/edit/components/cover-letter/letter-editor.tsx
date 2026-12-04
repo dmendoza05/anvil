@@ -14,7 +14,7 @@ import {
 import { Badge } from "~/components/ui/badge"
 import { Button } from "~/components/ui/button"
 import { Textarea } from "~/components/ui/textarea"
-import { checkCoverLetter, splitLetter } from "~/lib/cover-letter-check"
+import { checkCoverLetter, splitLetter, type LetterContext } from "~/lib/cover-letter-check"
 import {
   COMPANY_STAGES,
   COVER_LETTER_LIMITS,
@@ -37,12 +37,15 @@ type SaveResult = { intent: string; error: string | null }
 export function LetterEditor({
   saved,
   company,
+  checkContext,
   sender,
   applicationPath,
   onChangeAnswers,
 }: {
   saved: CoverLetter & { letter: string }
   company: string
+  /** What the check compares the letter with: the posting, the resume, the voice. */
+  checkContext: LetterContext
   sender: Sender
   applicationPath: string
   onChangeAnswers: () => void
@@ -62,7 +65,7 @@ export function LetterEditor({
     return () => window.removeEventListener("beforeunload", warn)
   }, [dirty])
 
-  const check = useMemo(() => checkCoverLetter(text, { company }), [text, company])
+  const check = useMemo(() => checkCoverLetter(text, checkContext), [text, checkContext])
   const opening = useMemo(() => splitLetter(text).paragraphs[0] ?? "", [text])
   const exported = () =>
     letterExport({

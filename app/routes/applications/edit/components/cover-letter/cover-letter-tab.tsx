@@ -6,6 +6,7 @@ import { AboutYouFields, EMPTY_ABOUT_YOU } from "~/components/about-you-form"
 import { Button } from "~/components/ui/button"
 import { EMPTY_ANSWERS, type AboutYou, type CoverLetter, type CoverLetterAnswers } from "~/lib/cover-letter"
 import type { CoverLetterHints } from "~/lib/cover-letter-hints"
+import type { Profile } from "~/lib/db/profile.server"
 import { useT } from "~/lib/i18n"
 import type { RankedBullet } from "~/lib/job-match"
 import { GenerateLetter } from "./generate-letter"
@@ -25,6 +26,9 @@ export type CoverLetterSetup = {
   hints: CoverLetterHints | null
   /** The posting mentions working on site or hybrid. */
   onsite: boolean
+  /** The letter check compares the letter with these. */
+  jobDescription: string
+  resume: Profile
   /** An agent run writing this letter right now, if any. */
   agentJobId: string | null
   /** Your name and contact details, for the exported letter's header. */
@@ -41,10 +45,12 @@ type SaveResult = { intent: string; error: string | null }
 export function CoverLetterTab({
   applicationId,
   company,
+  role,
   setup,
 }: {
   applicationId: number
   company: string
+  role: string
   setup: CoverLetterSetup
 }) {
   const t = useT()
@@ -70,6 +76,17 @@ export function CoverLetterTab({
       setShowLetter(true)
     }
   }, [generatedAt, seenGeneratedAt])
+
+  const checkContext = useMemo(
+    () => ({
+      company,
+      role,
+      posting: setup.jobDescription,
+      resume: setup.resume,
+      voice: (setup.saved?.aboutYou ?? setup.aboutYou)?.voice ?? null,
+    }),
+    [company, role, setup.jobDescription, setup.resume, setup.saved?.aboutYou, setup.aboutYou],
+  )
 
   const labels = useMemo(
     () => new Map((setup.hints?.bulletLabels ?? []).map((l) => [l.bullet, l.label])),
@@ -122,6 +139,7 @@ export function CoverLetterTab({
         key={setup.saved.generatedAt ?? "letter"}
         saved={{ ...setup.saved, letter: setup.saved.letter }}
         company={company}
+        checkContext={checkContext}
         sender={setup.sender}
         applicationPath={applicationPath}
         onChangeAnswers={() => {

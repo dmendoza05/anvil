@@ -3,19 +3,26 @@
  * (.claude/skills/cover-letter-generator/SKILL.md). Like the resume check, it
  * catches what a program can (length, cliché openers and closers, a missing
  * number or call to action, leftover placeholders) and leaves judging the
- * writing to people and the agent.
+ * writing to people and the agent. With the posting, resume and voice, it also
+ * runs the human-voice checks (cover-letter-voice-check.ts).
  *
  * Shared by the check_cover_letter tool and the letter editor in the app.
  * Relative imports only: the MCP server loads this outside Vite.
  */
 import { COVER_LETTER_LIMITS } from "./cover-letter";
+import { voiceFindings, type LetterContext } from "./cover-letter-voice-check";
 import type { Finding, Severity } from "./resume-check";
+
+export type { LetterContext } from "./cover-letter-voice-check";
+
+/** A finding, with the paragraph it's in (an index into the letter's paragraphs) when it's about one. */
+export type CoverLetterFinding = Finding & { paragraph?: number };
 
 export type CoverLetterCheck = {
   /** Words in the letter's paragraphs, not counting the greeting and sign-off (the skill's 250-400). */
   wordCount: number;
   paragraphs: number;
-  findings: Finding[];
+  findings: CoverLetterFinding[];
 };
 
 export type LetterParts = {
@@ -105,11 +112,23 @@ export function splitLetter(letter: string): LetterParts {
   return { greeting, paragraphs: blocks, signOff };
 }
 
-export function checkCoverLetter(letter: string, { company }: { company?: string } = {}): CoverLetterCheck {
+/**
+ * @param context The company always helps; the posting, resume and About you
+ *   voice turn on the human-voice checks.
+ */
+export function checkCoverLetter(letter: string, context: LetterContext = {}): CoverLetterCheck {
+  const { company } = context;
   const { greeting, paragraphs, signOff } = splitLetter(letter);
-  const findings: Finding[] = [];
-  const add = (rule: string, severity: Severity, where: string, message: string, excerpt?: string) =>
-    findings.push({ rule, severity, where, message, ...(excerpt && { excerpt: short(excerpt) }) });
+  const findings: CoverLetterFinding[] = [];
+  const add = (rule: string, severity: Severity, where: string, message: string, excerpt?: string, paragraph?: number) =>
+    findings.push({
+      rule,
+      severity,
+      where,
+      message,
+      ...(excerpt && { excerpt: short(excerpt, 120) }),
+      ...(paragraph !== undefined && { paragraph }),
+    });
 
   const body = paragraphs.join("\n\n");
   const wordCount = countWords(body);
@@ -144,21 +163,21 @@ export function checkCoverLetter(letter: string, { company }: { company?: string
   for (const [re, message] of CLICHE_OPENINGS) {
     paragraphs.forEach((p, i) => {
       const hit = p.match(re);
-      if (hit) add("cliche-opening", "fix", whereIs(i), message, hit[0]);
+      if (hit) add("cliche-opening", "fix", whereIs(i), message, hit[0], i);
     });
   }
   if (/^I\b/.test(opening)) {
-    add("starts-with-i", "suggestion", "Opening", 'Don\'t start with "I": open with them, or with a hook.', opening);
+    add("starts-with-i", "suggestion", "Opening", 'Don\'t start with "I": open with them, or with a hook.', opening, 0);
   }
 
   for (const [re, message] of CLICHE_CLOSINGS) {
     paragraphs.forEach((p, i) => {
       const hit = p.match(re);
-      if (hit) add("cliche-closing", "fix", whereIs(i), message, hit[0]);
+      if (hit) add("cliche-closing", "fix", whereIs(i), message, hit[0], i);
     });
   }
   if (closing && !CALL_TO_ACTION.test(closing)) {
-    add("call-to-action", "suggestion", "Closing", "End with a clear next step, such as a conversation about what you'd bring.", closing);
+    add("call-to-action", "suggestion", "Closing", "End with a clear next step, such as a conversation about what you'd bring.", closing, paragraphs.length - 1);
   }
 
   if (body && !/\d/.test(body)) {
@@ -172,6 +191,10 @@ export function checkCoverLetter(letter: string, { company }: { company?: string
     add("sign-off", "suggestion", "Sign-off", 'End with a sign-off and your name: "Sincerely," then your name.');
   } else if (!signOff.includes("\n")) {
     add("sign-off", "suggestion", "Sign-off", "Put your name under the sign-off.", signOff);
+  }
+
+  for (const f of voiceFindings(paragraphs, context)) {
+    add(f.rule, f.severity, f.paragraph === null ? "Letter" : whereIs(f.paragraph), f.message, f.excerpt, f.paragraph ?? undefined);
   }
 
   return { wordCount, paragraphs: paragraphs.length, findings };
