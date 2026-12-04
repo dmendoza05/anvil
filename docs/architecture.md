@@ -40,7 +40,7 @@ only learns whether one is set.
 
 ## Chat with Claude Code
 
-The chat panel (`app/components/claude-chat.tsx`, endpoint `app/routes/api/chat/route.ts`) runs
+The chat panel (`app/components/app-shell/claude-chat.tsx`, endpoint `app/routes/api/chat/route.ts`) runs
 `claude -p` for each message (`app/lib/agents/claude-chat.server.ts`). A chat stores the id of
 its Claude Code session: the first message starts it with `--session-id`, later ones pass
 `--resume`, so Claude remembers the conversation without a long-running process. Messages are

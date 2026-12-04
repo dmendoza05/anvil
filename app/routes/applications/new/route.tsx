@@ -2,7 +2,7 @@ import { data, redirect } from "react-router"
 import type { Route } from "./+types/route"
 
 import { ApplicationForm } from "~/routes/applications/components/application-form"
-import { AppShell } from "~/components/app-shell"
+import { AppShell } from "~/components/app-shell/app-shell"
 import { createApplication, ValidationError } from "~/lib/db/index.server"
 
 export function meta({}: Route.MetaArgs) {

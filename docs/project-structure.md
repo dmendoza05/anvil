@@ -43,20 +43,56 @@ app/routes/
 A route's id is its file path without the extension, e.g. `routes/applications/edit/route`.
 `useMatches()` and `useRouteLoaderData()` use these ids, so update them if you move a route.
 
+## Shared components
+
+`app/components/` holds components used by more than one route. Components that belong
+together get a folder, named after the main one:
+
+- a component and the subcomponents only it uses (the sidebar and its nav groups), and
+- components that work together (the resume preview, its panel and its PDF export).
+
+A subcomponent's folder goes inside its parent's folder, the same way sub-routes nest.
+A component with nothing related stays a single file.
+
+```
+app/components/
+├── app-shell/                  the page frame every signed-in page uses
+│   ├── app-shell.tsx
+│   ├── claude-chat.tsx         the Chat with Claude button and panel in the header
+│   ├── mode-toggle.tsx         the light/dark switch in the header
+│   └── sidebar/
+│       ├── app-sidebar.tsx
+│       ├── nav-main.tsx        a group of links (Platform, The Forge)
+│       ├── nav-settings.tsx    the settings menu in the footer
+│       └── nav-user.tsx        the account menu (not used at the moment)
+├── resume-preview/
+│   ├── resume-preview.tsx      the resume as it will look, with before/after highlights
+│   ├── resume-preview-panel.tsx  the preview pane with the Download PDF button
+│   └── resume-pdf.tsx          the PDF version, loaded when you download
+├── app-logo.tsx
+├── boot-screen.tsx             the startup checks
+├── claude-run.tsx              the Ask Claude buttons and run status
+├── collapsible-pane.tsx
+├── profile-editor.tsx
+└── ui/                         generated shadcn/ui components (see below)
+```
+
+Import components by their full path, e.g. `~/components/app-shell/app-shell`. There are no
+index files.
+
 ## Everything else
 
 | Path | What it is |
 |---|---|
 | `app/routes/` | Pages and endpoints, one folder per route. See [Routes](#routes). |
-| `app/components/` | Components shared by more than one route: the app shell and sidebar, the resume editor and preview, the agent buttons and the chat panel. |
+| `app/components/` | Components shared by more than one route. See [Shared components](#shared-components). |
 | `app/lib/agents/` | The AI runs behind the buttons: Claude Code (`claude-code.server.ts`), OpenRouter (`openrouter.server.ts`) and the shared run store (`jobs.server.ts`). The chat with Claude Code (`claude-chat.server.ts`) and its sign-in (`claude-auth.server.ts`). |
-| `app/components/claude-chat.tsx` | The **Chat with Claude** panel: sign-in, conversation and permission prompts. |
 | `app/lib/anvil-tools.server.ts` | The Anvil tools an AI agent can use, shared by the MCP server and the OpenRouter agent. |
 | `app/lib/resume-check.ts` | The resume check (rules from the resume-builder skill). |
 | `app/lib/job-match.ts` | The keyword match score between a resume and a job description. |
 | `app/lib/import/` | Reads resumes: text from PDF, Word and web pages, and contact-detail detection. |
 | `app/lib/db/` | Storage: connection, migrations, validation, and functions for the profile and applications. Server-only. |
-| `app/components/ui/` | UI components (shadcn/ui on Base UI). |
+| `app/components/ui/` | Generated [shadcn/ui](https://ui.shadcn.com/) components (on Base UI). Don't add your own files here: add shadcn components with `pnpm dlx shadcn@latest add <component>`, and put Anvil's components in `app/components/` or a route's `components/`. See [`.claude/rules/shadcn-ui.md`](../.claude/rules/shadcn-ui.md). |
 | `mcp/` | The MCP server Claude Code uses (its tools come from `app/lib/anvil-tools.server.ts`). See [claude-code.md](claude-code.md). |
 | `.claude/skills/resume-builder/` | The resume-builder skill, unchanged from its repo. See `SOURCE.md` there. |
 | `data/` | Your database (`anvil.sqlite`). Created on first run and gitignored. |

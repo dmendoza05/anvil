@@ -2,7 +2,7 @@ import { useState } from "react"
 import { IconDownload, IconLoader2 } from "@tabler/icons-react"
 
 import { PaneHeading, usePaneToggle } from "~/components/collapsible-pane"
-import { ResumePreview } from "~/components/resume-preview"
+import { ResumePreview } from "~/components/resume-preview/resume-preview"
 import { Button } from "~/components/ui/button"
 import type { Profile } from "~/lib/db/profile.server"
 import { cn } from "~/lib/utils"
@@ -28,7 +28,7 @@ export function DownloadPdfButton({ profile, company }: { profile: Profile; comp
         setBusy(true)
         setFailed(false)
         try {
-          const { saveResumePdf } = await import("~/components/resume-pdf")
+          const { saveResumePdf } = await import("~/components/resume-preview/resume-pdf")
           await saveResumePdf(profile, pdfFileName(profile.name, company))
         } catch (error) {
           console.error(error)

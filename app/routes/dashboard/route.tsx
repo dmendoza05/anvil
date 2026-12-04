@@ -2,7 +2,7 @@ import { Link } from "react-router"
 import type { Route } from "./+types/route"
 import { IconPlus } from "@tabler/icons-react"
 
-import { AppShell } from "~/components/app-shell"
+import { AppShell } from "~/components/app-shell/app-shell"
 import { Button } from "~/components/ui/button"
 import { APPLICATION_STATUSES } from "~/lib/application-status"
 import { getProfile, listApplications } from "~/lib/db/index.server"

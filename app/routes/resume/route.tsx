@@ -2,9 +2,9 @@ import { data, Form, Link, redirect, useNavigation } from "react-router"
 import type { Route } from "./+types/route"
 import { IconCircleCheck, IconFileUpload, IconListCheck, IconPencil, IconWorld } from "@tabler/icons-react"
 
-import { AppShell } from "~/components/app-shell"
+import { AppShell } from "~/components/app-shell/app-shell"
 import { ClaudeImportHint } from "~/routes/resume/components/claude-import-hint"
-import { ResumePreviewPanel } from "~/components/resume-preview-panel"
+import { ResumePreviewPanel } from "~/components/resume-preview/resume-preview-panel"
 import { Button } from "~/components/ui/button"
 import { Input } from "~/components/ui/input"
 import {

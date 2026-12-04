@@ -1,10 +1,10 @@
 import { Fragment } from "react"
 import { Link, useRouteLoaderData } from "react-router"
 
-import { AppSidebar } from "~/components/app-sidebar"
-import { ClaudeChatButton } from "~/components/claude-chat"
+import { AppSidebar } from "~/components/app-shell/sidebar/app-sidebar"
+import { ClaudeChatButton } from "~/components/app-shell/claude-chat"
 import { ClaudeJobStatus } from "~/components/claude-run"
-import { ModeToggle } from "~/components/mode-toggle"
+import { ModeToggle } from "~/components/app-shell/mode-toggle"
 import { Button } from "~/components/ui/button"
 import {
   Breadcrumb,

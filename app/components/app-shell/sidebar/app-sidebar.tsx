@@ -4,8 +4,8 @@ import * as React from "react";
 import { Link } from "react-router";
 
 import { AppLogo } from "~/components/app-logo";
-import { NavMain } from "~/components/nav-main";
-import { NavSettings } from "~/components/nav-settings";
+import { NavMain } from "~/components/app-shell/sidebar/nav-main";
+import { NavSettings } from "~/components/app-shell/sidebar/nav-settings";
 import {
   Sidebar,
   SidebarContent,
