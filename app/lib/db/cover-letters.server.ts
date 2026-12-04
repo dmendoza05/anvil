@@ -12,6 +12,8 @@ import {
   type CoverLetterAnswers,
   type GeneratedLetter,
 } from "../cover-letter";
+import { coverLetterHintsSchema, postingHash, ruleHints, type CoverLetterHints } from "../cover-letter-hints";
+import { getProfile } from "./profile.server";
 
 /**
  * Cover letters (one per application, in applications.cover_letter) and the
@@ -129,4 +131,52 @@ export function saveAboutYou(input: unknown): AboutYou {
     )
     .run(JSON.stringify(about));
   return about;
+}
+
+// ---------- suggestions ----------
+
+const NO_HINTS = (jobDescription: string): CoverLetterHints => ({
+  postingHash: postingHash(jobDescription),
+  source: "rules",
+  duties: [],
+  gaps: [],
+  bulletLabels: [],
+  careerChange: null,
+});
+
+/**
+ * The questionnaire's suggestions for an application: an agent's, if it saved
+ * some for the posting as it is now, else the rule-based ones (computed, not
+ * stored). Null when there's no such application.
+ */
+export function getCoverLetterHints(id: number): CoverLetterHints | null {
+  const row = getDb().prepare("SELECT job_description, cover_letter_hints FROM applications WHERE id = ?").get(id) as
+    | { job_description: string | null; cover_letter_hints: string | null }
+    | undefined;
+  if (!row) return null;
+  const jobDescription = row.job_description ?? "";
+  if (row.cover_letter_hints) {
+    const saved = coverLetterHintsSchema.safeParse(JSON.parse(row.cover_letter_hints));
+    if (saved.success && saved.data.postingHash === postingHash(jobDescription)) return saved.data;
+  }
+  const profile = getProfile();
+  return profile && jobDescription.trim() ? ruleHints(jobDescription, profile) : NO_HINTS(jobDescription);
+}
+
+/**
+ * Saves an agent's suggestions for the application's posting as it is now.
+ * Returns them, or null when there's no such application.
+ */
+export function saveCoverLetterHints(id: number, input: unknown): CoverLetterHints | null {
+  const row = getDb().prepare("SELECT job_description FROM applications WHERE id = ?").get(id) as
+    | { job_description: string | null }
+    | undefined;
+  if (!row) return null;
+  const hints = parse(
+    coverLetterHintsSchema,
+    { ...(input as object), postingHash: postingHash(row.job_description ?? ""), source: "ai" },
+    "suggestions",
+  );
+  getDb().prepare("UPDATE applications SET cover_letter_hints = ? WHERE id = ?").run(JSON.stringify(hints), id);
+  return hints;
 }

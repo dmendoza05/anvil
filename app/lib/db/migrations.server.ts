@@ -284,6 +284,18 @@ const migrations: Array<(db: DatabaseSync) => void> = [
       `);
     }
   },
+
+  // 12: cover-letter suggestions
+  (db) => {
+    db.exec(`
+      -- Suggestions an agent wrote for the cover-letter questions (the job's
+      -- duties, gaps, short labels, a career-change chip), with a fingerprint of
+      -- the posting they came from. Kept apart from cover_letter, so starting a
+      -- letter over doesn't throw them away. NULL: use the rule-based ones.
+      ALTER TABLE applications ADD COLUMN cover_letter_hints TEXT
+        CHECK (cover_letter_hints IS NULL OR json_valid(cover_letter_hints));
+    `);
+  },
 ];
 
 

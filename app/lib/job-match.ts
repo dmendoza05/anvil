@@ -364,6 +364,19 @@ function resumeText(resume: Profile) {
   return { body: body.filter(Boolean).join("\n"), skills: skills.join("\n") }
 }
 
+/**
+ * The vocabulary terms one line of a posting names, and whether the resume
+ * shows each (in a role, project or the skills list). For turning a
+ * requirement ("Proficiency in Python, such as Django or Flask") into what's
+ * missing from it.
+ */
+export function termsInLine(line: string, resume: Profile): { term: string; inResume: boolean }[] {
+  const { body, skills } = resumeText(resume)
+  return vocabularyFor(resume)
+    .filter((c) => count(line, c) > 0)
+    .map((c) => ({ term: c.term, inResume: found(body, c) || found(skills, c) }))
+}
+
 // ---------- score ----------
 
 const WEIGHT = { required: 1, preferred: 0.5 } as const
@@ -450,6 +463,8 @@ export type RankedBullet = {
   text: string
   /** Where it's from: "Senior Engineer, Acme" or "Project: Anvil". */
   source: string
+  /** The role's position in the profile (0: the first listed, usually the latest); null for a project. */
+  roleIndex: number | null
   /** The posting's keywords it names. */
   terms: string[]
   score: number
@@ -469,10 +484,12 @@ export function rankBulletsForJob(resume: Profile, jobDescription: string): Rank
     weight: WEIGHT[k.importance] + Math.min(k.mentions, 5) / 10,
   }))
   const items = [
-    ...(resume.experience ?? []).flatMap((e) => e.bullets.map((text) => ({ text, source: `${e.title}, ${e.company}` }))),
+    ...(resume.experience ?? []).flatMap((e, roleIndex) =>
+      e.bullets.map((text) => ({ text, source: `${e.title}, ${e.company}`, roleIndex })),
+    ),
     ...(resume.projects ?? [])
       .filter((p) => p.description)
-      .map((p) => ({ text: p.description!, source: `Project: ${p.name}` })),
+      .map((p) => ({ text: p.description!, source: `Project: ${p.name}`, roleIndex: null })),
   ]
   return items
     .map((item) => {

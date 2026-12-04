@@ -63,7 +63,7 @@ export function BestMatchStep({ answers, onChange, candidates }: StepProps & { c
   const items: RankedBullet[] = [
     ...answers.strengths
       .filter((s) => !known.has(s))
-      .map((text) => ({ text, source: "Picked earlier (no longer on this resume)", terms: [], score: 0 })),
+      .map((text) => ({ text, source: "Picked earlier (no longer on this resume)", roleIndex: null, terms: [], score: 0 })),
     ...candidates,
   ]
   const full = answers.strengths.length >= COVER_LETTER_LIMITS.maxStrengths

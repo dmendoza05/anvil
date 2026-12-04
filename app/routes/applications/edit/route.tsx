@@ -27,6 +27,7 @@ import {
   clearTailoredResume,
   deleteApplication,
   getAboutYou,
+  getCoverLetterHints,
   getApplication,
   getProfile,
   saveAboutYou,
@@ -108,6 +109,8 @@ export async function loader({ params, request }: Route.LoaderArgs) {
         ? {
             saved: coverLetter,
             aboutYou: getAboutYou(),
+            /** Chips for the questions: the agent's if it saved some for this posting, else rule-based. */
+            hints: getCoverLetterHints(app.id),
             candidates: rankBulletsForJob(letterResume, posting).slice(0, 8),
             missing: [...(letterMatch?.missing ?? [])]
               .sort(
