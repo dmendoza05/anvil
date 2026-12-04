@@ -92,6 +92,9 @@ function ChipGroup({
   )
 }
 
+/** Bordered on the page, like the mockup, rather than the filled default. */
+const FIELD = "rounded-[10px] border-input bg-transparent dark:bg-input/30"
+
 function TextBox({
   label,
   value,
@@ -117,6 +120,7 @@ function TextBox({
           placeholder={placeholder}
           value={value ?? ""}
           onChange={(e) => onChange(e.target.value || null)}
+          className={FIELD}
         />
       )}
     </Field>
@@ -326,6 +330,7 @@ export function WordsStep({ answers, onChange }: StepProps) {
                 placeholder={t("coverLetter.words.referralPlaceholder")}
                 value={answers.referral ?? ""}
                 onChange={(e) => onChange({ referral: e.target.value || null })}
+                className={FIELD}
               />
             )}
           </Field>
@@ -337,6 +342,7 @@ export function WordsStep({ answers, onChange }: StepProps) {
                 placeholder={t("coverLetter.words.recipientPlaceholder")}
                 value={answers.recipient ?? ""}
                 onChange={(e) => onChange({ recipient: e.target.value || null })}
+                className={FIELD}
               />
             )}
           </Field>

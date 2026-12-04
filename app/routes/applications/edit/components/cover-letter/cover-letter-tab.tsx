@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { useFetcher } from "react-router"
-import { IconCheck } from "@tabler/icons-react"
 
 import { AboutYouFields, EMPTY_ABOUT_YOU } from "~/components/about-you-form"
 import { Button } from "~/components/ui/button"
@@ -68,8 +67,12 @@ export function CoverLetterTab({
   const [furthest, setFurthest] = useState(() => steps.findIndex((s) => s.id === step))
   const [showLetter, setShowLetter] = useState(Boolean(setup.saved?.letter))
 
-  const answersFetcher = useFetcher<SaveResult>({ key: `cover-letter-answers-${applicationId}` })
-  const aboutFetcher = useFetcher<SaveResult>({ key: `about-you-${applicationId}` })
+  const answersFetcher = useFetcher<SaveResult>({
+    key: `cover-letter-answers-${applicationId}`,
+  })
+  const aboutFetcher = useFetcher<SaveResult>({
+    key: `about-you-${applicationId}`,
+  })
   const saveError = answersFetcher.data?.error ?? aboutFetcher.data?.error ?? null
 
   // A new letter (drafted here, or written by an agent): show it.
@@ -108,7 +111,10 @@ export function CoverLetterTab({
 
   function save() {
     if (step === "about-you") {
-      aboutFetcher.submit({ intent: "about-you", aboutYou: JSON.stringify(about) }, { method: "post", action: applicationPath })
+      aboutFetcher.submit(
+        { intent: "about-you", aboutYou: JSON.stringify(about) },
+        { method: "post", action: applicationPath },
+      )
     }
     return answersFetcher.submit(
       { intent: "cover-letter-answers", answers: JSON.stringify(answers) },
@@ -162,112 +168,130 @@ export function CoverLetterTab({
   const skipping = step === "about-you" && aboutIsEmpty(about)
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[12rem_minmax(0,1fr)] 2xl:grid-cols-[12rem_minmax(0,42rem)_20rem]">
-      <nav aria-label={t("coverLetter.stepsLabel")} className="flex min-w-0 flex-col gap-3">
-        <ol className="flex gap-1 overflow-x-auto lg:flex-col">
+    <div className="flex flex-col gap-4">
+      <p className="text-xs text-muted-foreground lg:text-end">{t("coverLetter.intro")}</p>
+      <nav aria-label={t("coverLetter.stepsLabel")}>
+        <ol
+          className="grid gap-2"
+          style={{
+            gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))`,
+          }}
+        >
           {steps.map((s, i) => {
-            const done = i < furthest
             const reachable = i <= furthest
+            const here = s.id === step
             return (
-              <li key={s.id} className="shrink-0">
+              <li key={s.id} className="min-w-0">
                 <button
                   type="button"
                   disabled={!reachable}
-                  aria-current={s.id === step ? "step" : undefined}
+                  aria-current={here ? "step" : undefined}
                   onClick={() => goTo(s.id)}
-                  className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm hover:bg-muted disabled:pointer-events-none disabled:opacity-50 aria-[current=step]:bg-muted aria-[current=step]:font-medium"
+                  className="flex w-full flex-col gap-1.5 text-left text-xs text-muted-foreground disabled:pointer-events-none aria-[current=step]:font-semibold aria-[current=step]:text-foreground"
                 >
-                  <span
-                    className={`flex size-5 shrink-0 items-center justify-center rounded-full border text-xs tabular-nums ${
-                      done ? "border-primary bg-primary text-primary-foreground" : ""
-                    }`}
-                    aria-hidden
-                  >
-                    {done ? <IconCheck className="size-3" /> : i + 1}
+                  <span className="truncate">
+                    <span className="tabular-nums">{i + 1}</span>
+                    <span className="hidden sm:inline"> · {t(s.label)}</span>
                   </span>
-                  {t(s.label)}
+                  <span
+                    aria-hidden
+                    className={`block h-1.5 w-full rounded-full ${i <= index ? "bg-primary" : i <= furthest ? "bg-primary/30" : "bg-muted"}`}
+                  />
                 </button>
               </li>
             )
           })}
         </ol>
-        <p className="hidden px-2 text-xs text-muted-foreground lg:block">{t("coverLetter.intro")}</p>
       </nav>
 
-      <section aria-labelledby="cover-letter-step" className="flex min-w-0 flex-col gap-6 rounded-xl border p-5 sm:p-6">
-        <header className="flex flex-col gap-1">
-          <p className="text-xs text-muted-foreground tabular-nums">
-            {t("coverLetter.stepOf", { n: index + 1, total: steps.length })} ·{" "}
-            {t(current.required ? "coverLetter.required" : "coverLetter.optional")}
-          </p>
-          <h2 id="cover-letter-step" className="text-lg font-semibold">
-            {t(current.label)}
-          </h2>
-          {/* Mounted on every step, so a run keeps being followed; it shows only where there are chips. */}
-          <div className={step === "about-you" || step === "words" ? "hidden" : "mt-1"}>
-            <SuggestionsRun applicationId={applicationId} hints={setup.hints} runningJobId={setup.hintsJobId} />
-          </div>
-        </header>
-
-        {step === "about-you" && <AboutYouFields value={about} onChange={setAbout} />}
-        {step === "why" && (
-          <WhyStep answers={answers} onChange={change} company={company} duties={setup.hints?.duties ?? []} />
-        )}
-        {step === "proof" && (
-          <ProofStep answers={answers} onChange={change} candidates={setup.candidates} labels={labels} />
-        )}
-        {step === "bring" && (
-          <BringStep answers={answers} onChange={change} careerChange={setup.hints?.careerChange ?? null} />
-        )}
-        {step === "gaps" && (
-          <GapsStep answers={answers} onChange={change} gaps={setup.hints?.gaps ?? []} onsite={setup.onsite} />
-        )}
-        {step === "words" && <WordsStep answers={answers} onChange={change} />}
-
-        {last && (
-          <GenerateLetter
-            applicationId={applicationId}
-            applicationPath={applicationPath}
-            answersJson={JSON.stringify(answers)}
-            ready={ready}
-            hasLetter={Boolean(setup.saved?.letter)}
-            activeJobId={setup.agentJobId}
-            saveAnswers={save}
-          />
-        )}
-
-        <footer className="flex flex-wrap items-center gap-2 border-t pt-4">
-          {index > 0 && (
-            <Button variant="ghost" onClick={() => goTo(steps[index - 1].id)}>
-              {t("coverLetter.back")}
-            </Button>
-          )}
-          {setup.saved?.letter && (
-            <Button variant="ghost" onClick={() => setShowLetter(true)}>
-              {t("coverLetter.backToLetter")}
-            </Button>
-          )}
-          {nextStep && (
-            <Button className="ms-auto" onClick={() => goTo(nextStep.id)}>
-              {skipping ? t("coverLetter.skipForNow") : t("coverLetter.next", { step: t(nextStep.label) })}
-            </Button>
-          )}
-          {saveError && (
-            <p role="alert" className="w-full text-sm text-destructive">
-              {t("coverLetter.saveError", { error: saveError })}
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-7 lg:grid-cols-[minmax(0,40rem)_minmax(0,1fr)]">
+        <section
+          aria-labelledby="cover-letter-step"
+          className="flex min-w-0 flex-col gap-6 rounded-2xl border px-5 py-6 sm:px-6.5"
+        >
+          <header className="flex flex-col gap-1">
+            <p className="text-xs font-medium text-muted-foreground tabular-nums">
+              {t("coverLetter.stepOf", { n: index + 1, total: steps.length })} ·{" "}
+              {t(current.required ? "coverLetter.required" : "coverLetter.optional")}
             </p>
-          )}
-        </footer>
-      </section>
+            <h2 id="cover-letter-step" className="text-[22px] leading-tight font-semibold">
+              {t(current.label)}
+            </h2>
+            {/* Mounted on every step, so a run keeps being followed; it shows only where there are chips. */}
+            <div className={step === "about-you" || step === "words" ? "hidden" : "mt-1"}>
+              <SuggestionsRun applicationId={applicationId} hints={setup.hints} runningJobId={setup.hintsJobId} />
+            </div>
+          </header>
 
-      <div className="lg:col-start-2 2xl:col-start-auto 2xl:sticky 2xl:top-0">
-        <LetterOutline
-          answers={answers}
-          aboutYou={step === "about-you" ? about : setup.aboutYou}
-          active={current.feeds}
-          name={setup.sender.name}
-          bulletLabel={bulletLabel}
-        />
+          {step === "about-you" && <AboutYouFields value={about} onChange={setAbout} />}
+          {step === "why" && (
+            <WhyStep answers={answers} onChange={change} company={company} duties={setup.hints?.duties ?? []} />
+          )}
+          {step === "proof" && (
+            <ProofStep answers={answers} onChange={change} candidates={setup.candidates} labels={labels} />
+          )}
+          {step === "bring" && (
+            <BringStep answers={answers} onChange={change} careerChange={setup.hints?.careerChange ?? null} />
+          )}
+          {step === "gaps" && (
+            <GapsStep answers={answers} onChange={change} gaps={setup.hints?.gaps ?? []} onsite={setup.onsite} />
+          )}
+          {step === "words" && <WordsStep answers={answers} onChange={change} />}
+
+          {last && (
+            <GenerateLetter
+              applicationId={applicationId}
+              applicationPath={applicationPath}
+              answersJson={JSON.stringify(answers)}
+              ready={ready}
+              hasLetter={Boolean(setup.saved?.letter)}
+              activeJobId={setup.agentJobId}
+              saveAnswers={save}
+            />
+          )}
+
+          <footer className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-2">
+            {index > 0 && (
+              <Button variant="ghost" className="-ms-2.5" onClick={() => goTo(steps[index - 1].id)}>
+                {t("coverLetter.back")}
+              </Button>
+            )}
+            {setup.saved?.letter && (
+              <Button variant="ghost" onClick={() => setShowLetter(true)}>
+                {t("coverLetter.backToLetter")}
+              </Button>
+            )}
+            {nextStep && (
+              <div className="ms-auto flex items-center gap-4">
+                {(skipping || !current.required) && (
+                  <button
+                    type="button"
+                    onClick={() => goTo(nextStep.id)}
+                    className="text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+                  >
+                    {skipping ? t("coverLetter.skipForNow") : t("coverLetter.skipStep")}
+                  </button>
+                )}
+                <Button onClick={() => goTo(nextStep.id)}>{t("coverLetter.next", { step: t(nextStep.label) })}</Button>
+              </div>
+            )}
+            {saveError && (
+              <p role="alert" className="w-full text-sm text-destructive">
+                {t("coverLetter.saveError", { error: saveError })}
+              </p>
+            )}
+          </footer>
+        </section>
+
+        <div className="lg:sticky lg:top-4">
+          <LetterOutline
+            answers={answers}
+            aboutYou={step === "about-you" ? about : setup.aboutYou}
+            active={current.feeds}
+            name={setup.sender.name}
+            bulletLabel={bulletLabel}
+          />
+        </div>
       </div>
     </div>
   )
@@ -275,9 +299,17 @@ export function CoverLetterTab({
 
 /** A fresh start: the best evidence picked, the first two to lead. */
 function firstAnswers(setup: CoverLetterSetup): CoverLetterAnswers {
-  return { ...EMPTY_ANSWERS, proof: setup.candidates.slice(0, 2).map((c) => ({ bullet: c.text })) }
+  return {
+    ...EMPTY_ANSWERS,
+    proof: setup.candidates.slice(0, 2).map((c) => ({ bullet: c.text })),
+  }
 }
 
 function aboutIsEmpty(about: AboutYou): boolean {
-  return Object.values(about.voice).every((v) => v === null) && about.whyNow.length === 0 && !about.whyNowNote && !about.story
+  return (
+    Object.values(about.voice).every((v) => v === null) &&
+    about.whyNow.length === 0 &&
+    !about.whyNowNote &&
+    !about.story
+  )
 }

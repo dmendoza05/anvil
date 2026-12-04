@@ -68,43 +68,51 @@ export function LetterOutline({
   const recipient = recipientParts(answers.recipient).name
 
   return (
-    <aside aria-labelledby="letter-outline" className="flex flex-col gap-3 rounded-xl border bg-muted/30 p-4 text-sm">
-      <div className="flex flex-col gap-0.5">
-        <h3 id="letter-outline" className="font-medium">
+    <aside aria-labelledby="letter-outline" className="flex flex-col gap-2.5">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+        <h3 id="letter-outline" className="text-sm font-semibold">
           {t("coverLetter.outline.title")}
         </h3>
         <p className="text-xs text-muted-foreground">{t("coverLetter.outline.hint")}</p>
       </div>
-      <p className="text-muted-foreground">
-        {recipient ? t("coverLetter.outline.dear", { name: recipient }) : t("coverLetter.outline.dearHiringManager")}
-      </p>
-      <ol className="flex flex-col gap-2">
-        {PARTS.map((part) => {
-          const isActive = active.includes(part.id)
-          const value = text[part.id]
-          return (
-            <li
-              key={part.id}
-              aria-current={isActive ? "step" : undefined}
-              className={`flex flex-col gap-0.5 rounded-lg p-2.5 ${
-                isActive
-                  ? "border border-primary/40 bg-primary/5"
-                  : value
-                    ? "border bg-background"
-                    : "border border-dashed"
-              }`}
-            >
-              <span className={`text-xs font-medium ${isActive ? "text-primary" : "text-muted-foreground"}`}>
-                {isActive ? t("coverLetter.outline.fromThisStep", { part: t(part.label) }) : t(part.label)}
-              </span>
-              <span className={`line-clamp-3 ${value ? "" : "text-muted-foreground"}`}>
-                {value || t("coverLetter.outline.empty")}
-              </span>
-            </li>
-          )
-        })}
-      </ol>
-      <p className="whitespace-pre-line text-muted-foreground">{t("coverLetter.outline.signOff", { name })}</p>
+      <div className="flex flex-col gap-2 rounded-2xl border bg-muted/40 px-5 py-4.5 text-[13px] leading-snug">
+        <p className="text-muted-foreground">
+          {recipient ? t("coverLetter.outline.dear", { name: recipient }) : t("coverLetter.outline.dearHiringManager")}
+        </p>
+        <ol className="flex flex-col gap-2">
+          {PARTS.map((part) => {
+            const isActive = active.includes(part.id)
+            const value = text[part.id]
+            return (
+              <li
+                key={part.id}
+                aria-current={isActive ? "step" : undefined}
+                className={`flex flex-col gap-0.5 rounded-[10px] px-3 py-2.5 ${
+                  isActive
+                    ? "border border-primary/30 bg-primary/8"
+                    : value
+                      ? "border bg-background"
+                      : "border border-dashed border-input"
+                }`}
+              >
+                <span
+                  className={`text-[11px] font-semibold uppercase ${isActive ? "text-primary" : "text-muted-foreground"}`}
+                >
+                  {isActive
+                    ? t("coverLetter.outline.fromThisStep", {
+                        part: t(part.label),
+                      })
+                    : t(part.label)}
+                </span>
+                <span className={`line-clamp-3 ${value ? "" : "text-muted-foreground"}`}>
+                  {value || t("coverLetter.outline.empty")}
+                </span>
+              </li>
+            )
+          })}
+        </ol>
+        <p className="whitespace-pre-line text-muted-foreground">{t("coverLetter.outline.signOff", { name })}</p>
+      </div>
     </aside>
   )
 }

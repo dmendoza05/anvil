@@ -1,5 +1,6 @@
 import { useId, useState } from "react"
 import { IconLoader2, IconSparkles } from "@tabler/icons-react"
+import type React from "react"
 
 import { Button } from "~/components/ui/button"
 import { Textarea } from "~/components/ui/textarea"
@@ -57,14 +58,18 @@ export function NoteCard({
   const fix = finding.severity === "fix"
 
   return (
-    <article className="flex flex-col gap-2 rounded-xl border bg-background p-3 text-sm shadow-xs">
-      <p className={`text-xs font-medium ${fix ? "text-destructive" : "text-amber-700 dark:text-amber-400"}`}>
+    <article
+      className={`flex flex-col gap-2 rounded-xl border bg-background px-3.5 py-3 text-[13px] leading-[1.45] ${
+        fix ? "border-red-300 dark:border-red-900" : "border-amber-300 dark:border-amber-800"
+      }`}
+    >
+      <p
+        className={`text-[11px] font-semibold uppercase ${fix ? "text-red-700 dark:text-red-400" : "text-amber-800 dark:text-amber-400"}`}
+      >
         {t(fix ? "coverLetter.editor.fix" : "coverLetter.editor.suggestion")}
       </p>
       <p>{message(finding)}</p>
-      {finding.excerpt && (
-        <p className="line-clamp-2 text-xs text-muted-foreground">“{finding.excerpt}”</p>
-      )}
+      {finding.excerpt && <p className="line-clamp-2 text-xs text-muted-foreground">“{finding.excerpt}”</p>}
 
       {ask?.busy ? (
         <p role="status" className="flex items-center gap-2 text-xs text-muted-foreground">
@@ -72,26 +77,19 @@ export function NoteCard({
           {t("coverLetter.editor.rewriting", { agent: ask.agentName })}
         </p>
       ) : (
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
           {fixes.map((f) => (
-            <Button key={f.label} variant="outline" size="xs" onClick={f.apply}>
+            <NoteAction key={f.label} strong onClick={f.apply}>
               {f.label}
-            </Button>
+            </NoteAction>
           ))}
           {ask && !asking && (
-            <Button variant="outline" size="xs" disabled={ask.disabled} onClick={() => setAsking(true)}>
-              <IconSparkles />
+            <NoteAction strong disabled={ask.disabled} onClick={() => setAsking(true)}>
               {t("coverLetter.editor.ask")}
-            </Button>
+            </NoteAction>
           )}
-          {onShow && (
-            <Button variant="ghost" size="xs" onClick={onShow}>
-              {t("coverLetter.editor.show")}
-            </Button>
-          )}
-          <Button variant="ghost" size="xs" className="text-muted-foreground" onClick={onDismiss}>
-            {t("coverLetter.editor.dismiss")}
-          </Button>
+          {onShow && <NoteAction onClick={onShow}>{t("coverLetter.editor.show")}</NoteAction>}
+          <NoteAction onClick={onDismiss}>{t("coverLetter.editor.dismiss")}</NoteAction>
         </div>
       )}
 
@@ -127,5 +125,31 @@ export function NoteCard({
         </p>
       )}
     </article>
+  )
+}
+
+/** A note's action, as a text link: green for what changes the letter, gray for the rest. */
+function NoteAction({
+  strong,
+  disabled,
+  onClick,
+  children,
+}: {
+  strong?: boolean
+  disabled?: boolean
+  onClick: () => void
+  children: React.ReactNode
+}) {
+  return (
+    <button
+      type="button"
+      disabled={disabled}
+      onClick={onClick}
+      className={`text-start underline-offset-4 hover:underline disabled:pointer-events-none disabled:opacity-50 ${
+        strong ? "font-medium text-primary" : "text-muted-foreground hover:text-foreground"
+      }`}
+    >
+      {children}
+    </button>
   )
 }
