@@ -204,7 +204,7 @@ export function CoverLetterTab({
         </ol>
       </nav>
 
-      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-7 lg:grid-cols-[minmax(0,40rem)_minmax(0,1fr)]">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-8 xl:grid-cols-2">
         <section
           aria-labelledby="cover-letter-step"
           className="flex min-w-0 flex-col gap-6 rounded-2xl border px-5 py-6 sm:px-6.5"
@@ -283,7 +283,7 @@ export function CoverLetterTab({
           </footer>
         </section>
 
-        <div className="lg:sticky lg:top-4">
+        <div className="xl:sticky xl:top-0">
           <LetterOutline
             answers={answers}
             aboutYou={step === "about-you" ? about : setup.aboutYou}

@@ -68,15 +68,15 @@ export function LetterOutline({
   const recipient = recipientParts(answers.recipient).name
 
   return (
-    <aside aria-labelledby="letter-outline" className="flex flex-col gap-2.5">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-        <h3 id="letter-outline" className="text-sm font-semibold">
+    <aside aria-labelledby="letter-outline" className="flex flex-col gap-3">
+      <div>
+        <h3 id="letter-outline" className="font-semibold">
           {t("coverLetter.outline.title")}
         </h3>
         <p className="text-xs text-muted-foreground">{t("coverLetter.outline.hint")}</p>
       </div>
-      <div className="flex flex-col gap-2 rounded-2xl border bg-muted/40 px-5 py-4.5 text-[13px] leading-snug">
-        <p className="text-muted-foreground">
+      <div className="flex flex-col gap-2 rounded-lg bg-white px-4 py-8 text-[13px] leading-snug text-neutral-900 shadow-sm ring-1 ring-black/10 sm:px-10 sm:py-10">
+        <p className="text-neutral-600">
           {recipient ? t("coverLetter.outline.dear", { name: recipient }) : t("coverLetter.outline.dearHiringManager")}
         </p>
         <ol className="flex flex-col gap-2">
@@ -89,14 +89,14 @@ export function LetterOutline({
                 aria-current={isActive ? "step" : undefined}
                 className={`flex flex-col gap-0.5 rounded-[10px] px-3 py-2.5 ${
                   isActive
-                    ? "border border-primary/30 bg-primary/8"
+                    ? "border border-[#b8dccb] bg-[#eef6f2]"
                     : value
-                      ? "border bg-background"
-                      : "border border-dashed border-input"
+                      ? "border border-neutral-200 bg-white"
+                      : "border border-dashed border-neutral-300"
                 }`}
               >
                 <span
-                  className={`text-[11px] font-semibold uppercase ${isActive ? "text-primary" : "text-muted-foreground"}`}
+                  className={`text-[11px] font-semibold uppercase ${isActive ? "text-[#0d5c43]" : "text-neutral-600"}`}
                 >
                   {isActive
                     ? t("coverLetter.outline.fromThisStep", {
@@ -104,14 +104,14 @@ export function LetterOutline({
                       })
                     : t(part.label)}
                 </span>
-                <span className={`line-clamp-3 ${value ? "" : "text-muted-foreground"}`}>
+                <span className={`line-clamp-3 ${value ? "" : "text-neutral-500"}`}>
                   {value || t("coverLetter.outline.empty")}
                 </span>
               </li>
             )
           })}
         </ol>
-        <p className="whitespace-pre-line text-muted-foreground">{t("coverLetter.outline.signOff", { name })}</p>
+        <p className="whitespace-pre-line text-neutral-600">{t("coverLetter.outline.signOff", { name })}</p>
       </div>
     </aside>
   )
