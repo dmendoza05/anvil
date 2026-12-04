@@ -122,7 +122,10 @@ export const coverLetterAnswersSchema = z.object({
   usesProduct: optionalText(COVER_LETTER_LIMITS.shortAnswer),
   /** Resume bullets (their text) to lead with, picked in the wizard. */
   strengths: z.array(text(COVER_LETTER_LIMITS.answer)).max(COVER_LETTER_LIMITS.maxStrengths).default([]),
-  /** Missing keywords from the job match, with how the user would address each (null: skip it). */
+  /**
+   * Missing keywords from the job match the user chose to address, with how
+   * (null: they didn't say, so lean on transferable experience from the resume).
+   */
   gaps: z
     .array(z.object({ keyword: text(COVER_LETTER_LIMITS.shortAnswer), response: optionalText(COVER_LETTER_LIMITS.answer) }))
     .max(COVER_LETTER_LIMITS.maxGaps)

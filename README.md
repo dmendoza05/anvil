@@ -28,7 +28,7 @@ no API key to set up.
   languages. A built-in **resume check** flags weak verbs like "Responsible for", pronouns,
   periods at the end of bullets, numbers written as words, bullets without a number, "Current"
   instead of "Present", roles without a technologies line, and more.
-- **Job applications.** Track each job you apply for. Each application's page has three tabs:
+- **Job applications.** Track each job you apply for. Each application's page has four tabs:
   - **Resume** opens a copy of your resume for that job, with the skills, bullets and
     projects the posting asks for moved to the top. Nothing is added or reworded. Edit it next
     to a live preview, save it with that application only (your resume doesn't change)
@@ -36,6 +36,11 @@ no API key to set up.
     tailor with another AI service (OpenAI, Gemini, Grok, DeepSeek, Ollama…).
   - **Before and after** shows your resume and the tailored one side by side, with what
     was added and left out highlighted.
+  - **Cover letter** asks a few short questions, one per screen: why this company, which of
+    your accomplishments fit best (the top two are picked for you), any gaps worth addressing,
+    and who it's to. The first time, it also asks about you (your voice, why you're looking,
+    a story), which every letter reuses. Your answers save as you go. The letter follows the
+    [cover-letter-generator skill](#agent-skills).
   - **Job details** changes the company, role, link, job description or status.
 - **Keyword match score.** The share of the posting's skills and terms (TypeScript, GraphQL,
   accessibility, mentoring…) that your resume also contains, with a breakdown of what you have

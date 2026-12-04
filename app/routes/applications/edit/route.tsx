@@ -11,6 +11,7 @@ import { DownloadPdfButton, ResumePreviewPanel } from "~/components/resume-previ
 import { CollapsiblePane } from "~/components/collapsible-pane"
 import { JobMatchComparison } from "~/routes/applications/components/job-match"
 import { ClaudeCodeTailor, KeywordMatchCard } from "~/routes/applications/edit/components/tailor-panels"
+import { CoverLetterTab } from "~/routes/applications/edit/components/cover-letter/cover-letter-tab"
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -25,8 +26,11 @@ import { findRunningJob, isLocalUser } from "~/lib/agents/jobs.server"
 import {
   clearTailoredResume,
   deleteApplication,
+  getAboutYou,
   getApplication,
   getProfile,
+  saveAboutYou,
+  saveCoverLetterAnswers,
   saveTailoredResume,
   setApplicationArchived,
   updateApplication,
@@ -36,16 +40,17 @@ import {
 import type { Profile } from "~/lib/db/profile.server"
 import { STATUS_LABELS } from "~/lib/application-status"
 import { formatDate } from "~/lib/format-date"
-import { matchJob, prioritizeForJob } from "~/lib/job-match"
+import { matchJob, prioritizeForJob, rankBulletsForJob } from "~/lib/job-match"
 import { jobPostingText } from "~/lib/job-posting"
 
 /**
  * One page per job application: its tailored resume (with a live preview and a
- * before/after comparison against the resume) and its job details.
+ * before/after comparison against the resume), its cover letter and its job
+ * details.
  * /applications/:id/resume redirects here.
  */
 
-const TABS = ["resume", "compare", "details"] as const
+const TABS = ["resume", "compare", "cover-letter", "details"] as const
 type Tab = (typeof TABS)[number]
 
 function parseId(id: string): number {
@@ -62,10 +67,13 @@ export function meta({ loaderData }: Route.MetaArgs) {
 export async function loader({ params, request }: Route.LoaderArgs) {
   const app = getApplication(parseId(params.id))
   if (!app) throw data("Not found", { status: 404 })
-  const { resume, ...application } = app
+  const { resume, coverLetter, ...application } = app
   const posting = jobPostingText(app)
   const profile = getProfile()
   const claudeAvailable = isLocalUser(request)
+  // The cover letter works from the tailored resume when there is one.
+  const letterResume = resume ?? profile
+  const letterMatch = letterResume && posting ? matchJob(letterResume, posting) : null
 
   return {
     application,
@@ -90,6 +98,22 @@ export async function loader({ params, request }: Route.LoaderArgs) {
               : null,
           }
         : null,
+    coverLetter:
+      letterResume && posting
+        ? {
+            saved: coverLetter,
+            aboutYou: getAboutYou(),
+            candidates: rankBulletsForJob(letterResume, posting).slice(0, 8),
+            missing: [...(letterMatch?.missing ?? [])]
+              .sort(
+                (a, b) =>
+                  Number(b.importance === "required") - Number(a.importance === "required") || b.mentions - a.mentions,
+              )
+              .slice(0, 6),
+            matchScore: letterMatch?.score ?? null,
+            jobDescription: posting,
+          }
+        : null,
     /** What to preview without a job description: the saved tailored resume, or the master. */
     fallbackPreview: resume ?? profile,
   }
@@ -112,6 +136,24 @@ export async function action({ params, request }: Route.ActionArgs) {
     case "delete":
       deleteApplication(id)
       return redirect("/applications")
+    // The cover-letter wizard saves through fetchers: each returns its own result.
+    case "cover-letter-answers":
+    case "about-you": {
+      const intent = form.get("intent") as string
+      try {
+        const found =
+          intent === "about-you"
+            ? saveAboutYou(JSON.parse(String(form.get("aboutYou") ?? "{}")))
+            : saveCoverLetterAnswers(id, JSON.parse(String(form.get("answers") ?? "{}")))
+        if (!found) throw data("Not found", { status: 404 })
+        return { intent, error: null }
+      } catch (error) {
+        if (error instanceof ValidationError || error instanceof SyntaxError) {
+          return data({ intent, error: error.message }, { status: 400 })
+        }
+        throw error
+      }
+    }
   }
 
   // The resume editor posts the whole resume as "profile"; the details form posts the fields.
@@ -136,13 +178,17 @@ export async function action({ params, request }: Route.ActionArgs) {
 }
 
 export default function ApplicationPage({ loaderData, actionData }: Route.ComponentProps) {
-  const { application, added, updated, archived, tailoring, fallbackPreview, hasProfile } = loaderData
+  const { application, added, updated, archived, tailoring, coverLetter, fallbackPreview, hasProfile } = loaderData
   const result = actionData as ActionResult | undefined
   const [searchParams, setSearchParams] = useSearchParams()
 
   const asked = searchParams.get("tab") as Tab | null
   const tab: Tab =
-    asked && TABS.includes(asked) && (tailoring || asked === "details") ? asked : tailoring ? "resume" : "details"
+    asked && TABS.includes(asked) && (tailoring || asked === "details") && (coverLetter || asked !== "cover-letter")
+      ? asked
+      : tailoring
+        ? "resume"
+        : "details"
   const setTab = (next: Tab) =>
     setSearchParams(
       (params) => {
@@ -206,12 +252,15 @@ export default function ApplicationPage({ loaderData, actionData }: Route.Compon
               <span className="sm:hidden">Compare</span>
               <span className="hidden sm:inline">Before and after</span>
             </TabsTrigger>
+            <TabsTrigger value="cover-letter" disabled={!coverLetter}>
+              Cover letter
+            </TabsTrigger>
             <TabsTrigger value="details">Job details</TabsTrigger>
           </TabsList>
         </div>
 
-        {/* The score and the AI tailor are about the resume, so the Job details tab leaves them out. */}
-        {tailoring && tab !== "details" && (
+        {/* The score and the AI tailor are about the resume, so only the resume tabs show them. */}
+        {tailoring && (tab === "resume" || tab === "compare") && (
           <div className="grid shrink-0 items-start gap-4 lg:grid-cols-2">
             <KeywordMatchCard match={match} masterScore={tailoring.masterScore} saved={tailoring.saved} />
             <div className="flex flex-col gap-2">
@@ -293,6 +342,13 @@ export default function ApplicationPage({ loaderData, actionData }: Route.Compon
                 <ResumePreview profile={resume} compareTo={tailoring.master} side="after" />
               </CollapsiblePane>
             </div>
+          </TabsContent>
+        )}
+
+        {/* Stays mounted like the others, so the wizard keeps its place and what you're typing. */}
+        {coverLetter && (
+          <TabsContent value="cover-letter" keepMounted className="xl:min-h-0 xl:overflow-y-auto">
+            <CoverLetterTab applicationId={application.id} company={application.company} setup={coverLetter} />
           </TabsContent>
         )}
 
