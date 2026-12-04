@@ -10,6 +10,7 @@ import { Input } from "~/components/ui/input"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "~/components/ui/table"
 import { Textarea } from "~/components/ui/textarea"
 import type { RatedSkillGroup, SkillKind } from "~/lib/db/skills.server"
+import { usePersistentOpen } from "~/lib/open-state"
 import { MAX_SKILL_EXPLANATION, SKILL_RATING_LABELS, SKILL_RATINGS, type SkillRating } from "~/lib/skill-ratings"
 import type { SkillsAction } from "../route"
 
@@ -25,11 +26,12 @@ export function SkillGroupCard({ group, first, last }: { group: RatedSkillGroup;
   const rated = group.items.filter((s) => s.rating !== null).length
   const [renaming, setRenaming] = useState(false)
   const [confirmRemove, setConfirmRemove] = useState(false)
+  const [open, setOpen] = usePersistentOpen(`skill-group:${group.label}`, false)
   const fetcher = useFetcher<SkillsAction>()
   const submit = (fields: Record<string, string>) => fetcher.submit({ group: group.label, ...fields }, { method: "post" })
 
   return (
-    <Collapsible className="rounded-xl border">
+    <Collapsible open={open} onOpenChange={setOpen} className="rounded-xl border">
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 p-3">
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           {renaming ? (

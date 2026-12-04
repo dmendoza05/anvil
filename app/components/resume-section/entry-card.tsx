@@ -7,6 +7,7 @@ import { ConfirmRemove, ItemMenu } from "~/components/item-menu"
 import { Button } from "~/components/ui/button"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "~/components/ui/collapsible"
 import { Label } from "~/components/ui/label"
+import { usePersistentOpen } from "~/lib/open-state"
 import type { SectionAction } from "~/lib/resume-section-action.server"
 
 /** Index of an entry in its section, or "new" for one being added. */
@@ -31,7 +32,7 @@ export function entryKeys(entries: unknown[]): string[] {
  * One entry of a master resume section (a role, a project, a school): what it
  * shows, with an Edit button that swaps in its `editor`, and a menu to move or
  * delete it. With a body (`children`), clicking the header opens and closes
- * it; it starts open. `header` sits inside that button, so use phrasing
+ * it; it starts open, and remembers being opened or closed. `header` sits inside that button, so use phrasing
  * elements (spans) in it, not headings or paragraphs.
  */
 export function EntryCard({
@@ -57,6 +58,8 @@ export function EntryCard({
 }) {
   const [editing, setEditing] = useState(false)
   const [confirmRemove, setConfirmRemove] = useState(false)
+  // Remembered by name: an entry stays open or closed when it moves; renaming it starts it over.
+  const [open, setOpen] = usePersistentOpen(`entry:${name}`)
   const fetcher = useFetcher<SectionAction>()
   const submit = (fields: Record<string, string>) => fetcher.submit({ index: String(index), ...fields }, { method: "post" })
 
@@ -67,7 +70,7 @@ export function EntryCard({
   const body = children && <div className="border-t p-4">{children}</div>
 
   return (
-    <Collapsible defaultOpen render={<section className="rounded-xl border" />}>
+    <Collapsible open={open} onOpenChange={setOpen} render={<section className="rounded-xl border" />}>
       <div className="flex items-start justify-between gap-4 p-4">
         {body ? (
           // The header opens and closes the body; Edit and the menu sit outside it.

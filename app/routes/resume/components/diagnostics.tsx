@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useEffect } from "react"
 import { Form, useLocation, useNavigation } from "react-router"
 import {
   IconAlertTriangle,
@@ -12,6 +12,7 @@ import {
 import { openClaudeChat, useClaudeChatAvailable } from "~/components/app-shell/claude-chat"
 import { Button } from "~/components/ui/button"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "~/components/ui/collapsible"
+import { usePersistentOpen } from "~/lib/open-state"
 import type { Finding } from "~/lib/resume-check"
 
 /** Typed into the chat for the user to send; the chat already follows the resume-builder skill. */
@@ -26,7 +27,7 @@ const IMPROVE_MESSAGE =
 export function Diagnostics({ findings }: { findings: Finding[] }) {
   const issues = findings.filter((f) => f.severity === "fix")
   const recommendations = findings.filter((f) => f.severity !== "fix")
-  const [open, setOpen] = useState(true)
+  const [open, setOpen] = usePersistentOpen("resume:diagnostics")
   const chat = useClaudeChatAvailable()
 
   // A sidebar link to #issues or #recommendations opens the panel if it's closed, then scrolls

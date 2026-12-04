@@ -21,6 +21,7 @@ import { IconChevronRight } from "@tabler/icons-react"
 import { Fragment } from "react"
 import { Link, useLocation } from "react-router"
 import { cn } from "cn"
+import { usePersistentOpen } from "~/lib/open-state"
 
 export function SidebarMain({
   label,
@@ -78,7 +79,8 @@ export function SidebarMain({
                 )}
               </SidebarMenuItem>
             ) : (
-              <Collapsible
+              <PersistentCollapsible
+                id={`sidebar:${item.url}`}
                 defaultOpen={item.isActive || isCurrent(item.url)}
                 className="group/collapsible"
                 render={<SidebarMenuItem />}
@@ -111,7 +113,7 @@ export function SidebarMain({
                     ))}
                   </SidebarMenuSub>
                 </CollapsibleContent>
-              </Collapsible>
+              </PersistentCollapsible>
             )}
             {item.dividerAfter && (
               <li role="none">
@@ -123,4 +125,14 @@ export function SidebarMain({
       </SidebarMenu>
     </SidebarGroup>
   )
+}
+
+/** A sidebar item's sub-list that remembers being opened or closed. */
+function PersistentCollapsible({
+  id,
+  defaultOpen,
+  ...props
+}: { id: string; defaultOpen: boolean } & Omit<React.ComponentProps<typeof Collapsible>, "open" | "onOpenChange">) {
+  const [open, setOpen] = usePersistentOpen(id, defaultOpen)
+  return <Collapsible open={open} onOpenChange={setOpen} {...props} />
 }

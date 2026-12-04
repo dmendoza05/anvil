@@ -1,9 +1,11 @@
 import { IconChevronRight } from "@tabler/icons-react"
 
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "~/components/ui/collapsible"
+import { usePersistentOpen } from "~/lib/open-state"
 
 /**
- * A Master Resume section whose heading opens and closes it. Starts open.
+ * A Master Resume section whose heading opens and closes it. Starts open, and
+ * remembers being opened or closed (see open-state.ts).
  * `meta` sits next to the title inside the toggle (a count, say); `actions`
  * sit at the end of the heading row, outside it, so they work while closed.
  */
@@ -20,8 +22,9 @@ export function CollapsibleSection({
   actions?: React.ReactNode
   children: React.ReactNode
 }) {
+  const [open, setOpen] = usePersistentOpen(`resume:${id}`)
   return (
-    <Collapsible defaultOpen render={<section id={id} className="scroll-mt-4 border-t pt-6" />}>
+    <Collapsible open={open} onOpenChange={setOpen} render={<section id={id} className="scroll-mt-4 border-t pt-6" />}>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <CollapsibleTrigger className="group/trigger -ms-1 flex items-center gap-1.5 rounded-md px-1 text-start outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
           <IconChevronRight className="size-4 shrink-0 text-muted-foreground transition-transform group-data-[panel-open]/trigger:rotate-90" />
