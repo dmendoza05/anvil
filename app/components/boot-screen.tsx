@@ -16,6 +16,7 @@ import { AppLogo } from "~/components/app-logo"
 import { Button } from "~/components/ui/button"
 import { Checkbox } from "~/components/ui/checkbox"
 import { Label } from "~/components/ui/label"
+import { PROVIDERS, type ProviderId } from "~/lib/agents/providers"
 import { onBackgroundSettled } from "~/lib/boot-signals"
 import { loadPreferences, PREF_KEYS, writePref } from "~/lib/preferences"
 import { applyTheme, hasThemeCookie } from "~/lib/theme"
@@ -76,14 +77,15 @@ export function BootScreen() {
   const [phase, setPhase] = useState<"running" | "leaving" | "gone">("running")
   // The app's JavaScript is running, so the CSS failsafe can stand down.
   const [hydrated, setHydrated] = useState(false)
-  const [openrouter, setOpenrouter] = useState(false)
+  /** The API providers set up, so tasks can run without Claude Code. */
+  const [providers, setProviders] = useState<ProviderId[]>([])
   const startedAt = useRef(0)
-  const knownCanRun = useRef(Boolean(root?.agents.claude || root?.agents.openrouter))
+  const knownCanRun = useRef(Boolean(root?.agents.claude || root?.agents.providers.length))
 
   const settle = (id: StepId, state: StepState, detail?: string) =>
     setSteps((s) => ({ ...s, [id]: { state, label: LABELS[id], detail } }))
 
-  /** Asks the server about Claude Code (and OpenRouter), and settles step 3. */
+  /** Asks the server about Claude Code (and the API providers), and settles step 3. */
   const checkClaude = (skipInstall: boolean, isCancelled: () => boolean = () => false) =>
     fetch("/api/claude/status?refresh=1", {
       headers: { Accept: "application/json" },
@@ -92,11 +94,11 @@ export function BootScreen() {
       .then((res) => (res.ok ? (res.json() as Promise<ClaudeStatus>) : Promise.reject(new Error(String(res.status)))))
       .then((status) => {
         if (isCancelled()) return
-        setOpenrouter(status.openrouter)
+        setProviders(status.providers)
         if (!status.local) settle("claude", "info", "Not on this computer, so Claude Code commands are shown instead")
         else if (status.installed)
           settle("claude", "done", status.version ? `Claude Code ${status.version} found` : "Claude Code found")
-        else if (skipInstall) settle("claude", "info", notInstalledNote(status.openrouter))
+        else if (skipInstall) settle("claude", "info", notInstalledNote(status.providers))
         else settle("claude", "waiting", "Not installed")
         // The agent buttons appear or disappear with it.
         if (status.canRun !== knownCanRun.current) {
@@ -151,7 +153,7 @@ export function BootScreen() {
       }
       const theme = prefs.theme ?? "system"
       const parts = [`${theme[0].toUpperCase()}${theme.slice(1)} theme`]
-      if (prefs.agent === "openrouter") parts.push("OpenRouter agent")
+      if (prefs.agent && prefs.agent !== "claude") parts.push(`${PROVIDERS[prefs.agent].name} agent`)
       if (prefs.skipClaudeConfirm.length) parts.push("Claude confirmations off")
       settle("preferences", "done", parts.join(" · "))
     }
@@ -230,7 +232,7 @@ export function BootScreen() {
           </ul>
           {installing && (
             <InstallClaude
-              openrouter={openrouter}
+              providers={providers}
               onCheck={() =>
                 checkClaude(false).then((changed) => {
                   if (changed) revalidate()
@@ -238,7 +240,7 @@ export function BootScreen() {
               }
               onSkip={(forGood) => {
                 if (forGood) writePref(PREF_KEYS.skipClaudeInstall, "1")
-                settle("claude", "info", notInstalledNote(openrouter))
+                settle("claude", "info", notInstalledNote(providers))
               }}
             />
           )}
@@ -248,19 +250,19 @@ export function BootScreen() {
   )
 }
 
-function notInstalledNote(openrouter: boolean): string {
-  return openrouter
-    ? "Not installed, so tasks run with OpenRouter"
+function notInstalledNote(providers: ProviderId[]): string {
+  return providers.length > 0
+    ? `Not installed, so tasks run with ${PROVIDERS[providers[0]].name}`
     : "Not installed, so Claude Code commands are shown instead"
 }
 
 /** How to install Claude Code, with "Check again" and "Skip". */
 function InstallClaude({
-  openrouter,
+  providers,
   onCheck,
   onSkip,
 }: {
-  openrouter: boolean
+  providers: ProviderId[]
   onCheck: () => Promise<unknown>
   onSkip: (forGood: boolean) => void
 }) {
@@ -322,12 +324,14 @@ function InstallClaude({
         </a>
       </p>
       <p className="text-xs text-white/70">
-        {openrouter ? (
-          <>An OpenRouter API key is set, so you can skip this and use a model from OpenRouter instead.</>
+        {providers.length > 0 ? (
+          <>
+            {PROVIDERS[providers[0]].name} is set up, so you can skip this and use it instead.
+          </>
         ) : (
           <>
-            No Claude account? Add <code className="font-mono">OPENROUTER_API_KEY</code> to a{" "}
-            <code className="font-mono">.env</code> file in the Anvil folder to use a model from OpenRouter instead.
+            No Claude account? Skip this, then add OpenAI, Gemini, Grok, DeepSeek, OpenRouter or a local Ollama in
+            Settings, under API keys.
           </>
         )}
       </p>

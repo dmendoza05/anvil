@@ -40,7 +40,7 @@ app/routes/
 ├── projects/                   /projects  (projects on the master resume)
 ├── education/                  /education  (schools on the master resume)
 ├── languages/                  /languages  (spoken languages on the master resume)
-├── settings/                   /settings  (AI agents and the OpenRouter key, storage and backups)
+├── settings/                   /settings  (AI agents, API keys for other AI services, storage and backups)
 │   ├── route.tsx
 │   ├── components/             the agents and storage sections
 │   └── backup/                 /settings/backup  (downloads a copy of the database)
@@ -49,7 +49,7 @@ app/routes/
     ├── claude/                 /api/claude  (button runs)
     │   ├── status/             /api/claude/status
     │   └── login/              /api/claude/login
-    └── openrouter/models/      /api/openrouter/models
+    └── models/                 /api/models/:provider
 ```
 
 A route's id is its file path without the extension, e.g. `routes/applications/edit/route`.
@@ -103,8 +103,8 @@ index files.
 |---|---|
 | `app/routes/` | Pages and endpoints, one folder per route. See [Routes](#routes). |
 | `app/components/` | Components shared by more than one route. See [Shared components](#shared-components). |
-| `app/lib/agents/` | The AI runs behind the buttons: Claude Code (`claude-code.server.ts`), OpenRouter (`openrouter.server.ts`) and the shared run store (`jobs.server.ts`). The chat with Claude Code (`claude-chat.server.ts`) and its sign-in (`claude-auth.server.ts`). |
-| `app/lib/anvil-tools.server.ts` | The Anvil tools an AI agent can use, shared by the MCP server and the OpenRouter agent. |
+| `app/lib/agents/` | The AI runs behind the buttons: Claude Code (`claude-code.server.ts`), the API providers (`providers.ts` lists them, `providers.server.ts` runs them) and the shared run store (`jobs.server.ts`). The chat with Claude Code (`claude-chat.server.ts`) and its sign-in (`claude-auth.server.ts`). |
+| `app/lib/anvil-tools.server.ts` | The Anvil tools an AI agent can use, shared by the MCP server and the API-provider agent. |
 | `app/lib/resume-check.ts` | The resume check (rules from the resume-builder skill). |
 | `app/lib/job-match.ts` | The keyword match score between a resume and a job description. |
 | `app/lib/import/` | Reads resumes: text from PDF, Word and web pages, and contact-detail detection. |

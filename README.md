@@ -14,7 +14,7 @@
 [![SQLite](https://img.shields.io/badge/SQLite-node%3Asqlite-003B57?logo=sqlite&logoColor=white)](https://nodejs.org/api/sqlite.html)
 [![MCP server](https://img.shields.io/badge/MCP-server-6B4FBB)](https://modelcontextprotocol.io/)
 [![Works with Claude Code](https://img.shields.io/badge/works_with-Claude_Code-D97757?logo=claude&logoColor=white)](https://claude.com/claude-code)
-[![OpenRouter optional](https://img.shields.io/badge/optional-OpenRouter-6467F2?logo=openrouter&logoColor=white)](#openrouter)
+[![Other AI services optional](https://img.shields.io/badge/optional-OpenAI_%C2%B7_Gemini_%C2%B7_Grok_%C2%B7_DeepSeek_%C2%B7_Ollama-6467F2)](#other-ai-services)
 
 Tailor your resume to every job you apply for, and track where each application stands.
 
@@ -33,7 +33,7 @@ no API key to set up.
     projects the posting asks for moved to the top. Nothing is added or reworded. Edit it next
     to a live preview, save it with that application only (your master resume doesn't change)
     and **Download PDF**. To have AI rewrite it instead, use **Tailor with Claude** or
-    **Tailor with OpenRouter**.
+    tailor with another AI service (OpenAI, Gemini, Grok, DeepSeek, Ollama…).
   - **Before and after** shows your master resume and the tailored one side by side, with what
     was added and left out highlighted.
   - **Job details** changes the company, role, link, job description or status.
@@ -43,7 +43,7 @@ no API key to set up.
   pass or fail: treat a low score as a list of gaps to check, and add a missing keyword only
   where it describes your real experience. It's computed on your computer, with no AI model.
 - **AI help, optional.** Let [Claude Code](#claude-code) or a model from
-  [OpenRouter](#openrouter) fill in your profile from an uploaded resume, improve it, or tailor
+  [another AI service](#other-ai-services) fill in your profile from an uploaded resume, improve it, or tailor
   it to a job.
 
 More detail for contributors: [architecture](docs/architecture.md) and
@@ -130,30 +130,43 @@ isn't installed, the startup screen shows how to install it; you can skip that f
 See [docs/claude-code.md](docs/claude-code.md) for setup, everything Claude can do, and how it
 stays safe.
 
-### OpenRouter
+### Other AI services
 
-No Claude account? Anvil can run the same tasks with any model on
-[OpenRouter](https://openrouter.ai) that supports tool calling. This is optional, and it works
+No Claude account, or prefer another model? Anvil can run the same tasks with a model from any
+of these services, as long as the model supports tool calling. All are optional, and they work
 alongside Claude Code.
 
-1. Create an API key at [openrouter.ai/keys](https://openrouter.ai/keys).
-2. Open **Settings** (at the bottom of the sidebar, then **All settings**) and paste the key under
-   **AI agents & API keys**. Anvil checks it with OpenRouter and saves it as
-   `OPENROUTER_API_KEY` in the `.env` file in the Anvil folder. You can also pick a default
-   model there; it defaults to `anthropic/claude-sonnet-5.5`. (Editing `.env` by hand works
-   too: copy `.env.example` and set `OPENROUTER_API_KEY` and, optionally, `OPENROUTER_MODEL`.)
-3. No restart needed.
+| Service | Key | Default model |
+| --- | --- | --- |
+| [OpenRouter](https://openrouter.ai/keys) | `OPENROUTER_API_KEY` | `anthropic/claude-sonnet-5.5` |
+| [OpenAI](https://platform.openai.com/api-keys) | `OPENAI_API_KEY` | `gpt-5` |
+| [Anthropic API](https://console.anthropic.com/settings/keys) | `ANTHROPIC_API_KEY` | `claude-sonnet-5-5` |
+| [Google Gemini](https://aistudio.google.com/apikey) | `GEMINI_API_KEY` | `gemini-flash-latest` |
+| [xAI Grok](https://console.x.ai) | `XAI_API_KEY` | `grok-4` |
+| [DeepSeek](https://platform.deepseek.com/api_keys) | `DEEPSEEK_API_KEY` | `deepseek-chat` |
+| [Mistral](https://console.mistral.ai/api-keys) | `MISTRAL_API_KEY` | `mistral-large-latest` |
+| [Ollama](https://ollama.com) (on your computer) | none | the one you pick |
 
-The AI buttons then show a **Run with** menu (if Claude Code is also installed) and an
-**OpenRouter model** field that suggests every model that can use tools, with its price. Your
-choice is saved in this browser.
+1. Create an API key with the service, or for Ollama install it and pull a model that can use
+   tools (`ollama pull llama3.1`).
+2. Open **Settings** (at the bottom of the sidebar, then **All settings**) and paste the key
+   under **API keys**, or for Ollama pick the model and **Connect**. Anvil checks it with the
+   service and saves it in the `.env` file in the Anvil folder. You can pick a default model
+   there too. (Editing `.env` by hand works too: copy `.env.example`.)
+3. No restart needed. **Settings → AI agents** shows which agents are active, turned off, or
+   still need setting up, with a switch for each.
 
-Before the first run, Anvil asks you to confirm, because your resume is sent to the model's
-provider. OpenRouter charges your account; Anvil shows what a run cost when it finishes. The
-key stays on the server: `.env` is in `.gitignore` and `.dockerignore`, and Settings never shows
-it again once saved. With Docker, pass it with `docker run -e OPENROUTER_API_KEY=...`: a key
-saved from Settings inside a container is lost when the container is removed. An environment
-variable wins over `.env`, so Settings can't change a key set that way.
+The AI buttons then show a **Run with** menu and a model field that suggests the service's
+models (OpenRouter's with their price). Your choice is saved in this browser.
+
+Before the first run, Anvil asks you to confirm, because your resume is sent to the service
+(with Ollama it stays on your computer). The service charges your account; for OpenRouter,
+Anvil shows what a run cost when it finishes. Keys stay on the server: `.env` is in
+`.gitignore` and `.dockerignore`, and Settings never shows a key again once saved. With Docker,
+pass keys with `docker run -e OPENAI_API_KEY=...`: a key saved from Settings inside a container
+is lost when the container is removed. An environment variable wins over `.env`, so Settings
+can't change a key set that way. Inside Docker, reach Ollama on the host with
+`OLLAMA_BASE_URL=http://host.docker.internal:11434/v1`.
 
 ### Storage
 

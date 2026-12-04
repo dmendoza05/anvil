@@ -2,7 +2,8 @@ import type { Route } from "./+types/route";
 
 import { isLocalUser } from "~/lib/agents/jobs.server";
 import { getClaudeInstall } from "~/lib/agents/claude-code.server";
-import { getOpenRouterConfig } from "~/lib/agents/openrouter.server";
+import { PROVIDER_IDS, type ProviderId } from "~/lib/agents/providers";
+import { getProviderConfig } from "~/lib/agents/providers.server";
 
 export type ClaudeStatus = {
   /** Anvil is open on the computer it runs on. */
@@ -10,8 +11,8 @@ export type ClaudeStatus = {
   /** Claude Code is installed there. Only told to the local user; null otherwise. */
   installed: boolean | null;
   version: string | null;
-  /** An OpenRouter API key is set (never the key itself). Local user only. */
-  openrouter: boolean;
+  /** The API providers that are set up (never their keys). Local user only. */
+  providers: ProviderId[];
   /** Some agent can run, so the "Ask Claude" buttons can be shown. */
   canRun: boolean;
 };
@@ -23,10 +24,10 @@ export type ClaudeStatus = {
  */
 export async function loader({ request }: Route.LoaderArgs): Promise<ClaudeStatus> {
   if (!isLocalUser(request)) {
-    return { local: false, installed: null, version: null, openrouter: false, canRun: false };
+    return { local: false, installed: null, version: null, providers: [], canRun: false };
   }
   const refresh = new URL(request.url).searchParams.get("refresh") === "1";
   const { installed, version } = await getClaudeInstall({ refresh });
-  const openrouter = getOpenRouterConfig() !== null;
-  return { local: true, installed, version, openrouter, canRun: installed || openrouter };
+  const providers = PROVIDER_IDS.filter((id) => getProviderConfig(id) !== null);
+  return { local: true, installed, version, providers, canRun: installed || providers.length > 0 };
 }

@@ -16,12 +16,14 @@ import { Button } from "~/components/ui/button"
 import { Input } from "~/components/ui/input"
 import { Label } from "~/components/ui/label"
 import { AGENTS_OFF_COOKIE } from "~/lib/agent-settings"
+import { PROVIDERS, type ProviderId } from "~/lib/agents/providers"
 import type { StorageStats } from "~/lib/db/storage.server"
 import { formatBytes } from "~/lib/format-bytes"
 import { loadPreferences, type Preferences } from "~/lib/preferences"
 import { applyTheme } from "~/lib/theme"
 import type { SettingsAction } from "../route"
 import { ActionMessage, SettingsCard, SettingsSection } from "./settings-card"
+import { SETTINGS_IDS } from "./settings-nav"
 
 type Storage = Omit<StorageStats, "path"> & { path: string | null }
 
@@ -31,6 +33,7 @@ export function StorageSection({ local, storage }: { local: boolean; storage: St
 
   return (
     <SettingsSection
+      id={SETTINGS_IDS.storage}
       title="Storage"
       description="Everything Anvil knows is in one SQLite file on this machine. Back it up, tidy it, or clear out what you no longer need."
     >
@@ -61,6 +64,7 @@ function DatabaseCard({ storage, local, fetcher }: { storage: Storage; local: bo
 
   return (
     <SettingsCard
+      id={SETTINGS_IDS.database}
       title="Database"
       description={
         local && storage.path ? (
@@ -165,7 +169,7 @@ function CleanupCard({ storage, fetcher }: { storage: Storage; fetcher: Fetcher 
   const pending = pendingIntent(fetcher)
 
   return (
-    <SettingsCard title="Clean up" description="Delete data in bulk. These can't be undone, so download a backup first if unsure.">
+    <SettingsCard id={SETTINGS_IDS.cleanup} title="Clean up" description="Delete data in bulk. These can't be undone, so download a backup first if unsure.">
       <ul className="flex flex-col divide-y">
         {items.map((item) => (
           <li key={item.intent} className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
@@ -210,8 +214,8 @@ function BrowserCard() {
   const remembered = prefs
     ? [
         prefs.theme && prefs.theme !== "system" && `${prefs.theme} theme`,
-        prefs.agent && `${prefs.agent === "claude" ? "Claude Code" : "OpenRouter"} as the agent`,
-        prefs.openrouterModel && `model ${prefs.openrouterModel}`,
+        prefs.agent && `${prefs.agent === "claude" ? "Claude Code" : PROVIDERS[prefs.agent].name} as the agent`,
+        ...Object.entries(prefs.models).map(([id, model]) => `${PROVIDERS[id as ProviderId].name} model ${model}`),
         prefs.skipClaudeConfirm.length > 0 &&
           `${prefs.skipClaudeConfirm.length} hidden confirmation${prefs.skipClaudeConfirm.length === 1 ? "" : "s"}`,
         prefs.skipClaudeInstall && "skipped Claude Code install",
@@ -233,6 +237,7 @@ function BrowserCard() {
 
   return (
     <SettingsCard
+      id={SETTINGS_IDS.browser}
       title="This browser"
       description={
         prefs && !prefs.available
@@ -267,6 +272,7 @@ function DeleteEverythingCard({ fetcher }: { fetcher: Fetcher }) {
 
   return (
     <SettingsCard
+      id={SETTINGS_IDS.deleteAll}
       tone="danger"
       title="Delete all data"
       description="Your profile, skills, applications, tailored resumes and chats. Anvil starts over as if it were just installed."

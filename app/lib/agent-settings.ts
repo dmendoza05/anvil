@@ -3,7 +3,14 @@
  * leave them out too: a turned-off agent's buttons don't show and its runs are
  * refused, even though it's installed.
  */
-export type AgentName = "claude" | "openrouter"
+import { isProviderId, type ProviderId } from "~/lib/agents/providers"
+
+/** Claude Code, or one of the API providers. */
+export type AgentName = "claude" | ProviderId
+
+export function isAgentName(value: unknown): value is AgentName {
+  return value === "claude" || isProviderId(value)
+}
 
 export const AGENTS_OFF_COOKIE = "anvil_agents_off"
 
@@ -12,7 +19,7 @@ export function agentsOffFromCookie(header: string | null): Set<AgentName> {
   return new Set(
     decodeURIComponent(value)
       .split(",")
-      .filter((a): a is AgentName => a === "claude" || a === "openrouter"),
+      .filter(isAgentName),
   )
 }
 

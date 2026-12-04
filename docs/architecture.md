@@ -30,17 +30,20 @@ them:
 
 - **The MCP server** (`mcp/`), which Claude Code connects to. It uses the user's own Claude
   Code login, so Anvil holds no Anthropic API key. See [claude-code.md](claude-code.md).
-- **The OpenRouter agent** (`app/lib/agents/openrouter.server.ts`), where Anvil runs the agent
-  loop itself against any OpenRouter model that supports tool calling.
+- **The API-provider agent** (`app/lib/agents/providers.server.ts`), where Anvil runs the agent
+  loop itself against any OpenAI-compatible chat API that supports tool calling: OpenRouter,
+  OpenAI, the Anthropic API, Gemini, xAI Grok, DeepSeek, Mistral and a local Ollama. The list
+  and each one's key variable and default model live in `app/lib/agents/providers.ts`; adding
+  a service is one entry there.
 
 Each run gets only the tools its task needs: a tailoring run can't change the master resume.
 Both agents can also read the resume-writing guide (the resume-builder skill).
 
 The AI buttons in the app call the endpoints in `app/routes/api/`, which start a run through
 `app/lib/agents/` and track it in a shared run store (`jobs.server.ts`). Claude Code runs only
-when Anvil is opened on the same computer. The OpenRouter key stays on the server: the browser
-only learns whether one is set. The Settings page writes it to `.env`
-(`app/lib/env-file.server.ts`), after checking it with OpenRouter, and only for the local user.
+when Anvil is opened on the same computer. API keys stay on the server: the browser
+only learns whether one is set. The Settings page writes them to `.env`
+(`app/lib/env-file.server.ts`), after checking each with its service, and only for the local user.
 
 ## Chat with Claude Code
 

@@ -17,10 +17,12 @@ import { Checkbox } from "~/components/ui/checkbox"
 import { Input } from "~/components/ui/input"
 import { Label } from "~/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "~/components/ui/select"
+import type { AgentName } from "~/lib/agent-settings"
+import { isProviderId, PROVIDERS, type ProviderId } from "~/lib/agents/providers"
 import { PREF_KEYS, readPref, writePref } from "~/lib/preferences"
 import type { loader as rootLoader } from "~/root"
 import type { AgentJobView } from "~/routes/api/claude/route"
-import type { loader as modelsLoader } from "~/routes/api/openrouter/models/route"
+import type { loader as modelsLoader } from "~/routes/api/models/route"
 
 const PARAM = "claude"
 const POLL_MS = 1500
@@ -29,55 +31,65 @@ const JOB_FETCHER = "claude-job"
 
 type JobData = { job: AgentJobView | null }
 
-export type AgentKind = "claude" | "openrouter"
+export type AgentKind = AgentName
 
-const AGENT_NAMES: Record<AgentKind, string> = { claude: "Claude", openrouter: "OpenRouter" }
+/** The agent's name on buttons: "Tailor with Claude", "Tailor with OpenAI". */
+export function agentName(agent: AgentKind): string {
+  return agent === "claude" ? "Claude" : PROVIDERS[agent].name
+}
 
 function useAgents() {
-  return useRouteLoaderData<typeof rootLoader>("root")?.agents ?? { claude: false, openrouter: null }
+  return useRouteLoaderData<typeof rootLoader>("root")?.agents ?? { claude: false, providers: [] }
 }
 
 /**
  * Whether to show the agent buttons: Anvil is open on this computer, with Claude
- * Code installed or an OpenRouter API key set.
+ * Code installed or an API provider set up.
  */
 export function useCanRunAgent(): boolean {
   const agents = useAgents()
-  return agents.claude || agents.openrouter !== null
+  return agents.claude || agents.providers.length > 0
 }
 
 /**
- * The agent to run with, and for OpenRouter the model: the choice saved in this
- * browser when that agent is available, else whichever one is.
+ * The agent to run with, and for a provider the model: the choice saved in this
+ * browser when that agent is available, else Claude Code, else the first provider.
  */
 function useAgentChoice() {
   const agents = useAgents()
-  const [saved, setSaved] = useState<{ agent: string | null; model: string | null }>({ agent: null, model: null })
+  const [saved, setSaved] = useState<{ agent: string | null; models: Partial<Record<ProviderId, string>> }>({
+    agent: null,
+    models: {},
+  })
   useEffect(() => {
-    setSaved({ agent: readPref(PREF_KEYS.agent), model: readPref(PREF_KEYS.openrouterModel) })
-  }, [])
+    const models: Partial<Record<ProviderId, string>> = {}
+    for (const p of agents.providers) {
+      const model = readPref(PREF_KEYS.model(p.id))
+      if (model) models[p.id] = model
+    }
+    setSaved({ agent: readPref(PREF_KEYS.agent), models })
+  }, [agents.providers])
 
+  const savedProvider = isProviderId(saved.agent) ? agents.providers.find((p) => p.id === saved.agent) : undefined
   const agent: AgentKind | null =
-    saved.agent === "openrouter" && agents.openrouter
-      ? "openrouter"
-      : agents.claude
-        ? "claude"
-        : agents.openrouter
-          ? "openrouter"
-          : null
-  const model = saved.model || agents.openrouter?.defaultModel || ""
+    savedProvider?.id ?? (agents.claude ? "claude" : (agents.providers[0]?.id ?? null))
+  const provider = agent && agent !== "claude" ? agents.providers.find((p) => p.id === agent) : undefined
+  const model = provider ? saved.models[provider.id] || provider.defaultModel : ""
 
   return {
     agents,
     agent,
+    provider,
     model,
     setAgent: (next: AgentKind) => {
       writePref(PREF_KEYS.agent, next)
       setSaved((s) => ({ ...s, agent: next }))
     },
     setModel: (next: string) => {
-      writePref(PREF_KEYS.openrouterModel, next.trim() || null)
-      setSaved((s) => ({ ...s, model: next.trim() || null }))
+      if (!provider) return
+      const value = next.trim() || null
+      writePref(PREF_KEYS.model(provider.id), value)
+      setSaved((s) => ({ ...s, models: { ...s.models, [provider.id]: value ?? undefined } }))
     },
   }
 }
@@ -121,7 +133,7 @@ export function AskClaudeButton({
   const choice = useAgentChoice()
   const agent = choice.agent ?? "claude"
   const confirm = confirmFor?.(agent)
-  const skipKey = PREF_KEYS.skipClaudeConfirm(agent === "claude" ? task : `${task}:openrouter`)
+  const skipKey = PREF_KEYS.skipClaudeConfirm(agent === "claude" ? task : `${task}:${agent}`)
   const start = useFetcher<{ job: AgentJobView }>()
   const tracked = useFetcher<JobData>({ key: JOB_FETCHER })
   const [searchParams, setSearchParams] = useSearchParams()
@@ -148,7 +160,7 @@ export function AskClaudeButton({
       {
         task,
         agent,
-        ...(agent === "openrouter" && { model: choice.model }),
+        ...(agent !== "claude" && { model: choice.model }),
         ...(applicationId !== undefined && { applicationId: String(applicationId) }),
       },
       { method: "post", action: "/api/claude" },
@@ -169,9 +181,9 @@ export function AskClaudeButton({
     <>
       <div className="flex flex-wrap items-end gap-2">
         <AgentPicker choice={choice} disabled={busy} />
-        <Button type="button" disabled={busy || (agent === "openrouter" && !choice.model)} onClick={onClick}>
+        <Button type="button" disabled={busy || (agent !== "claude" && !choice.model)} onClick={onClick}>
           {busy ? <IconLoader2 className="animate-spin" /> : <IconSparkles />}
-          {busy ? `${workingName} is working…` : label(AGENT_NAMES[agent])}
+          {busy ? `${workingName} is working…` : label(agentName(agent))}
         </Button>
       </div>
       {confirm && (
@@ -206,44 +218,62 @@ export function AskClaudeButton({
 }
 
 /**
- * Picks who runs the task when OpenRouter is set up: Claude Code (if installed)
- * or OpenRouter, and the OpenRouter model. Hidden when Claude Code is the only
- * choice. The choice is saved in this browser.
+ * Picks who runs the task when an API provider is set up: Claude Code (if
+ * installed) or one of the providers, and the provider's model. Hidden when
+ * Claude Code is the only choice. The choice is saved in this browser.
  */
 function AgentPicker({ choice, disabled }: { choice: ReturnType<typeof useAgentChoice>; disabled: boolean }) {
-  const { agents, agent, model, setAgent, setModel } = choice
+  const { agents, agent, provider, model, setAgent, setModel } = choice
   const models = useFetcher<typeof modelsLoader>()
   const listId = useId()
   const modelId = useId()
   const [draft, setDraft] = useState<string | null>(null)
-  if (!agents.openrouter || !agent) return null
+  // The list the fetcher holds is for this provider's models.
+  const [loadedUrl, setLoadedUrl] = useState<string | null>(null)
+  if (agents.providers.length === 0 || !agent) return null
 
-  const loadModels = () => {
-    if (models.state === "idle" && !models.data) models.load("/api/openrouter/models")
+  const options: Record<string, string> = {
+    ...(agents.claude && { claude: "Claude Code" }),
+    ...Object.fromEntries(agents.providers.map((p) => [p.id, p.name])),
   }
+  const modelsUrl = provider ? `/api/models/${provider.id}` : null
+  const loadModels = () => {
+    if (modelsUrl && models.state === "idle" && loadedUrl !== modelsUrl) {
+      setLoadedUrl(modelsUrl)
+      models.load(modelsUrl)
+    }
+  }
+  const list = loadedUrl === modelsUrl && models.state === "idle" ? models.data : undefined
 
   return (
     <>
-      {agents.claude && (
+      {Object.keys(options).length > 1 && (
         <Select
           value={agent}
-          items={{ claude: "Claude Code", openrouter: "OpenRouter" }}
-          onValueChange={(value) => value && setAgent(value as AgentKind)}
+          items={options}
+          onValueChange={(value) => {
+            if (!value) return
+            setAgent(value as AgentKind)
+            setDraft(null)
+          }}
           disabled={disabled}
         >
           <SelectTrigger aria-label="Run with" className="min-w-36">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="claude">Claude Code</SelectItem>
-            <SelectItem value="openrouter">OpenRouter</SelectItem>
+            {Object.entries(options).map(([value, label]) => (
+              <SelectItem key={value} value={value}>
+                {label}
+              </SelectItem>
+            ))}
           </SelectContent>
         </Select>
       )}
-      {agent === "openrouter" && (
-        <div className="flex min-w-0 flex-col gap-1">
+      {provider && (
+        <div key={provider.id} className="flex min-w-0 flex-col gap-1">
           <Label htmlFor={modelId} className="text-xs text-muted-foreground">
-            OpenRouter model
+            {provider.name} model
           </Label>
           <Input
             id={modelId}
@@ -252,7 +282,7 @@ function AgentPicker({ choice, disabled }: { choice: ReturnType<typeof useAgentC
             disabled={disabled}
             spellCheck={false}
             autoComplete="off"
-            placeholder={agents.openrouter.defaultModel}
+            placeholder={provider.defaultModel}
             className="w-64 max-w-full font-mono text-xs"
             onFocus={loadModels}
             onChange={(e) => setDraft(e.target.value)}
@@ -262,13 +292,13 @@ function AgentPicker({ choice, disabled }: { choice: ReturnType<typeof useAgentC
             }}
           />
           <datalist id={listId}>
-            {models.data?.models.map((m) => (
+            {list?.models.map((m) => (
               <option key={m.id} value={m.id}>
                 {m.promptPerMillion !== null ? `${m.name} · $${m.promptPerMillion.toFixed(2)}/M input` : m.name}
               </option>
             ))}
           </datalist>
-          {models.data?.error && <p className="text-xs text-muted-foreground">{models.data.error}</p>}
+          {list?.error && <p className="text-xs text-muted-foreground">{list.error}</p>}
         </div>
       )}
     </>

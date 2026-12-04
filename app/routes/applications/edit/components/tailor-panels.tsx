@@ -1,7 +1,8 @@
 import { useState } from "react"
 import { IconCheck, IconChevronDown, IconCopy } from "@tabler/icons-react"
 
-import { AskClaudeButton, useCanRunAgent } from "~/components/claude-run"
+import { agentName, AskClaudeButton, useCanRunAgent } from "~/components/claude-run"
+import { PROVIDERS } from "~/lib/agents/providers"
 import { JobMatchBadge } from "~/routes/applications/components/job-match"
 import { Button } from "~/components/ui/button"
 import type { JobMatch } from "~/lib/job-match"
@@ -126,18 +127,19 @@ export function ClaudeCodeTailor({ applicationId, activeJobId }: { applicationId
                   ),
                 }
               : {
-                  title: "Send your resume to OpenRouter?",
-                  action: "Tailor with OpenRouter",
+                  title: agent === "ollama" ? "Tailor with Ollama on this computer?" : `Send your resume to ${agentName(agent)}?`,
+                  action: `Tailor with ${agentName(agent)}`,
                   description: (
                     <div className="flex flex-col gap-2">
                       <p>
-                        Anvil sends your master resume and this job description to the model you picked, through
-                        OpenRouter. It saves a tailored copy to this application only. Your master resume, skills
-                        included, stays as it is.
+                        {agent === "ollama"
+                          ? "Anvil gives your master resume and this job description to the model you picked in Ollama. Nothing leaves this computer."
+                          : `Anvil sends your master resume and this job description to the model you picked, through ${agentName(agent)}.`}{" "}
+                        It saves a tailored copy to this application only. Your master resume, skills included, stays as
+                        it is.
                       </p>
                       <p>
-                        OpenRouter charges your account for it, and it takes a minute or two. Unsaved edits on this
-                        page are replaced when it saves.
+                        {PROVIDERS[agent].billing}. Unsaved edits on this page are replaced when it saves.
                       </p>
                     </div>
                   ),

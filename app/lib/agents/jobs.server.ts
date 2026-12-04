@@ -1,7 +1,7 @@
 /**
  * Background agent runs for the "Ask Claude" buttons: the run store, the tasks,
  * and who may start one. The agents themselves live next to this file:
- * Claude Code (claude-code.server.ts) and OpenRouter (openrouter.server.ts).
+ * Claude Code (claude-code.server.ts) and the API providers (providers.server.ts).
  *
  * Only for the local user, and locked down: the server picks the prompt, and
  * each task gets only the Anvil tools it needs (TOOLS). A tailoring run has no
@@ -15,10 +15,11 @@ import { importResumePrompt, tailorResumePrompt } from "~/lib/claude-prompts";
 import { getCurrentUser } from "~/lib/current-user.server";
 import type { AnvilToolName } from "~/lib/anvil-tools.server";
 import { getClaudeInstall, runClaudeCode } from "./claude-code.server";
-import { getOpenRouterConfig, runOpenRouter } from "./openrouter.server";
+import { PROVIDER_IDS, PROVIDERS, type ProviderId } from "./providers";
+import { getProviderConfig, runProviderAgent } from "./providers.server";
 
 export type AgentTask = { kind: "import" } | { kind: "tailor"; applicationId: number };
-export type AgentChoice = { kind: "claude" } | { kind: "openrouter"; model: string };
+export type AgentChoice = { kind: "claude" } | { kind: "provider"; provider: ProviderId; model: string };
 
 export type AgentJob = {
   id: string;
@@ -51,18 +52,22 @@ export function isLocalUser(request: Request): boolean {
   return getCurrentUser(request).kind === "local";
 }
 
+export type AvailableProvider = { id: ProviderId; name: string; defaultModel: string };
+
 export type AgentAvailability = {
   claude: boolean;
-  /** Set when an OpenRouter API key is configured. */
-  openrouter: { defaultModel: string } | null;
+  /** The providers that are set up and turned on, in PROVIDER_IDS order. */
+  providers: AvailableProvider[];
 };
+
+export type AgentState = { ready: boolean; enabled: boolean };
 
 export type AgentSetup = {
   /** Anvil is open on the computer it runs on: the only place agents can run. */
   local: boolean;
-  /** Installed (Claude Code) or configured (OpenRouter key), and whether Settings has it turned on. */
-  claude: { ready: boolean; enabled: boolean };
-  openrouter: { ready: boolean; enabled: boolean };
+  /** Installed (Claude Code) or configured (a key, or Ollama's model), and whether Settings has it turned on. */
+  claude: AgentState;
+  providers: Record<ProviderId, AgentState>;
 };
 
 /** What Settings shows: each agent's setup, whether or not it's turned on. */
@@ -72,7 +77,9 @@ export async function getAgentSetup(request: Request): Promise<AgentSetup> {
   return {
     local,
     claude: { ready: local && (await getClaudeInstall()).installed, enabled: !off.has("claude") },
-    openrouter: { ready: local && getOpenRouterConfig() !== null, enabled: !off.has("openrouter") },
+    providers: Object.fromEntries(
+      PROVIDER_IDS.map((id) => [id, { ready: local && getProviderConfig(id) !== null, enabled: !off.has(id) }]),
+    ) as Record<ProviderId, AgentState>,
   };
 }
 
@@ -81,13 +88,14 @@ export async function getAgentSetup(request: Request): Promise<AgentSetup> {
  * and none that Settings turned off.
  */
 export async function getAvailableAgents(request: Request): Promise<AgentAvailability> {
-  if (!isLocalUser(request)) return { claude: false, openrouter: null };
+  if (!isLocalUser(request)) return { claude: false, providers: [] };
   const off = agentsOffFromCookie(request.headers.get("Cookie"));
-  const config = off.has("openrouter") ? null : getOpenRouterConfig();
-  return {
-    claude: !off.has("claude") && (await getClaudeInstall()).installed,
-    openrouter: config ? { defaultModel: config.defaultModel } : null,
-  };
+  const providers: AvailableProvider[] = [];
+  for (const id of PROVIDER_IDS) {
+    const config = off.has(id) ? null : getProviderConfig(id);
+    if (config) providers.push({ id, name: PROVIDERS[id].name, defaultModel: config.defaultModel });
+  }
+  return { claude: !off.has("claude") && (await getClaudeInstall()).installed, providers };
 }
 
 /**
@@ -205,7 +213,8 @@ export function startAgentJob(task: AgentTask, agent: AgentChoice): AgentJob {
     signal: controller.signal,
   };
 
-  const run = agent.kind === "claude" ? runClaudeCode(task, reporter) : runOpenRouter(task, agent.model, reporter);
+  const run =
+    agent.kind === "claude" ? runClaudeCode(task, reporter) : runProviderAgent(task, agent.provider, agent.model, reporter);
   run.catch((error: unknown) => finish("failed", `Something went wrong: ${error instanceof Error ? error.message : String(error)}`));
   return job;
 }

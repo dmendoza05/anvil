@@ -25,5 +25,5 @@ export default [
   route("api/claude/status", "routes/api/claude/status/route.ts"),
   route("api/claude/login", "routes/api/claude/login/route.ts"),
   route("api/chat", "routes/api/chat/route.ts"),
-  route("api/openrouter/models", "routes/api/openrouter/models/route.ts"),
+  route("api/models/:provider", "routes/api/models/route.ts"),
 ] satisfies RouteConfig;

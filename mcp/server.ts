@@ -28,7 +28,7 @@ const { SKILL, importResumePrompt, tailorResumePrompt, improveResumePrompt } = a
 
 const server = new McpServer({ name: "anvil", version: "1.0.0" }, { instructions: anvilInstructions(SKILL) });
 
-// The tools live in app/lib/anvil-tools.server.ts, shared with the OpenRouter agent.
+// The tools live in app/lib/anvil-tools.server.ts, shared with the API-provider agent.
 for (const [name, def] of Object.entries(ANVIL_TOOLS) as [keyof typeof ANVIL_TOOLS, (typeof ANVIL_TOOLS)[keyof typeof ANVIL_TOOLS]][]) {
   server.registerTool(
     name,

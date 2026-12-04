@@ -1,6 +1,6 @@
 /**
  * Reads and writes the .env file in the Anvil folder, where the Settings page
- * keeps the OpenRouter API key. The file is gitignored, so keys never end up
+ * keeps API keys for the AI services (OPENAI_API_KEY, OPENROUTER_API_KEY…). The file is gitignored, so keys never end up
  * in the repo. Writes keep every other line (comments, other variables) as is.
  */
 import fs from "node:fs"

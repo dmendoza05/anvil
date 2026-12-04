@@ -83,7 +83,7 @@ application; everywhere else, it's about your master resume.
   asks you: **Allow**, **Allow for this chat** or **Deny**. Unanswered requests are denied
   after 10 minutes. Claude has no other tools in the chat: no shell, no file edits, no web.
 
-The chat uses Claude Code only, not OpenRouter. The chat's sessions are saved by Claude Code
+The chat uses Claude Code only, not the other AI services. The chat's sessions are saved by Claude Code
 like any other, so they also show up in `claude --resume` in this folder.
 
 ## Tools

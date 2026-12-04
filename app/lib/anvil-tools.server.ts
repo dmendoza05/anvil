@@ -1,8 +1,8 @@
 /**
  * The tools an AI agent gets to read and change Anvil's data. One definition,
  * used twice: the MCP server (mcp/server.ts) serves them to Claude Code, and the
- * OpenRouter agent (app/lib/agents/openrouter.server.ts) offers them to the
- * model it calls. Both go through the same validation as the web app, and there
+ * API-provider agent (app/lib/agents/providers.server.ts: OpenRouter, OpenAI,
+ * Gemini, Grok, DeepSeek, Ollama…) offers them to the model it calls. Both go through the same validation as the web app, and there
  * is deliberately no delete tool: deleting stays a decision made in the app.
  *
  * Relative imports only: the MCP server loads this outside Vite.

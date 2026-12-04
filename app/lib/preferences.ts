@@ -3,6 +3,8 @@
  * tolerates storage being unavailable (some private modes, blocked storage):
  * Anvil then simply uses the defaults.
  */
+import { isAgentName, type AgentName } from "~/lib/agent-settings"
+import { PROVIDER_IDS, type ProviderId } from "~/lib/agents/providers"
 import type { Theme } from "~/lib/theme"
 
 export const PREF_KEYS = {
@@ -10,10 +12,10 @@ export const PREF_KEYS = {
   theme: "anvil:theme",
   /** "Don't show this again" on the dialog before a Claude run. */
   skipClaudeConfirm: (task: string) => `anvil:skip-claude-confirm:${task}`,
-  /** Which agent runs tasks when more than one is available: "claude" or "openrouter". */
+  /** Which agent runs tasks when more than one is available: "claude" or a provider id. */
   agent: "anvil:agent",
-  /** The OpenRouter model to use, e.g. "anthropic/claude-sonnet-5.5". */
-  openrouterModel: "anvil:openrouter-model",
+  /** The model to use with a provider, e.g. "anthropic/claude-sonnet-5.5" for OpenRouter. */
+  model: (provider: ProviderId) => `anvil:${provider}-model`,
   /** "Skip" on the startup screen's Claude Code install instructions, for good. */
   skipClaudeInstall: "anvil:skip-claude-install",
 } as const
@@ -41,8 +43,9 @@ export type Preferences = {
   theme: Theme | null
   /** Claude tasks whose confirmation dialog was turned off. */
   skipClaudeConfirm: string[]
-  agent: "claude" | "openrouter" | null
-  openrouterModel: string | null
+  agent: AgentName | null
+  /** The model picked for each provider, where one was. */
+  models: Partial<Record<ProviderId, string>>
   skipClaudeInstall: boolean
 }
 
@@ -57,11 +60,16 @@ export function loadPreferences(): Preferences {
       skipClaudeConfirm: keys
         .filter((k) => k.startsWith(prefix) && localStorage.getItem(k) === "1")
         .map((k) => k.slice(prefix.length)),
-      agent: (["claude", "openrouter"] as const).find((a) => a === localStorage.getItem(PREF_KEYS.agent)) ?? null,
-      openrouterModel: localStorage.getItem(PREF_KEYS.openrouterModel),
+      agent: ((agent) => (isAgentName(agent) ? agent : null))(localStorage.getItem(PREF_KEYS.agent)),
+      models: Object.fromEntries(
+        PROVIDER_IDS.flatMap((id) => {
+          const model = localStorage.getItem(PREF_KEYS.model(id))
+          return model ? [[id, model]] : []
+        }),
+      ),
       skipClaudeInstall: localStorage.getItem(PREF_KEYS.skipClaudeInstall) === "1",
     }
   } catch {
-    return { available: false, theme: null, skipClaudeConfirm: [], agent: null, openrouterModel: null, skipClaudeInstall: false }
+    return { available: false, theme: null, skipClaudeConfirm: [], agent: null, models: {}, skipClaudeInstall: false }
   }
 }
