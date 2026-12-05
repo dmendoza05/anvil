@@ -279,7 +279,8 @@ export const zh: Messages = {
     importDiscarded: "已放弃待处理的导入。",
     noImport: "没有待处理的导入。",
     typeDelete: "输入 DELETE 以确认。",
-    allDeleted: "你的所有数据都已删除。Anvil 已恢复为空。",
+    busyDelete: "请等 Claude 完成后再全部删除。",
+    allDeleted: "你的所有数据和个人资料都已删除。Anvil 已恢复为空。",
   },
 
   storage: {
@@ -345,10 +346,10 @@ export const zh: Messages = {
 
   deleteAll: {
     title: "删除所有数据",
-    description: "你的个人资料、技能、申请、定制简历和对话。Anvil 会像刚安装时一样重新开始。",
+    description: "所有个人资料，及其主简历、技能、申请、定制简历和对话。Anvil 会像刚安装时一样重新开始。",
     button: "全部删除",
     confirmTitle: "删除你的所有数据？",
-    confirm: "这将删除你的主简历、技能备注、每个申请及其定制简历，以及所有对话。此操作无法撤销：如果之后可能需要，请先下载备份。API 密钥和浏览器偏好设置会保留。",
+    confirm: "这将删除除第一个之外的所有个人资料，并清空第一个：主简历、技能备注、每个申请及其定制简历，以及所有对话。此操作无法撤销：如果之后可能需要，请先下载每个个人资料的备份。API 密钥和浏览器偏好设置会保留。",
     typeToConfirm: "输入 <b>DELETE</b> 以确认",
   },
 }

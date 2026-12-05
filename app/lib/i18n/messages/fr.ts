@@ -301,7 +301,8 @@ export const fr: Messages = {
     importDiscarded: "Import en attente abandonné.",
     noImport: "Il n'y avait aucun import en attente.",
     typeDelete: "Tapez DELETE pour confirmer.",
-    allDeleted: "Toutes vos données ont été supprimées. Anvil est de nouveau vide.",
+    busyDelete: "Attendez que Claude ait terminé avant de tout supprimer.",
+    allDeleted: "Toutes vos données et tous vos profils ont été supprimés. Anvil est de nouveau vide.",
   },
 
   storage: {
@@ -376,11 +377,11 @@ export const fr: Messages = {
   deleteAll: {
     title: "Supprimer toutes les données",
     description:
-      "Votre profil, vos compétences, candidatures, CV adaptés et discussions. Anvil repart de zéro, comme s'il venait d'être installé.",
+      "Tous les profils, avec leur CV principal, compétences, candidatures, CV adaptés et discussions. Anvil repart de zéro, comme s'il venait d'être installé.",
     button: "Tout supprimer",
     confirmTitle: "Supprimer toutes vos données ?",
     confirm:
-      "Cela supprime votre CV principal, vos notes de compétences, chaque candidature avec son CV adapté et toutes les discussions. C'est irréversible : téléchargez d'abord une sauvegarde si vous pourriez en avoir besoin. Les clés d'API et les préférences du navigateur sont conservées.",
+      "Cela supprime tous les profils sauf le premier, et vide celui-ci : CV principal, notes de compétences, chaque candidature avec son CV adapté et toutes les discussions. C'est irréversible : téléchargez d'abord une sauvegarde de chaque profil si vous pourriez en avoir besoin. Les clés d'API et les préférences du navigateur sont conservées.",
     typeToConfirm: "Tapez <b>DELETE</b> pour confirmer",
   },
 }

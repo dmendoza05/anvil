@@ -4,7 +4,8 @@ import type { Route } from "./+types/route"
 
 import { AppShell } from "~/components/app-shell/app-shell"
 import { getClaudeInstall } from "~/lib/agents/claude-code.server"
-import { getAgentSetup, isLocalUser, isSameOrigin } from "~/lib/agents/jobs.server"
+import { isAnyChatRunning } from "~/lib/agents/claude-chat.server"
+import { getAgentSetup, isAnyAgentJobRunning, isLocalUser, isSameOrigin } from "~/lib/agents/jobs.server"
 import { isModelId, isProviderId, PROVIDER_IDS, PROVIDERS, type ProviderId } from "~/lib/agents/providers"
 import {
   checkProvider,
@@ -196,6 +197,8 @@ export async function action({ request }: Route.ActionArgs): Promise<SettingsAct
 
     case "delete-everything":
       if (form.get("confirm") !== "DELETE") return reply(false, t("messages.typeDelete"))
+      // Claude's work writes to the profile it started in, which may be one this deletes.
+      if (isAnyChatRunning() || isAnyAgentJobRunning()) return reply(false, t("messages.busyDelete"))
       deleteAllData()
       return reply(true, t("messages.allDeleted"))
 

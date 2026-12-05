@@ -1,7 +1,8 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { getDb, getDbPath, transaction } from "./client.server";
+import { closeProfileDb, getDb, getDbPath, getProfileDb } from "./client.server";
+import { MAIN_PROFILE_ID, profileDbPath, resetProfiles } from "./profiles.server";
 
 /**
  * What the Settings page's Storage section shows and does: how big the database
@@ -97,9 +98,22 @@ export function deleteArchivedApplications(): number {
   return Number(getDb().prepare("DELETE FROM applications WHERE archived_at IS NOT NULL").run().changes);
 }
 
-/** Empties the database: profile, applications, chats, skill notes, resume activity and any pending import. The schema stays. */
+/**
+ * Starts Anvil over: deletes every profile but the main one (with its database
+ * file), makes the main profile active and unnamed again, and empties its
+ * database: master resume, applications, chats, skill notes, resume activity and
+ * any pending import. The main database's schema and app settings stay.
+ */
 export function deleteAllData() {
-  transaction((db) => {
+  for (const profile of resetProfiles()) {
+    closeProfileDb(profile.id);
+    const file = profileDbPath(profile.id);
+    for (const f of [file, `${file}-wal`, `${file}-shm`]) fs.rmSync(f, { force: true });
+  }
+
+  const db = getProfileDb(MAIN_PROFILE_ID);
+  db.exec("BEGIN IMMEDIATE");
+  try {
     db.exec(`
       DELETE FROM chats;
       DELETE FROM applications;
@@ -108,5 +122,9 @@ export function deleteAllData() {
       DELETE FROM skill_notes;
       DELETE FROM profile_activity;
     `);
-  });
+    db.exec("COMMIT");
+  } catch (error) {
+    db.exec("ROLLBACK");
+    throw error;
+  }
 }

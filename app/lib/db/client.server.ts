@@ -52,6 +52,16 @@ export function getProfileDb(profileId: string): DatabaseSync {
   return entry.db;
 }
 
+/** Closes a profile's connection, if open, so its file can be deleted. The next getProfileDb opens it again. */
+export function closeProfileDb(profileId: string) {
+  const dbs = globalForDb.__anvilDbs;
+  const dbPath = profileDbPath(profileId);
+  const entry = dbs?.get(dbPath);
+  if (!entry) return;
+  entry.db.close();
+  dbs!.delete(dbPath);
+}
+
 /** The active profile's database. */
 export function getDb(): DatabaseSync {
   return getProfileDb(getActiveProfileId());

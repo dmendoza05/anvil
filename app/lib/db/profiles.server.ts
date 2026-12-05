@@ -120,6 +120,16 @@ export function switchProfile(id: string) {
   if (registry.active !== id) writeRegistry({ ...registry, active: id });
 }
 
+/**
+ * Back to a fresh install's registry: only the main profile, unnamed and active.
+ * Returns the profiles it dropped, whose database files the caller deletes.
+ */
+export function resetProfiles(): ProfileEntry[] {
+  const removed = readRegistry().profiles.filter((p) => p.id !== MAIN_PROFILE_ID);
+  writeRegistry(defaultRegistry());
+  return removed;
+}
+
 /** Renames a profile and sets its secondary label (empty clears it). */
 export function renameProfile(id: string, name: string, label: string) {
   const registry = readRegistry();
