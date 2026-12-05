@@ -6,7 +6,7 @@
  * Only for the local user, and locked down: the server picks the prompt, and
  * each task gets only the Anvil tools it needs (TOOLS). A tailoring run has no
  * update_profile, so it can only save to the application, never change the
- * master resume.
+ * resume.
  */
 import { randomUUID } from "node:crypto";
 

@@ -261,7 +261,7 @@ export function saveTailoredResume(id: number, resume: unknown): boolean {
   return Number(result.changes) > 0;
 }
 
-/** Drop the tailored resume, so the application is scored against the master resume again. */
+/** Drop the tailored resume, so the application is scored against the resume again. */
 export function clearTailoredResume(id: number): boolean {
   const result = getDb()
     .prepare(

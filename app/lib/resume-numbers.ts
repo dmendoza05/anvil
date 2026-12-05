@@ -70,7 +70,7 @@ export type DeclaredNumber = {
 export type UndeclaredNumber = { value: string; where: string; text: string }
 
 /**
- * The numbers in `resume` that aren't in any of `sources` (the master profile,
+ * The numbers in `resume` that aren't in any of `sources` (the profile,
  * skill explanations, an imported resume's text) and that the agent didn't
  * declare. Empty means the resume may be saved.
  */

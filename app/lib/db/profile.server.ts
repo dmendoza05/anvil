@@ -29,7 +29,7 @@ export type Education = {
   date?: string;
 };
 
-/** Your master resume: everything Anvil tailors from. */
+/** Your resume: everything Anvil tailors from. */
 export type Profile = {
   name: string;
   headline?: string;

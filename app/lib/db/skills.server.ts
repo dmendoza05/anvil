@@ -60,7 +60,7 @@ function requireInProfile(kind: SkillKind, name: string) {
       : groups.some((g) => g.items.some((s) => s.toLowerCase() === lower));
   if (!found) {
     throw new ValidationError(
-      `Your profile has no skill ${kind === "group" ? "group" : ""} named "${name}". Add it to your master resume first.`.replace("  ", " "),
+      `Your profile has no skill ${kind === "group" ? "group" : ""} named "${name}". Add it to your resume first.`.replace("  ", " "),
     );
   }
 }
@@ -119,7 +119,7 @@ const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 function editSkills(change: (groups: SkillGroup[]) => void) {
   transaction(() => {
     const profile = getProfile();
-    if (!profile) throw new ValidationError("Set up your master resume first.");
+    if (!profile) throw new ValidationError("Set up your resume first.");
     change(profile.skills);
     saveProfile(profile);
   });

@@ -28,7 +28,7 @@ app/routes/
 │   ├── edit/                   /applications/:id/edit  (tailored resume, before and after, job details)
 │   │   └── components/         the tailoring panels
 │   └── resume/                 /applications/:id/resume  (redirects to edit)
-├── resume/                     /resume  (your master resume, with the first-time setup)
+├── resume/                     /resume  (your resume, with the first-time setup)
 │   ├── route.tsx
 │   └── components/             the sections (contact and summary edit in place) and the "fill it in with Claude" hint
 ├── skills/                     /skills  (your skill list: manage, rate and explain skills and groups)
@@ -37,9 +37,9 @@ app/routes/
 ├── experience/                 /experience  (roles: edit each one, bullets with Claude's help)
 │   ├── route.tsx
 │   └── components/             the role card and form, the bullets editor
-├── projects/                   /projects  (projects on the master resume)
-├── education/                  /education  (schools on the master resume)
-├── languages/                  /languages  (spoken languages on the master resume)
+├── projects/                   /projects  (projects on the resume)
+├── education/                  /education  (schools on the resume)
+├── languages/                  /languages  (spoken languages on the resume)
 ├── settings/                   /settings  (AI agents, API keys for other AI services, storage and backups)
 │   ├── route.tsx
 │   ├── components/             the agents and storage sections
@@ -87,7 +87,7 @@ app/components/
 │   └── entry-card.tsx          an entry's card (edit, move, delete), its form and the Add box
 ├── add-application-dialog.tsx  the "Add application" popup: URL, Text and Manual tabs; "Save job" or "Add & tailor resume" (Dashboard, Job Applications)
 ├── app-logo.tsx
-├── application-calendar.tsx    the calendar of when applications were started (Dashboard, Job Applications) and, on the Dashboard, when parts of the master resume changed
+├── application-calendar.tsx    the calendar of when applications were started (Dashboard, Job Applications) and, on the Dashboard, when parts of the resume changed
 ├── boot-screen.tsx             the startup checks
 ├── application-form.tsx        an application's fields, with its started, sent and response dates (Add dialog, Add and Edit pages)
 ├── claude-run.tsx              the Ask Claude buttons and run status

@@ -375,11 +375,11 @@ export const es: Messages = {
   deleteAll: {
     title: "Eliminar todos los datos",
     description:
-      "Todos los perfiles, con su currículum principal, habilidades, candidaturas, currículums adaptados y chats. Anvil vuelve a empezar como si se acabara de instalar.",
+      "Todos los perfiles, con su currículum, habilidades, candidaturas, currículums adaptados y chats. Anvil vuelve a empezar como si se acabara de instalar.",
     button: "Eliminar todo",
     confirmTitle: "¿Eliminar todos tus datos?",
     confirm:
-      "Se eliminan todos los perfiles salvo el primero, y este se vacía: currículum principal, notas de habilidades, todas las candidaturas con sus currículums adaptados y todos los chats. No se puede deshacer: descarga antes una copia de seguridad de cada perfil si podrías necesitarla. Las claves de API y las preferencias del navegador se mantienen.",
+      "Se eliminan todos los perfiles salvo el primero, y este se vacía: currículum, notas de habilidades, todas las candidaturas con sus currículums adaptados y todos los chats. No se puede deshacer: descarga antes una copia de seguridad de cada perfil si podrías necesitarla. Las claves de API y las preferencias del navegador se mantienen.",
     typeToConfirm: "Escribe <b>DELETE</b> para confirmar",
   },
 }

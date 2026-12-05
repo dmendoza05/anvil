@@ -11,7 +11,7 @@ const migrations: Array<(db: DatabaseSync) => void> = [
   // 1: profile + applications
   (db) => {
     db.exec(`
-      -- Your master resume: one row, stored as a JSON document.
+      -- Your resume: one row, stored as a JSON document.
       CREATE TABLE profile (
         id         INTEGER PRIMARY KEY CHECK (id = 1),
         data       TEXT    NOT NULL CHECK (json_valid(data)),
@@ -69,7 +69,7 @@ const migrations: Array<(db: DatabaseSync) => void> = [
   (db) => {
     db.exec(`
       -- A conversation with Claude Code, about one application (application_id)
-      -- or about the master resume (NULL). session_id is Claude Code's own
+      -- or about the resume (NULL). session_id is Claude Code's own
       -- session, resumed for every message so Claude remembers the conversation.
       CREATE TABLE chats (
         id             INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -145,7 +145,7 @@ const migrations: Array<(db: DatabaseSync) => void> = [
              resume, created_at, updated_at, archived_at
       FROM applications;
 
-      -- Empty them all (chats about the master resume aren't cascaded) so the
+      -- Empty them all (chats about the resume aren't cascaded) so the
       -- copies go back in whole.
       DELETE FROM chats;
       DROP TABLE applications;
@@ -187,7 +187,7 @@ const migrations: Array<(db: DatabaseSync) => void> = [
   // 7: resume activity (the dashboard calendar)
   (db) => {
     db.exec(`
-      -- Which parts of the master resume were changed on which day, for the
+      -- Which parts of the resume were changed on which day, for the
       -- dashboard calendar. One row per local day ("YYYY-MM-DD") and section;
       -- edits counts the saves that changed that section that day.
       CREATE TABLE profile_activity (

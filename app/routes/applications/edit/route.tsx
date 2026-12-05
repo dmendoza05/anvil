@@ -43,7 +43,7 @@ import { jobPostingText } from "~/lib/job-posting"
 
 /**
  * One page per job application: its tailored resume (with a live preview and a
- * before/after comparison against the master resume) and its job details.
+ * before/after comparison against the resume) and its job details.
  * /applications/:id/resume redirects here.
  */
 
@@ -79,7 +79,7 @@ export async function loader({ params, request }: Route.LoaderArgs) {
       profile && posting
         ? {
             jobDescription: posting,
-            // The saved tailored resume, or a fresh draft: the master resume with
+            // The saved tailored resume, or a fresh draft: the resume with
             // what the posting asks for moved to the front.
             initial: resume ?? prioritizeForJob(profile, posting),
             saved: Boolean(resume),
@@ -178,7 +178,7 @@ export default function ApplicationPage({ loaderData, actionData }: Route.Compon
         <p className="text-sm text-muted-foreground">
           <span>{STATUS_LABELS[application.status]}</span> · Added {added}
           {updated !== added && ` · last changed ${updated}`}. The tailored resume is saved to this application only;
-          your master resume stays as it is.
+          your resume stays as it is.
         </p>
         {archived && (
           <p className="flex items-center gap-1.5 text-sm text-amber-700 dark:text-amber-400">
@@ -222,13 +222,13 @@ export default function ApplicationPage({ loaderData, actionData }: Route.Compon
                 <Form
                   method="post"
                   onSubmit={(e) => {
-                    if (!confirm("Discard this tailored resume and start again from your master resume?"))
+                    if (!confirm("Discard this tailored resume and start again from your resume?"))
                       e.preventDefault()
                   }}
                 >
                   <input type="hidden" name="intent" value="reset" />
                   <Button type="submit" variant="ghost" size="sm">
-                    Start over from master resume
+                    Start over from your resume
                   </Button>
                 </Form>
               )}
@@ -264,7 +264,7 @@ export default function ApplicationPage({ loaderData, actionData }: Route.Compon
             <div className="flex max-w-3xl flex-col items-start gap-3 rounded-xl border p-6">
               <p className="text-sm text-muted-foreground">
                 {!hasProfile
-                  ? "Set up your profile first: Anvil tailors your master resume to each job."
+                  ? "Set up your profile first: Anvil tailors your resume to each job."
                   : "Add the job description first: Anvil tailors your resume to it."}
               </p>
               {!hasProfile ? (
@@ -288,7 +288,7 @@ export default function ApplicationPage({ loaderData, actionData }: Route.Compon
               <DownloadPdfButton profile={resume} company={application.company} />
             </div>
             <div className="grid items-start gap-6 xl:grid-cols-2">
-              <CollapsiblePane title="Before: your master resume" headingClassName="text-sm">
+              <CollapsiblePane title="Before: your resume" headingClassName="text-sm">
                 <ResumePreview profile={tailoring.master} compareTo={resume} side="before" />
               </CollapsiblePane>
               <CollapsiblePane title={`After: tailored for ${application.company}`} headingClassName="text-sm">
@@ -312,7 +312,7 @@ export default function ApplicationPage({ loaderData, actionData }: Route.Compon
               <ResumePreviewPanel
                 profile={preview}
                 company={application.company}
-                title={tailoring ? "Preview" : "Your master resume"}
+                title={tailoring ? "Preview" : "Your resume"}
                 note={
                   tailoring ? "The resume on the Resume tab, including unsaved edits." : "Not tailored for this job yet."
                 }
@@ -356,7 +356,7 @@ function ApplicationActions({ role, company, archived }: { role: string; company
               Delete {role} at {company}?
             </AlertDialogTitle>
             <AlertDialogDescription>
-              This deletes the application, its job details and its tailored resume for good. Your master resume stays
+              This deletes the application, its job details and its tailored resume for good. Your resume stays
               as it is.{!archived && " To hide it without losing anything, archive it instead."}
             </AlertDialogDescription>
           </AlertDialogHeader>

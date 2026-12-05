@@ -29,7 +29,7 @@ export function KeywordMatchCard({
         <>
           {masterScore !== null && match.score !== masterScore && (
             <p className="text-muted-foreground tabular-nums">
-              {match.score > masterScore ? "Up" : "Down"} from {masterScore}% on your master resume
+              {match.score > masterScore ? "Up" : "Down"} from {masterScore}% on your resume
             </p>
           )}
           <hr className="border-border" />
@@ -79,7 +79,7 @@ export function KeywordMatchCard({
       )}
       {!saved && (
         <p className="text-xs text-muted-foreground">
-          This draft is your master resume with the skills, bullets and projects the posting asks for moved to the
+          This draft is your resume with the skills, bullets and projects the posting asks for moved to the
           top. Nothing was added or reworded.
         </p>
       )}
@@ -115,8 +115,8 @@ export function ClaudeCodeTailor({ applicationId, activeJobId }: { applicationId
                   description: (
                     <div className="flex flex-col gap-2">
                       <p>
-                        Anvil starts Claude Code in the background. It reads your master resume and this job
-                        description, then saves a tailored copy to this application only. Your master resume, skills
+                        Anvil starts Claude Code in the background. It reads your resume and this job
+                        description, then saves a tailored copy to this application only. Your resume, skills
                         included, stays as it is.
                       </p>
                       <p>
@@ -133,9 +133,9 @@ export function ClaudeCodeTailor({ applicationId, activeJobId }: { applicationId
                     <div className="flex flex-col gap-2">
                       <p>
                         {agent === "ollama"
-                          ? "Anvil gives your master resume and this job description to the model you picked in Ollama. Nothing leaves this computer."
-                          : `Anvil sends your master resume and this job description to the model you picked, through ${agentName(agent)}.`}{" "}
-                        It saves a tailored copy to this application only. Your master resume, skills included, stays as
+                          ? "Anvil gives your resume and this job description to the model you picked in Ollama. Nothing leaves this computer."
+                          : `Anvil sends your resume and this job description to the model you picked, through ${agentName(agent)}.`}{" "}
+                        It saves a tailored copy to this application only. Your resume, skills included, stays as
                         it is.
                       </p>
                       <p>

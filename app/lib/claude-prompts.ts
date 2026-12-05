@@ -24,7 +24,7 @@ export function importResumePrompt(): string {
   return [
     "Turn the resume I imported in Anvil into my profile.",
     "",
-    "1. Read the imported text with get_resume_import. If there is none, tell me to upload a resume on the Master Resume page (or paste my resume here) and stop.",
+    "1. Read the imported text with get_resume_import. If there is none, tell me to upload a resume on the Resume page (or paste my resume here) and stop.",
     "2. Read my current profile with get_profile. It may be empty or partly filled in; keep anything I already entered unless the resume clearly has a newer version.",
     "3. Build the complete profile from the resume: contact details, headline, summary, skill groups, every position (title, company, location, dates, accomplishments as separate bullets, technologies), projects, education and spoken languages. Copy facts exactly; don't invent, embellish or 'improve' anything. Fix only obvious text-extraction problems (broken lines, stray characters), and write dates as month and year, with \"Present\" for a current role.",
     "4. Save it with update_profile, then call finish_resume_import.",
@@ -40,7 +40,7 @@ export function tailorResumePrompt(application: string, estimates = false): stri
     `Follow the resume-builder skill in this project: read ${SKILL}/SKILL.md, ${SKILL}/references/ats-and-keywords.md (Tailoring Strategy) and ${SKILL}/references/bullet-writing-guide.md first. Its .docx/.pdf steps don't apply here; Anvil stores the result.`,
     "",
     "1. Find the application with list_applications (match on id or company), then read it with get_application. The posting is in its jobDescription, responsibilities, location, workType, mustHaves and niceToHaves fields; if they're all empty, ask me to paste one and save it with update_application.",
-    "2. Read my master resume with get_profile and my skill ratings and explanations with get_skills, and run match_job on the application to see my starting keyword score and which of the posting's keywords I'm missing.",
+    "2. Read my resume with get_profile and my skill ratings and explanations with get_skills, and run match_job on the application to see my starting keyword score and which of the posting's keywords I'm missing.",
     "3. Extract the posting's requirements: required and preferred technologies, domain keywords, seniority signals (mentoring, architecture, cross-team work).",
     "4. Map each requirement to where my profile shows it. Where a skill I list isn't in any bullet, work it into the most relevant one, but only if the bullet's facts already support it. My skill explanations count as facts from me: use them to find and word that support.",
     "5. Build the Skills section from my skill list (get_skills), the list I keep on Anvil's Skills page. Pick the groups and skills this job needs and lead with the most relevant group; among the skills the posting asks for, put the ones I rated highest first, and leave out ones I rated 1-2 unless the posting requires them. You may reword a skill to the posting's term when it's the same thing (\"Postgres\" as \"PostgreSQL\"), or make it more specific when my context backs it up (\"AWS (S3, Lambda)\"). Add a skill that isn't on my list only when my experience or context clearly shows it, and tell me which ones you added.",
@@ -49,13 +49,13 @@ export function tailorResumePrompt(application: string, estimates = false): stri
     "8. Run check_resume on your draft (pass it as `resume`) and fix what it finds where the facts allow. Run match_job with the draft too. Never add a keyword just to raise the score.",
     "9. Show me what you changed and why, any numbers you estimated, the keyword score before and after, and the posting's requirements my profile doesn't cover. Then save with save_tailored_resume.",
     "",
-    "Save the result only with save_tailored_resume: it belongs to this application. Never change my master resume (no update_profile) or my skill list: skills you add or reword go in this tailored resume only.",
+    "Save the result only with save_tailored_resume: it belongs to this application. Never change my resume (no update_profile) or my skill list: skills you add or reword go in this tailored resume only.",
   ].join("\n")
 }
 
 export function improveResumePrompt(estimates = false): string {
   return [
-    "Help me improve my Anvil master resume.",
+    "Help me improve my Anvil resume.",
     "",
     `Follow the resume-builder skill in this project: read ${SKILL}/SKILL.md and all four files in ${SKILL}/references/ first. Use its "Review my resume" and "Improve/optimize" flows. Its .docx/.pdf steps don't apply here; Anvil stores the result.`,
     "",
@@ -82,7 +82,7 @@ export function improveResumePrompt(estimates = false): string {
  */
 export function writeBulletPrompt(role: string, draft: string, others: string[], estimates = false): string {
   return [
-    `Help me write a bullet for my ${role} role on my Anvil master resume.`,
+    `Help me write a bullet for my ${role} role on my Anvil resume.`,
     "",
     draft
       ? `Here's my draft:\n\n"${draft}"`

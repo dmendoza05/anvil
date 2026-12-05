@@ -9,7 +9,7 @@ export function LanguageCard({ language, index, count }: { language: string; ind
       count={count}
       name={language}
       removeText="Delete language"
-      removeDescription={`This removes ${language} from your master resume. Resumes you already tailored keep their own copy.`}
+      removeDescription={`This removes ${language} from your resume. Resumes you already tailored keep their own copy.`}
       header={<span className="block font-medium break-words">{language}</span>}
       editor={(onDone) => <LanguageForm index={index} language={language} onDone={onDone} />}
     />

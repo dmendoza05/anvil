@@ -29,7 +29,7 @@ export function entryKeys(entries: unknown[]): string[] {
 }
 
 /**
- * One entry of a master resume section (a role, a project, a school): what it
+ * One entry of a resume section (a role, a project, a school): what it
  * shows, with an Edit button that swaps in its `editor`, and a menu to move or
  * delete it. With a body (`children`), clicking the header opens and closes
  * it; it starts open, and remembers being opened or closed. `header` sits inside that button, so use phrasing

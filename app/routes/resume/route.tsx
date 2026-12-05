@@ -31,7 +31,7 @@ import { detectBasics } from "~/lib/import/detect"
 import { ACCEPTED_FILE_TYPES, MAX_UPLOAD_BYTES } from "~/lib/import/limits"
 
 export function meta({}: Route.MetaArgs) {
-  return [{ title: "Master Resume · Anvil" }]
+  return [{ title: "Resume · Anvil" }]
 }
 
 export function loader() {
@@ -103,7 +103,7 @@ export default function MasterResume({ loaderData, actionData }: Route.Component
   const { profile, skills, findings, pendingImport, detected } = loaderData
 
   return (
-    <AppShell crumbs={[{ label: "Master Resume" }]}>
+    <AppShell crumbs={[{ label: "Resume" }]}>
       {pendingImport && <PendingImport sourceName={pendingImport.sourceName} text={pendingImport.text} />}
       {profile ? (
         <ProfileOverview profile={profile} skills={skills} findings={findings} />
@@ -159,7 +159,7 @@ function Welcome({
       <header className="text-center">
         <h1 className="text-3xl font-semibold tracking-tight">Let's set up your profile</h1>
         <p className="mt-2 text-muted-foreground">
-          Your profile is the master resume Anvil tailors for every job. Choose how to start; you can
+          Your profile is the resume Anvil tailors for every job. Choose how to start; you can
           change anything later.
         </p>
       </header>
@@ -295,7 +295,7 @@ function ProfileOverview({ profile, skills, findings }: { profile: Profile; skil
 
   return (
     <div className="grid grid-cols-1 items-start gap-8 xl:grid-cols-2">
-      <h1 className="sr-only">Master Resume</h1>
+      <h1 className="sr-only">Resume</h1>
       {findings.length > 0 && (
         <div className="xl:col-span-2">
           <Diagnostics findings={findings} />
@@ -385,7 +385,7 @@ function ProfileOverview({ profile, skills, findings }: { profile: Profile; skil
       <ResumePreviewPanel
         profile={profile}
         title="Preview"
-        note="Your master resume as recruiters see it. Each job gets its own tailored copy."
+        note="Your resume as recruiters see it. Each job gets its own tailored copy."
       />
     </div>
   )

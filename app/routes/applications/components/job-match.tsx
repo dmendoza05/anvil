@@ -39,7 +39,7 @@ export function JobMatchDetails({
     <details open={open} className="group basis-full rounded-lg bg-muted/40 text-sm">
       <summary className="cursor-pointer select-none px-3 py-2 text-muted-foreground hover:text-foreground">
         Keyword match: {match.matched.length} of {match.matched.length + match.missing.length} keywords from the
-        posting, against your {against === "tailored" ? "tailored resume" : "master resume"}
+        posting, against your {against === "tailored" ? "tailored resume" : "resume"}
       </summary>
       <div className="flex flex-col gap-3 px-3 pb-3">
         {match.missing.length > 0 && (
@@ -91,7 +91,7 @@ function KeywordList({
   )
 }
 
-/** The master resume's score next to the tailored one's, with the change in percentage points. */
+/** The resume's score next to the tailored one's, with the change in percentage points. */
 export function JobMatchComparison({ before, after }: { before: JobMatch; after: JobMatch }) {
   const delta = after.score - before.score
   const total = (m: JobMatch) => m.matched.length + m.missing.length

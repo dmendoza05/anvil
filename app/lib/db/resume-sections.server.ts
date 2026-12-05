@@ -4,7 +4,7 @@ import { optionalString, requireString, ValidationError } from "./validate.serve
 import { MAX_BULLET } from "../resume-limits";
 
 // The Experience, Projects, Education and Languages pages each edit one list of
-// the master resume, an entry at a time. Entries have no ids: they're found by
+// the resume, an entry at a time. Entries have no ids: they're found by
 // their place in the list, which the page posts back.
 
 export type ResumeSection = "experience" | "projects" | "education" | "languages";
@@ -70,7 +70,7 @@ function list<S extends ResumeSection>(profile: Profile, section: S): Entries[S]
 function editSection<S extends ResumeSection>(section: S, change: (entries: Entries[S][]) => void) {
   transaction(() => {
     const profile = getProfile();
-    if (!profile) throw new ValidationError("Set up your master resume first.");
+    if (!profile) throw new ValidationError("Set up your resume first.");
     change(list(profile, section));
     saveProfile(profile);
   });

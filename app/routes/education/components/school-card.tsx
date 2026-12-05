@@ -11,7 +11,7 @@ export function SchoolCard({ school, index, count }: { school: Education; index:
       count={count}
       name={name}
       removeText="Delete school"
-      removeDescription={`This removes ${name} from your master resume. Resumes you already tailored keep their own copy.`}
+      removeDescription={`This removes ${name} from your resume. Resumes you already tailored keep their own copy.`}
       header={
         <>
           <span className="block font-medium">

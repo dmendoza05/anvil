@@ -20,7 +20,7 @@ const IMPROVE_MESSAGE =
   "Help me work through the issues and recommendations in my resume's Diagnostics. Start with the changes that would help most, ask me for anything you need to know, and show me the before and after before you save anything."
 
 /**
- * The master resume's diagnostics: the resume-builder skill's checklist
+ * The resume's diagnostics: the resume-builder skill's checklist
  * (app/lib/resume-check.ts), split into issues (to fix) and recommendations.
  * Collapsible; the sidebar links to each list by its id, which opens it.
  */

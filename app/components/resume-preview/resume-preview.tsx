@@ -196,7 +196,7 @@ export function DiffLegend() {
       </span>
       <span className="flex items-center gap-1.5">
         <span className="inline-block size-3 rounded-sm bg-red-200 ring-1 ring-red-400" aria-hidden />
-        Left out or reworded from your master resume
+        Left out or reworded from your resume
       </span>
     </p>
   )

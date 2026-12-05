@@ -103,7 +103,7 @@ export default function Skills({ loaderData }: Route.ComponentProps) {
       {!hasProfile ? (
         <section className="flex flex-col items-center gap-3 rounded-xl border p-10 text-center">
           <p className="text-sm text-muted-foreground">
-            Set up your master resume first. Uploading a resume fills in your skills to start from.
+            Set up your resume first. Uploading a resume fills in your skills to start from.
           </p>
           <Button variant="outline" nativeButton={false} render={<Link to="/resume" />}>
             Set up profile

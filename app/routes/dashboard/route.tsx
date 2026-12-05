@@ -26,7 +26,7 @@ export function loader() {
     recent: applications.slice(0, 5).map(({ id, company, role, status }) => ({ id, company, role, status })),
     // Archived ones too: the calendar is a record of when each job was added.
     calendar: listApplications(undefined, { archived: "include" }).map(toCalendarEntry),
-    // Which parts of the master resume changed on which day.
+    // Which parts of the resume changed on which day.
     resumeActivity: listResumeActivity(),
   }
 }

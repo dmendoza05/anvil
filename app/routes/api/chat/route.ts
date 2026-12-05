@@ -23,7 +23,7 @@ import {
  * The chat panel's endpoint: Claude Code only, and only for the local user.
  *
  * GET  /api/chat?applicationId=<id>   the latest chat about that application
- *      (no applicationId: about the master resume), with Claude's answer so far
+ *      (no applicationId: about the resume), with Claude's answer so far
  *      and any permission requests waiting for the user.
  * POST /api/chat  intent=send | new | stop | permission
  */
@@ -58,7 +58,7 @@ function describePermission(request: ChatPermission) {
   let title: string;
   switch (tool) {
     case "update_profile":
-      title = "Replace your master resume with an updated version";
+      title = "Replace your resume with an updated version";
       break;
     case "save_tailored_resume":
       title = `Save a tailored resume for ${appName(input.id)}`;

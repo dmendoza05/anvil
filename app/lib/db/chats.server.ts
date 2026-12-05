@@ -22,7 +22,7 @@ export type ChatMessage = {
 
 export type Chat = {
   id: number;
-  /** The application the chat is about, or null for the master resume. */
+  /** The application the chat is about, or null for the resume. */
   applicationId: number | null;
   /** Claude Code's session, resumed for each message. */
   sessionId: string;
@@ -111,7 +111,7 @@ export function getChat(id: number): Chat | null {
   return row ? chatFromRow(row) : null;
 }
 
-/** The most recent chat about an application (or the master resume, with null). */
+/** The most recent chat about an application (or the resume, with null). */
 export function getLatestChat(applicationId: number | null): Chat | null {
   const row = getDb()
     .prepare("SELECT * FROM chats WHERE application_id IS ? ORDER BY updated_at DESC, id DESC LIMIT 1")

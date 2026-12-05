@@ -5,7 +5,7 @@ import { AppShell } from "~/components/app-shell/app-shell"
 import { Button } from "~/components/ui/button"
 
 /**
- * The frame of a page that edits one section of the master resume
+ * The frame of a page that edits one section of the resume
  * (Experience, Projects, Education, Languages): its heading, and a prompt to
  * set up the profile first when there isn't one.
  */
@@ -27,7 +27,7 @@ export function SectionPage({
   children: React.ReactNode
 }) {
   return (
-    <AppShell crumbs={[{ label: "Master Resume", to: "/resume" }, { label: title }]}>
+    <AppShell crumbs={[{ label: "Resume", to: "/resume" }, { label: title }]}>
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="max-w-2xl">
           <h1 className="text-2xl font-semibold">{title}</h1>
@@ -41,7 +41,7 @@ export function SectionPage({
       ) : (
         <section className="flex flex-col items-center gap-3 rounded-xl border p-10 text-center">
           <p className="text-sm text-muted-foreground">
-            Set up your master resume first. Uploading a resume fills in this section to start from.
+            Set up your resume first. Uploading a resume fills in this section to start from.
           </p>
           <Button variant="outline" nativeButton={false} render={<Link to="/resume" />}>
             Set up profile

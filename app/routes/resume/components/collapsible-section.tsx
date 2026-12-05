@@ -4,7 +4,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "~/component
 import { usePersistentOpen } from "~/lib/open-state"
 
 /**
- * A Master Resume section whose heading opens and closes it. Starts open, and
+ * A Resume section whose heading opens and closes it. Starts open, and
  * remembers being opened or closed (see open-state.ts).
  * `meta` sits next to the title inside the toggle (a count, say); `actions`
  * sit at the end of the heading row, outside it, so they work while closed.

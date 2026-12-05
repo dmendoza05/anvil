@@ -26,7 +26,7 @@ export default function EducationPage({ loaderData }: Route.ComponentProps) {
   return (
     <SectionPage
       title="Education"
-      description="Degrees and schools on your master resume, most recent first."
+      description="Degrees and schools on your resume, most recent first."
       meta={schools.length > 0 && count(schools.length, "school")}
       hasProfile={hasProfile}
       fullWidth

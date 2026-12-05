@@ -11,7 +11,7 @@ export function ProjectCard({ project, index, count }: { project: Project; index
       count={count}
       name={project.name}
       removeText="Delete project"
-      removeDescription={`This removes ${project.name} from your master resume. Resumes you already tailored keep their own copy.`}
+      removeDescription={`This removes ${project.name} from your resume. Resumes you already tailored keep their own copy.`}
       header={
         <>
           <span className="block font-medium break-words">{project.name}</span>

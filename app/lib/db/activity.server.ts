@@ -4,7 +4,7 @@ import type { Profile } from "./profile.server";
 import { localDayKey } from "../format-date";
 import type { ResumeActivitySection } from "../resume-activity";
 
-// A record of which parts of the master resume changed on which day, for the
+// A record of which parts of the resume changed on which day, for the
 // dashboard calendar. saveProfile compares the profile before and after and
 // records each section that differs; skill ratings and explanations, which
 // live outside the profile, count as the Skills section.

@@ -366,11 +366,11 @@ export const en = {
   deleteAll: {
     title: "Delete all data",
     description:
-      "Every profile, with its master resume, skills, applications, tailored resumes and chats. Anvil starts over as if it were just installed.",
+      "Every profile, with its resume, skills, applications, tailored resumes and chats. Anvil starts over as if it were just installed.",
     button: "Delete everything",
     confirmTitle: "Delete all your data?",
     confirm:
-      "This deletes every profile but the first, and empties that one: master resume, skill notes, every application with its tailored resume, and all chats. It can't be undone: download a backup of each profile first if you might want it back. API keys and browser preferences stay.",
+      "This deletes every profile but the first, and empties that one: resume, skill notes, every application with its tailored resume, and all chats. It can't be undone: download a backup of each profile first if you might want it back. API keys and browser preferences stay.",
     typeToConfirm: "Type <b>DELETE</b> to confirm",
   },
 }

@@ -200,7 +200,7 @@ function resumeFor(resume: unknown, applicationId: number | undefined): unknown 
 export const ANVIL_TOOLS = {
   get_profile: tool({
     title: "Get profile",
-    description: "Read the user's master resume: contact details, summary, skills, experience, languages and projects.",
+    description: "Read the user's resume: contact details, summary, skills, experience, languages and projects.",
     annotations: { readOnlyHint: true },
     run: () => db.getProfile() ?? { message: "No profile saved yet." },
   }),
@@ -232,7 +232,7 @@ export const ANVIL_TOOLS = {
   update_profile: tool({
     title: "Update profile",
     description:
-      "Replace the user's master resume with the given profile. Send the complete profile (call get_profile first and change only what the user asked for); anything left out is removed. The user manages the skills on Anvil's Skills page: send them back unchanged unless the user asked you to change their skill list.",
+      "Replace the user's resume with the given profile. Send the complete profile (call get_profile first and change only what the user asked for); anything left out is removed. The user manages the skills on Anvil's Skills page: send them back unchanged unless the user asked you to change their skill list.",
     input: { profile: profileSchema, newNumbers: newNumbersSchema },
     annotations: { destructiveHint: true, idempotentHint: true },
     run: ({ profile, newNumbers }) => {
@@ -340,7 +340,7 @@ export const ANVIL_TOOLS = {
   check_resume: tool({
     title: "Check resume",
     description:
-      "Check a resume against the resume-builder skill's checklist (weak or filler verbs, pronouns, trailing periods, numbers as words, missing metrics, date format, missing technologies or education...). Pass a draft as `resume` to check it before saving, or `applicationId` to check a saved tailored resume; with neither, checks the master profile. Fix what you can truthfully fix; never invent metrics to satisfy a 'no-metric' suggestion: ask the user instead.",
+      "Check a resume against the resume-builder skill's checklist (weak or filler verbs, pronouns, trailing periods, numbers as words, missing metrics, date format, missing technologies or education...). Pass a draft as `resume` to check it before saving, or `applicationId` to check a saved tailored resume; with neither, checks the user's resume (the profile). Fix what you can truthfully fix; never invent metrics to satisfy a 'no-metric' suggestion: ask the user instead.",
     input: { resume: profileSchema.optional(), applicationId: id.optional() },
     annotations: { readOnlyHint: true },
     run: ({ resume, applicationId }) => {
@@ -352,7 +352,7 @@ export const ANVIL_TOOLS = {
   find_bullets_missing_numbers: tool({
     title: "Find bullets missing numbers",
     description:
-      "List the experience bullets with no number in them, each with the questions most likely to uncover one (team size, before/after, users, hours saved...), and whether the user allows estimated numbers (Settings → Estimated numbers). Use it when the user wants metrics on their resume or says they have none. Ask the user the questions; follow `rule` for what to do when they don't know. Checks the master profile, or a tailored resume (`applicationId`) or a draft (`resume`).",
+      "List the experience bullets with no number in them, each with the questions most likely to uncover one (team size, before/after, users, hours saved...), and whether the user allows estimated numbers (Settings → Estimated numbers). Use it when the user wants metrics on their resume or says they have none. Ask the user the questions; follow `rule` for what to do when they don't know. Checks the user's resume (the profile), or a tailored resume (`applicationId`) or a draft (`resume`).",
     input: { resume: profileSchema.optional(), applicationId: id.optional() },
     annotations: { readOnlyHint: true },
     run: ({ resume, applicationId }) => {
@@ -383,7 +383,7 @@ export const ANVIL_TOOLS = {
   match_job: tool({
     title: "Match resume to job",
     description:
-      "Score how well a resume matches an application's job description by keywords (0-100), the way recruiters search an ATS: lists the posting's keywords the resume has, the ones it's missing, and the ones only in the Skills list. Keywords from nice-to-have sections count half. Scores the application's tailored resume if it has one, otherwise the master profile; pass a draft as `resume` to score it before saving. Add a missing keyword only where the user's real experience supports it: never to raise the score.",
+      "Score how well a resume matches an application's job description by keywords (0-100), the way recruiters search an ATS: lists the posting's keywords the resume has, the ones it's missing, and the ones only in the Skills list. Keywords from nice-to-have sections count half. Scores the application's tailored resume if it has one, otherwise the user's resume (the profile); pass a draft as `resume` to score it before saving. Add a missing keyword only where the user's real experience supports it: never to raise the score.",
     input: {
       applicationId: id,
       resume: profileSchema.optional().describe("A draft to score instead of the saved resume"),
@@ -397,7 +397,7 @@ export const ANVIL_TOOLS = {
       }
       const target = resume ?? app.resume ?? db.getProfile();
       if (!target) throw new ToolError("No profile saved yet.");
-      const scored = resume ? "draft" : app.resume ? "tailored resume" : "master profile";
+      const scored = resume ? "draft" : app.resume ? "tailored resume" : "resume";
       const match = matchJob(db.parseProfile(target), posting);
       return match
         ? { scored, ...match }
@@ -428,7 +428,7 @@ export function callAnvilTool(name: AnvilToolName, input: unknown): { text: stri
 /** The instructions an agent gets with these tools (the MCP server's instructions). */
 export function anvilInstructions(skillPath: string, estimates = db.getAllowEstimates()): string {
   return (
-    "Anvil stores the user's master resume (the profile) and the jobs they are applying to (applications). " +
+    "Anvil stores the user's resume (the profile) and the jobs they are applying to (applications). " +
     "To tailor a resume: read the profile and the application's job description, then save a tailored copy with save_tailored_resume. " +
     "Only use facts from the profile: reorder, select, and reword them for the job, but never invent experience, skills, employers or dates. " +
     `Numbers (Settings → Estimated numbers is ${estimates ? "on" : "off"}): ${numbersRule(estimates, "the user")} ` +

@@ -3,7 +3,7 @@ import path from "node:path";
 import { randomUUID } from "node:crypto";
 
 /**
- * Profiles: separate workspaces, each with its own SQLite file (its own master
+ * Profiles: separate workspaces, each with its own SQLite file (its own
  * resume, applications, skills, chats and settings). The list and which one is
  * active live in $DATA_DIR/profiles.json, so the web app and the MCP server
  * agree on it.

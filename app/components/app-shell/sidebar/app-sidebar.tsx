@@ -44,9 +44,9 @@ function navigation(t: Translator) {
         ],
       },
     ],
-    /** The master resume, where its contact details and summary are edited. */
+    /** The resume, where its contact details and summary are edited. */
     resumeOverview: { title: t("nav.resume"), url: "/resume", icon: <IconFileCv />, dividerAfter: true },
-    /** The master resume's sections. Each has its own page for editing it. */
+    /** The resume's sections. Each has its own page for editing it. */
     forge: [
       { title: t("nav.skills"), url: "/skills", icon: <IconTools /> },
       { title: t("nav.experience"), url: "/experience", icon: <IconTimeline /> },

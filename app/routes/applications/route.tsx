@@ -77,7 +77,7 @@ export function loader({ params, request }: Route.LoaderArgs) {
   // The posting's long parts stay on the server: the list only needs its score.
   const all = listed.map(({ resume, jobDescription, responsibilities, mustHaves, niceToHaves, ...app }) => {
     const posting = jobPostingText({ ...app, jobDescription, responsibilities, mustHaves, niceToHaves })
-    // Score the tailored resume if there is one, otherwise the master resume.
+    // Score the tailored resume if there is one, otherwise the resume.
     const scored = resume ?? profile
     return {
       ...app,

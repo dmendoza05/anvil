@@ -28,7 +28,7 @@ type ChatContext = { applicationId: number | null; label: string }
 
 /**
  * What the chat is about: the application whose page is open, or else the
- * master resume.
+ * resume.
  */
 function useChatContext(): ChatContext {
   const matches = useMatches()
@@ -36,7 +36,7 @@ function useChatContext(): ChatContext {
   const app = (page?.loaderData as { application?: { id: number; role: string; company: string } } | undefined)?.application
   return app
     ? { applicationId: app.id, label: `${app.role} at ${app.company}` }
-    : { applicationId: null, label: "Your master resume" }
+    : { applicationId: null, label: "Your resume" }
 }
 
 const OPEN_EVENT = "anvil:open-chat"
@@ -399,7 +399,7 @@ function EmptyState({ context, onPick }: { context: ChatContext; onPick: (text: 
   const ideas =
     context.applicationId === null
       ? [
-          "Review my master resume and tell me the 3 changes that would help most.",
+          "Review my resume and tell me the 3 changes that would help most.",
           "Which of my bullets are missing numbers?",
           "Turn the resume I uploaded into my profile.",
         ]

@@ -27,7 +27,7 @@ export default function ExperiencePage({ loaderData }: Route.ComponentProps) {
   return (
     <SectionPage
       title="Experience"
-      description="The roles on your master resume, most recent first. Hover a bullet to have Claude help rewrite it; edit a role to change its details, or write and reorder its bullets."
+      description="The roles on your resume, most recent first. Hover a bullet to have Claude help rewrite it; edit a role to change its details, or write and reorder its bullets."
       meta={roles.length > 0 && `${count(roles.length, "role")} · ${count(bullets, "bullet")}`}
       hasProfile={hasProfile}
       fullWidth

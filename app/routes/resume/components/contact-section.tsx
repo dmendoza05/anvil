@@ -16,7 +16,7 @@ const FIELDS = [
   ["GitHub", "github"],
 ] as const
 
-/** The master resume's name, headline and contact details, in a collapsible section, with an Edit button that edits them in place. */
+/** The resume's name, headline and contact details, in a collapsible section, with an Edit button that edits them in place. */
 export function ContactSection({ profile, actions }: { profile: Profile; actions?: React.ReactNode }) {
   const [editing, setEditing] = useState(false)
   const fields = FIELDS.filter(([, key]) => profile[key])
@@ -62,7 +62,7 @@ export function ContactSection({ profile, actions }: { profile: Profile; actions
 }
 
 /**
- * Name, headline and contact details, saved by the Master Resume page's action
+ * Name, headline and contact details, saved by the Resume page's action
  * (intent=contact). With no profile yet, saving starts one. `onDone` closes the
  * form after a save, on Cancel or on Escape; without it there's no Cancel.
  */

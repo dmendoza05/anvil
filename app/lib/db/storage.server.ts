@@ -101,7 +101,7 @@ export function deleteArchivedApplications(): number {
 /**
  * Starts Anvil over: deletes every profile but the main one (with its database
  * file), makes the main profile active and unnamed again, and empties its
- * database: master resume, applications, chats, skill notes, resume activity and
+ * database: resume, applications, chats, skill notes, resume activity and
  * any pending import. The main database's schema and app settings stay.
  */
 export function deleteAllData() {

@@ -115,7 +115,7 @@ server.registerPrompt(
   "tailor_resume",
   {
     title: "Tailor my resume",
-    description: "Tailor your master resume to one of your Anvil applications and save it.",
+    description: "Tailor your resume to one of your Anvil applications and save it.",
     argsSchema: {
       application: z.string().describe('Application id, or the company name, e.g. "3" or "Acme"'),
     },
@@ -137,7 +137,7 @@ server.registerPrompt(
   "improve_resume",
   {
     title: "Improve my resume",
-    description: "Review your master resume against the resume-builder skill and rewrite it with you, section by section.",
+    description: "Review your resume against the resume-builder skill and rewrite it with you, section by section.",
   },
   () => ({
     messages: [

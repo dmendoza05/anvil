@@ -1,4 +1,4 @@
-/** The parts of the master resume whose changes the dashboard calendar shows. */
+/** The parts of the resume whose changes the dashboard calendar shows. */
 export const RESUME_ACTIVITY_SECTIONS = [
   "contact",
   "summary",

@@ -37,7 +37,7 @@ export function toCalendarEntry(app: {
   }
 }
 
-/** A part of the master resume changed on a day, from listResumeActivity. */
+/** A part of the resume changed on a day, from listResumeActivity. */
 export type ResumeActivityEntry = {
   /** The local day, as "YYYY-MM-DD". */
   day: string
@@ -53,7 +53,7 @@ const DayMarksContext = createContext<Map<string, DayMarks>>(new Map())
 
 /**
  * The day's number with marks under it: a dot per application added (up to
- * three) and a ring if the master resume changed.
+ * three) and a ring if the resume changed.
  */
 function DayButton({ children, ...props }: DayButtonProps) {
   const marks = use(DayMarksContext).get(localDayKey(props.day.date))
@@ -86,7 +86,7 @@ function groupByDay<T extends { day: string }>(items: T[]): Map<string, T[]> {
 /**
  * A month calendar that marks the days applications were added, with the
  * selected day's applications listed beside it. Given `activity`, it also
- * marks and lists the days parts of the master resume changed.
+ * marks and lists the days parts of the resume changed.
  */
 export function ApplicationCalendar({
   entries,
@@ -179,7 +179,7 @@ export function ApplicationCalendar({
           )}
           {selectedActivity.length > 0 && (
             <>
-              <p className="mt-3 mb-1 text-xs font-medium text-muted-foreground">Master resume</p>
+              <p className="mt-3 mb-1 text-xs font-medium text-muted-foreground">Resume</p>
               <ul className="divide-y">
                 {selectedActivity.map(({ section, edits }) => (
                   <li key={section} className="flex items-center justify-between gap-3 py-2">

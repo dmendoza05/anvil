@@ -16,7 +16,7 @@ The web app doesn't need to be running. The server and the app share the same da
 
 ## Importing your resume
 
-On the **Master Resume** page (`/resume`), upload your resume (PDF, Word or text) or import it
+On the **Resume** page (`/resume`), upload your resume (PDF, Word or text) or import it
 from a link. Anvil reads the text and fills in what it can detect (name, email, LinkedIn and
 GitHub). To fill in the rest, including every position, skill and project, run:
 
@@ -51,7 +51,7 @@ with its id, ready to copy:
 /mcp__anvil__tailor_resume Acme
 ```
 
-Claude finds the application, reads your master resume, writes a tailored version, explains
+Claude finds the application, reads your resume, writes a tailored version, explains
 what it changed, how the keyword match score moved, and which requirements your profile doesn't
 cover, and saves it. The dashboard
 then marks that application **Resume tailored**.
@@ -67,7 +67,7 @@ You can also ask in your own words:
 
 You don't need the terminal to work with Claude. Open Anvil on the computer it runs on and
 click **Chat with Claude** in the header. On an application's page, the chat is about that
-application; everywhere else, it's about your master resume.
+application; everywhere else, it's about your resume.
 
 - **Signing in.** If Claude Code isn't signed in, the panel offers **Sign in to Claude**. That
   runs `claude auth login`, which opens the sign-in page in your browser; the panel updates
@@ -90,8 +90,8 @@ like any other, so they also show up in `claude --resume` in this folder.
 
 | Tool | What it does | Changes data? |
 |---|---|---|
-| `get_profile` | Read your master resume | No |
-| `update_profile` | Replace your master resume (Claude reads it first and sends it back whole). Refuses numbers it can't trace (see Safety) | Yes |
+| `get_profile` | Read your resume | No |
+| `update_profile` | Replace your resume (Claude reads it first and sends it back whole). Refuses numbers it can't trace (see Safety) | Yes |
 | `get_skills` | Read your skill groups with your 1-5 ratings and explanations from the Skills page | No |
 | `update_skill_note` | Save a rating or explanation you gave Claude for a skill or group | Yes |
 | `list_applications` | List applications, optionally by status | No |

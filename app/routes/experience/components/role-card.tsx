@@ -24,7 +24,7 @@ export function RoleCard({ role, index, count }: { role: Experience; index: numb
       count={count}
       name={name}
       removeText="Delete role"
-      removeDescription={`This removes ${name} and its ${role.bullets.length} ${role.bullets.length === 1 ? "bullet" : "bullets"} from your master resume. Resumes you already tailored keep their own copy.`}
+      removeDescription={`This removes ${name} and its ${role.bullets.length} ${role.bullets.length === 1 ? "bullet" : "bullets"} from your resume. Resumes you already tailored keep their own copy.`}
       header={
         <>
           <span className="block font-medium">
@@ -41,7 +41,7 @@ export function RoleCard({ role, index, count }: { role: Experience; index: numb
         <ul className="list-disc space-y-1.5 ps-5 text-sm leading-relaxed">
           {role.bullets.map((bullet, i) => (
             <li key={i}>
-              <ClaudeText text={bullet} what={`a bullet in my ${name} role on my master resume`} />
+              <ClaudeText text={bullet} what={`a bullet in my ${name} role on my resume`} />
             </li>
           ))}
         </ul>

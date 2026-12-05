@@ -26,7 +26,7 @@ function pointerPosition(event: Event | undefined): { x: number; y: number } | n
  * request about this text, ready to send. Without the chat it's plain text.
  *
  * @example
- * <ClaudeText text={profile.summary} what="the summary on my master resume" render={<p className="leading-relaxed" />} />
+ * <ClaudeText text={profile.summary} what="the summary on my resume" render={<p className="leading-relaxed" />} />
  */
 export function ClaudeText({
   text,
@@ -35,7 +35,7 @@ export function ClaudeText({
   className,
 }: {
   text: string
-  /** What the text is, for the message to Claude: "the summary on my master resume". */
+  /** What the text is, for the message to Claude: "the summary on my resume". */
   what: string
   /** The element the text renders as (a <span> by default); its props are kept. */
   render?: React.ReactElement<{ className?: string; children?: React.ReactNode }>

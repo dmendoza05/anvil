@@ -2,7 +2,7 @@ import { transaction } from "./client.server";
 import { getProfile, saveProfile, type Profile } from "./profile.server";
 import { ValidationError } from "./validate.server";
 
-// The Master Resume page edits the profile's basics in place: the contact
+// The Resume page edits the profile's basics in place: the contact
 // details (name, headline, links) and the summary. Saving contact details with
 // no profile yet starts one, which is how a profile is set up by hand.
 
@@ -29,7 +29,7 @@ export function saveContact(form: FormData): void {
 export function saveSummary(form: FormData): void {
   transaction(() => {
     const profile = getProfile();
-    if (!profile) throw new ValidationError("Set up your master resume first.");
+    if (!profile) throw new ValidationError("Set up your resume first.");
     profile.summary = text(form.get("summary")) || undefined;
     saveProfile(profile);
   });

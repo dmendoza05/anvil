@@ -80,7 +80,7 @@ function joinText(a: string, b: string): string {
 
 function chatContext(chat: Chat): string {
   if (chat.applicationId === null) {
-    return "The user opened this chat from Anvil's Master Resume page: it's about their master resume (the profile).";
+    return "The user opened this chat from Anvil's Resume page: it's about their resume (the profile).";
   }
   const app = getApplication(chat.applicationId);
   return app
@@ -95,7 +95,7 @@ function systemPrompt(chat: Chat): string {
     `Follow the resume-builder skill in this project (${SKILL}/SKILL.md and its references) when you review or write resume content.`,
     "Anvil shows your replies as plain text: don't use Markdown headings, bold, tables or code blocks. Short paragraphs and simple \"- \" lists are fine. Keep replies short and conversational.",
     "Reading Anvil data needs no approval. When you use a tool that changes something, the user is asked to approve it in the app; if they say no, ask what they'd like instead.",
-    "Never change the master resume (update_profile) when the user asked about one application: save a tailored resume for it instead.",
+    "Never change the resume (update_profile) when the user asked about one application: save a tailored resume for it instead.",
     numbersRule(getAllowEstimates()),
     languageInstruction("replies"),
   ]

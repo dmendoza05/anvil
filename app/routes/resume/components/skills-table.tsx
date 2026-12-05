@@ -9,7 +9,7 @@ import type { RatedSkillGroup, SkillNote } from "~/lib/db/skills.server"
 import { SKILL_RATING_LABELS, SKILL_RATINGS } from "~/lib/skill-ratings"
 
 /**
- * The master resume's skills as a collapsible table: one row per group, its
+ * The resume's skills as a collapsible table: one row per group, its
  * skills as chips. Hovering (or tapping) a group or skill that has a rating or
  * context shows them.
  */

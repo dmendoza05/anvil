@@ -9,7 +9,7 @@ import { Textarea } from "~/components/ui/textarea"
 import { CollapsibleSection } from "~/routes/resume/components/collapsible-section"
 
 /**
- * The master resume's summary, edited in place. Hovering or tapping it
+ * The resume's summary, edited in place. Hovering or tapping it
  * suggests rewriting it with Claude.
  */
 export function SummarySection({ summary }: { summary: string | null | undefined }) {
@@ -31,7 +31,7 @@ export function SummarySection({ summary }: { summary: string | null | undefined
       {editing ? (
         <SummaryForm summary={summary ?? ""} onDone={() => setEditing(false)} />
       ) : summary ? (
-        <ClaudeText text={summary} what="the summary on my master resume" render={<p className="leading-relaxed" />} />
+        <ClaudeText text={summary} what="the summary on my resume" render={<p className="leading-relaxed" />} />
       ) : (
         <p className="text-sm text-muted-foreground">Nothing here yet.</p>
       )}

@@ -41,7 +41,7 @@ them:
   and each one's key variable and default model live in `app/lib/agents/providers.ts`; adding
   a service is one entry there.
 
-Each run gets only the tools its task needs: a tailoring run can't change the master resume.
+Each run gets only the tools its task needs: a tailoring run can't change the resume.
 Both agents can also read the resume-writing guide (the resume-builder skill).
 
 The AI buttons in the app call the endpoints in `app/routes/api/`, which start a run through
@@ -84,7 +84,7 @@ browser. Claude Code keeps the credentials.
 the posting's skills and terms from a built-in vocabulary plus the skills in the user's
 profile, then reports the share the resume also contains. Keywords listed under "Nice to have"
 or "Preferred" count half. A keyword in neither vocabulary isn't scored. It scores the resume
-tailored for that job if there is one, otherwise the master resume.
+tailored for that job if there is one, otherwise the resume.
 
 An application keeps its posting in parts: description, responsibilities, location, work type,
 must-haves and nice-to-haves. Matching and the job analysis read them joined into one text

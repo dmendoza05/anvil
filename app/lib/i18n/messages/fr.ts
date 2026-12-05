@@ -377,11 +377,11 @@ export const fr: Messages = {
   deleteAll: {
     title: "Supprimer toutes les données",
     description:
-      "Tous les profils, avec leur CV principal, compétences, candidatures, CV adaptés et discussions. Anvil repart de zéro, comme s'il venait d'être installé.",
+      "Tous les profils, avec leur CV, compétences, candidatures, CV adaptés et discussions. Anvil repart de zéro, comme s'il venait d'être installé.",
     button: "Tout supprimer",
     confirmTitle: "Supprimer toutes vos données ?",
     confirm:
-      "Cela supprime tous les profils sauf le premier, et vide celui-ci : CV principal, notes de compétences, chaque candidature avec son CV adapté et toutes les discussions. C'est irréversible : téléchargez d'abord une sauvegarde de chaque profil si vous pourriez en avoir besoin. Les clés d'API et les préférences du navigateur sont conservées.",
+      "Cela supprime tous les profils sauf le premier, et vide celui-ci : CV, notes de compétences, chaque candidature avec son CV adapté et toutes les discussions. C'est irréversible : téléchargez d'abord une sauvegarde de chaque profil si vous pourriez en avoir besoin. Les clés d'API et les préférences du navigateur sont conservées.",
     typeToConfirm: "Tapez <b>DELETE</b> pour confirmer",
   },
 }

@@ -69,7 +69,7 @@ const SCROLLER = "-mx-6 min-h-0 flex-1 overflow-y-auto px-6 py-1"
  * link or pasted text, which an AI agent reads, or the form. The split button
  * saves it and, as picked from its menu, does nothing more ("Save job"),
  * scores the keyword match ("Save & match keywords") or also starts tailoring
- * the resume ("Save & tailor resume"). Already applied, or with no master
+ * the resume ("Save & tailor resume"). Already applied, or with no
  * resume, a plain "Save job" only saves it. All go through the /applications/new action, which opens the new
  * application's page. `trigger` is the element that opens it.
  */
@@ -102,7 +102,7 @@ export function AddApplicationDialog({ trigger }: { trigger: React.ReactElement 
 
   const needsAi = tab !== "manual"
   const canSave = !needsAi || canUseAi
-  // The keyword match needs only the master resume; tailoring needs an agent too.
+  // The keyword match needs only the resume; tailoring needs an agent too.
   const canMatch = canSave && hasProfile && !applied
   const canTailor = canMatch && canUseAi
   const nextAction: Next = next === "tailor" && !canTailor ? "match" : next
@@ -228,9 +228,9 @@ export function AddApplicationDialog({ trigger }: { trigger: React.ReactElement 
           {canSave && !applied && (
             <p className="text-xs text-muted-foreground">
               {!hasProfile
-                ? "To match and tailor your resume for jobs, set up your master resume first."
+                ? "To match and tailor your resume for jobs, set up your resume first."
                 : nextAction === "tailor"
-                  ? `"Save & tailor resume" then has ${who} tailor your resume for this job in the background, using only facts from your master resume, which stays as it is.`
+                  ? `"Save & tailor resume" then has ${who} tailor your resume for this job in the background, using only facts from your resume, which stays as it is.`
                   : nextAction === "match"
                     ? `"Save & match keywords" then shows how well your resume's keywords match the posting, without changing it.`
                     : `"Save job" adds it to your list. Its page can match and tailor your resume later.`}
@@ -248,7 +248,7 @@ export function AddApplicationDialog({ trigger }: { trigger: React.ReactElement 
               </div>
             )}
             <DialogClose render={<Button type="button" variant="ghost" />}>Cancel</DialogClose>
-            {/* Already applied, or no master resume: nothing to match, so it's only added. */}
+            {/* Already applied, or no resume: nothing to match, so it's only added. */}
             {!canMatch && (
               <Button
                 type="submit"
