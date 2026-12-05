@@ -1,69 +1,51 @@
-# Letter Content Reference — Building the Letter From the User's Answers
+# Letter Content Reference — Anvil's Answers in SKILL.md's Template
 
-## Source: MIT Career Advising & Professional Development (CAPD), Harvard Mignone Center for Career Success
+## Source: Anvil (no published source). See `../SOURCE.md`.
 
-Rules marked **(Anvil)** are Anvil's own, from reviewing letters its agent wrote. They have no
-published source. See `../SOURCE.md` for links.
-
----
-
-## What This Is For
-
-SKILL.md gives the letter's structure: the paragraphs, their order and the template. This
-reference says what goes into them inside Anvil: the user's questionnaire answers first, their
-resume second. For how the words should sound, read `human-voice.md`.
-
-MIT CAPD: "Cover letters let you show employers what a resume cannot: why you want this
-specific role and company." Harvard's career center warns that generative AI "should not be the
-primary author—not least because its output will likely be very generic." A letter turns
-generic when the writer has nothing personal to work with, and rearranges the resume and the
-posting instead. The answers are the personal material.
+SKILL.md decides the letter: its four paragraphs, the parts and sentence count of each, the
+tone, the sign-off and the checklist. This reference only says which of the user's
+questionnaire answers fills each part, and how to polish the draft without breaking it.
 
 ---
 
-## Where Each Answer Goes **(Anvil)**
+## Which Answer Fills Each Part
 
-| Answer | SKILL.md part |
+| SKILL.md part | From |
 |---|---|
-| How they came across the company (`foundVia`, `foundStory`); a referral (`referral`) | Opening paragraph: the hook. Their connection, in their words. |
-| The parts of the job they care about, and why (`roleParts`, `roleWhy`) | Opening or closing: what they want to do there. |
-| Proof (`proof`, first two), `proofStory`, `proofDetail` | Body paragraph 1: the strongest match, as one story. |
-| What they bring (`bring`, `bringStory`) | Body paragraph 2: what sets them apart (their path, a side project, how they work). |
-| Gaps (`gaps`, `gapsHow`), `onsite` | Body paragraph 2: a sentence or two on each, no apology. |
-| `recipient` | The greeting and recipient block. |
-| `voiceSample`, About you | How it sounds: see `human-voice.md`. |
+| Opening hook | A referral (`referral`); otherwise how they came across the company (`foundVia`, `foundStory`); otherwise an achievement that Body 1 doesn't use. |
+| Why this company | `foundStory`, `roleParts`, `roleWhy`, and what the posting says the company does. |
+| Body 1: your exact experience | The first proof pick (`proof`), with `proofStory` and `proofDetail`. |
+| Body 1: specific result | A number from that pick's resume bullet. |
+| Body 2: additional value | What they bring (`bring`, `bringStory`), or the second proof pick. |
+| Body 2: gaps | The gaps they chose (`gaps`) and how they're closing them (`gapsHow`); `onsite` if they want it mentioned. |
+| Closing: specific enthusiasm | The parts of the job they picked (`roleParts`). |
+| Greeting | The name in `recipient`, before the comma; otherwise "Dear Hiring Manager,". |
 
-**Use what's there; drop what isn't.** If they skipped a question, leave that part out rather
-than padding it with resume facts or general claims.
+If an answer is missing, fill the part from the resume and the posting. Never drop a part.
+Use each story and result once: nothing appears in two paragraphs.
 
----
-
-## Rules
-
-1. **Tell one story** **(Anvil)**. MIT CAPD asks for "a couple of examples from your experience";
-   tell the first one as a scene in Body paragraph 1: who was there, what happened, what they
-   did, what changed. Build it from `proofStory` and `proofDetail`. A detail only they would
-   know (a name, a number, something someone said) is worth more than three results.
-2. **Don't restate the resume.** MIT CAPD: "Try not to simply repeat your resume in paragraph
-   form," but "complement your resume by offering a little more detail about key experiences."
-   Mention a result in a few words if it backs up the story; never copy a bullet, and never
-   more than one bullet's worth per paragraph.
-3. **No tool lists** **(Anvil)**. At most one technology per paragraph, and only when it matters
-   to the point. "TypeScript, Svelte, Go and PHP" belongs on the resume.
-4. **Support the claims.** Harvard: "Give examples that support your skills and qualifications."
-   Every strength the letter claims should have the example next to it.
-5. **Don't cram.** MIT CAPD: "Be considerate of how dense your cover letter ends up being." Two
-   proof points, one told as a story, beat five listed.
-6. **Length by About you** **(Anvil)**. SKILL.md's 250-400 words, narrowed by the voice the user
-   set: concise means 250-300, storytelling can run to 400.
-7. **A closing with a real next step** **(Anvil)**. SKILL.md's call to action, made specific to
-   them: what they'd like to talk about ("I'd like to hear what the lab teams struggle with
-   most"), from `roleParts` and `roleWhy`. No thanking them for their time.
+Facts come only from the resume (the tailored one, when there is one), the skill explanations
+(`get_skills`), the posting and the answers. Never invent research, experience, numbers or
+feelings.
 
 ---
 
-## Facts
+## Polishing the Draft
 
-Only facts from the resume (the tailored one, when there is one), the skill explanations
-(`get_skills`) and the answers **(Anvil)**. Never invent experience, employers, dates, numbers,
-or feelings to make the letter sound personal.
+After the draft follows SKILL.md, polish its wording with `humanizer.md` in its embedded mode,
+with the user's `voiceSample` as the writing sample. The humanizer may reword sentences. It may
+not:
+
+- Merge, split, add or remove paragraphs, or move a part to another paragraph.
+- Leave a paragraph outside SKILL.md's sentence count (opening 2-3, body 3-4, closing 2-3).
+- Drop a part of the template, a fact, a number, a name, the greeting or the sign-off.
+- Add a detail, even one that sounds true.
+
+**Keep SKILL.md's closing lines** where the draft uses them. The user wants these, so the
+humanizer leaves them as they are (filling in the brackets):
+
+- "I'm excited about the opportunity to bring my [specific skill] experience to [Company]'s
+  [specific initiative or product]."
+- "I'd welcome the chance to discuss how my background in [key area] could contribute to your
+  team's goals."
+- "Thank you for considering my application."

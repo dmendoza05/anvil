@@ -90,8 +90,3 @@ export function replaceSentence(paragraph: string, phrase: string, sentence: str
   const after = paragraph.slice(range[1]).trimStart()
   return [before, sentence, after].filter(Boolean).join(" ")
 }
-
-/** "—" becomes a comma: "the tool — and the team" → "the tool, and the team". */
-export function replaceDashes(text: string): string {
-  return text.replace(/\s*—\s*/g, ", ")
-}

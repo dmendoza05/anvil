@@ -365,15 +365,6 @@ function resumeText(resume: Profile) {
 }
 
 /**
- * The technologies a piece of text names: the built-in vocabulary, plus the
- * profile's own terms when there is one. For spotting tool lists in a letter.
- */
-export function techTerms(text: string, resume?: Profile | null): string[] {
-  const vocabulary = resume ? vocabularyFor(resume) : VOCABULARY.map(compile)
-  return vocabulary.filter((c) => count(text, c) > 0).map((c) => c.term)
-}
-
-/**
  * The vocabulary terms one line of a posting names, and whether the resume
  * shows each (in a role, project or the skills list). For turning a
  * requirement ("Proficiency in Python, such as Django or Flask") into what's

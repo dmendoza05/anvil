@@ -3,17 +3,19 @@
  * (.claude/skills/cover-letter-generator/SKILL.md). Like the resume check, it
  * catches what a program can (length, cliché openers and closers, a missing
  * number or call to action, leftover placeholders) and leaves judging the
- * writing to people and the agent. With the posting, resume and voice, it also
- * runs the human-voice checks (cover-letter-voice-check.ts).
+ * writing to people and the agent. It also checks the template's shape: each
+ * paragraph's sentence count, and nothing said twice
+ * (cover-letter-template-check.ts).
  *
  * Shared by the check_cover_letter tool and the letter editor in the app.
  * Relative imports only: the MCP server loads this outside Vite.
  */
 import { COVER_LETTER_LIMITS } from "./cover-letter";
-import { voiceFindings, type LetterContext } from "./cover-letter-voice-check";
+import { templateFindings } from "./cover-letter-template-check";
 import type { Finding, Severity } from "./resume-check";
 
-export type { LetterContext } from "./cover-letter-voice-check";
+/** What the check needs besides the letter: the company, to see that it's named. */
+export type LetterContext = { company?: string | null };
 
 /**
  * A finding, with the paragraph it's in (an index into the letter's paragraphs)
@@ -118,10 +120,6 @@ export function splitLetter(letter: string): LetterParts {
   return { greeting, paragraphs: blocks, signOff };
 }
 
-/**
- * @param context The company always helps; the posting, resume and About you
- *   voice turn on the human-voice checks.
- */
 export function checkCoverLetter(letter: string, context: LetterContext = {}): CoverLetterCheck {
   const { company } = context;
   const { greeting, paragraphs, signOff } = splitLetter(letter);
@@ -215,8 +213,8 @@ export function checkCoverLetter(letter: string, context: LetterContext = {}): C
     add("sign-off", "suggestion", "Sign-off", "Put your name under the sign-off.", { id: "signOffName" }, signOff);
   }
 
-  for (const f of voiceFindings(paragraphs, context)) {
-    add(f.rule, f.severity, f.paragraph === null ? "Letter" : whereIs(f.paragraph), f.message, f.note, f.excerpt, f.paragraph ?? undefined);
+  for (const f of templateFindings(paragraphs)) {
+    add(f.rule, f.severity, whereIs(f.paragraph), f.message, f.note, f.excerpt, f.paragraph);
   }
 
   return { wordCount, paragraphs: paragraphs.length, findings };

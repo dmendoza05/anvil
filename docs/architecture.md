@@ -55,13 +55,13 @@ questionnaire's answers and resume facts in the skill's structure, with [placeho
 only the user can write. The cover letter check (`app/lib/cover-letter-check.ts`) flags those,
 like any other issue.
 
-The check also looks for what makes a letter read as machine-written
-(`app/lib/cover-letter-voice-check.ts`, the rules in the skill's `references/human-voice.md` and
-`references/letter-content.md`):
-stock phrases, phrases copied from the posting, resume bullets restated, tool lists, sentences
-that narrate the match, and a rhythm or length that doesn't fit the user's About you voice. The
-agent runs it on each draft and rewrites until nothing needs fixing; the editor runs it as the
-user types.
+The agent writes each letter in two passes: first by the skill's SKILL.md template, filling its
+parts from the questionnaire (`references/letter-content.md`), then a polish of the wording with
+the humanizer (`references/humanizer.md`), matched to the user's writing sample, that keeps the
+paragraphs, parts, facts and SKILL.md's closing lines. The check also holds the letter to the
+template's shape (`app/lib/cover-letter-template-check.ts`): each paragraph's sentence count and
+anything said in two paragraphs. The agent runs it on each draft and fixes what it finds; the
+editor runs it as the user types.
 
 The AI buttons in the app call the endpoints in `app/routes/api/`, which start a run through
 `app/lib/agents/` and track it in a shared run store (`jobs.server.ts`). Claude Code runs only

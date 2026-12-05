@@ -146,7 +146,7 @@ function NoteAction({
       disabled={disabled}
       onClick={onClick}
       className={`text-start underline-offset-4 hover:underline disabled:pointer-events-none disabled:opacity-50 ${
-        strong ? "font-medium text-primary" : "text-muted-foreground hover:text-foreground"
+        strong ? "font-medium text-primary dark:text-emerald-400" : "text-muted-foreground hover:text-foreground"
       }`}
     >
       {children}

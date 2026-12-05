@@ -85,16 +85,7 @@ export function CoverLetterTab({
     }
   }, [generatedAt, seenGeneratedAt])
 
-  const checkContext = useMemo(
-    () => ({
-      company,
-      role,
-      posting: setup.jobDescription,
-      resume: setup.resume,
-      voice: (setup.saved?.aboutYou ?? setup.aboutYou)?.voice ?? null,
-    }),
-    [company, role, setup.jobDescription, setup.resume, setup.saved?.aboutYou, setup.aboutYou],
-  )
+  const checkContext = useMemo(() => ({ company }), [company])
 
   const labels = useMemo(
     () => new Map((setup.hints?.bulletLabels ?? []).map((l) => [l.bullet, l.label])),

@@ -15,7 +15,6 @@ import {
   paragraphIndexes,
   placeOf,
   removeSentence,
-  replaceDashes,
   replaceSentence,
   setParagraph,
   toDoc,
@@ -30,12 +29,7 @@ type SaveResult = { intent: string; error: string | null }
 
 /** The question a note asks, for the passages only the user can make personal. */
 const QUESTIONS: Record<string, MessageKey> = {
-  resumeEcho: "coverLetter.editor.questions.whatHappened",
-  postingEcho: "coverLetter.editor.questions.yourWords",
-  toolList: "coverLetter.editor.questions.oneTool",
-  toolsInParagraph: "coverLetter.editor.questions.oneTool",
-  matchNarration: "coverLetter.editor.questions.example",
-  stockPhrase: "coverLetter.editor.questions.outLoud",
+  repeated: "coverLetter.editor.questions.repeated",
   writingToApply: "coverLetter.editor.questions.opening",
   perfectCandidate: "coverLetter.editor.questions.opening",
   sawPosting: "coverLetter.editor.questions.opening",
@@ -49,8 +43,7 @@ const QUESTIONS: Record<string, MessageKey> = {
 
 /** Notes whose sentence can simply go. */
 const REMOVABLE = new Set([
-  "stockPhrase",
-  "matchNarration",
+  "repeated",
   "writingToApply",
   "perfectCandidate",
   "sawPosting",
@@ -61,7 +54,7 @@ const REMOVABLE = new Set([
 
 /** A part of the letter, editable in place: it reads as the page until hovered or focused. */
 const PAGE_FIELD =
-  "-mx-1 h-auto min-h-0 rounded-md border-transparent bg-transparent px-1 py-0.5 text-[13px] leading-[1.6] shadow-none hover:bg-muted/50 focus-visible:bg-muted/30 md:text-[13px] dark:bg-transparent"
+  "-mx-1 h-auto min-h-0 rounded-md border-transparent bg-transparent px-1 py-0.5 text-[13px] leading-[1.6] shadow-none text-neutral-900 hover:bg-neutral-100 focus-visible:bg-neutral-50 md:text-[13px] dark:bg-transparent dark:hover:bg-neutral-100"
 
 const noteKey = (f: CoverLetterFinding) => `${f.note.id}|${f.paragraph ?? ""}|${f.excerpt ?? ""}`
 
@@ -202,14 +195,6 @@ export function LetterEditor({
       const signOff = t("coverLetter.outline.signOff", { name: sender.name })
       return [{ label: t("coverLetter.editor.addSignOff"), apply: () => setDoc((d) => ({ ...d, signOff })) }]
     }
-    if (id === "dashes") {
-      return [
-        {
-          label: t("coverLetter.editor.replaceDashes"),
-          apply: () => setDoc((d) => ({ ...d, paragraphs: d.paragraphs.map(replaceDashes) })),
-        },
-      ]
-    }
     return []
   }
 
@@ -346,147 +331,142 @@ export function LetterEditor({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="overflow-hidden rounded-2xl border bg-muted/60">
-        {/* Toolbar */}
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b bg-background px-4 py-3 sm:px-6">
-          <div className="flex min-w-0 items-baseline gap-3.5">
-            <h2 className="truncate text-[15px] font-semibold">{t("coverLetter.editor.heading", { company })}</h2>
-            <span className="shrink-0 text-xs text-muted-foreground" aria-live="polite">
-              {saveError
-                ? t("coverLetter.editor.notSaved")
-                : dirty || saving
-                  ? t("coverLetter.editor.saving")
-                  : t("coverLetter.editor.saved")}
-            </span>
-          </div>
-          {openings.length > 1 && (
-            <div
-              role="group"
-              aria-label={t("coverLetter.editor.opening")}
-              className="flex flex-wrap items-center gap-1 rounded-[10px] bg-muted p-[3px] text-xs"
-            >
-              <span className="px-2 text-muted-foreground">{t("coverLetter.editor.opening")}</span>
-              {openings.map((o, i) => {
-                const active = doc.paragraphs[0]?.trim() === o.text.trim()
-                return (
-                  <button
-                    key={i}
-                    type="button"
-                    aria-pressed={active}
-                    title={o.text}
-                    onClick={() => setDoc((d) => ({ ...d, paragraphs: [o.text, ...d.paragraphs.slice(1)] }))}
-                    className="rounded-[7px] px-2.5 py-1.5 hover:text-foreground aria-pressed:bg-background aria-pressed:shadow-xs"
-                  >
-                    {o.kind ? t(`coverLetter.openings.${o.kind}`) : t("coverLetter.editor.yourOpening")}
-                  </button>
-                )
-              })}
-            </div>
-          )}
-          <div className="flex flex-wrap items-center gap-2">
-            <span
-              title={t("coverLetter.editor.wordsAim", { min: minWords, max: maxWords })}
-              className={`pe-1.5 text-[13px] tabular-nums ${inRange ? "text-muted-foreground" : "text-amber-700 dark:text-amber-400"}`}
-            >
-              {t("coverLetter.editor.words", { count: check.wordCount })}
-            </span>
-            <ExportButtons build={exported} text={text} name={sender.name} company={company} />
-          </div>
+      {/* Toolbar */}
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <div className="flex min-w-0 items-baseline gap-3.5">
+          <h2 className="truncate text-[15px] font-semibold">{t("coverLetter.editor.heading", { company })}</h2>
+          <span className="shrink-0 text-xs text-muted-foreground" aria-live="polite">
+            {saveError
+              ? t("coverLetter.editor.notSaved")
+              : dirty || saving
+                ? t("coverLetter.editor.saving")
+                : t("coverLetter.editor.saved")}
+          </span>
         </div>
-        {saveError && (
-          <p role="alert" className="border-b bg-background px-6 py-2 text-sm text-destructive">
-            {t("coverLetter.editor.saveError", { error: saveError })}
-          </p>
+        {openings.length > 1 && (
+          <div
+            role="group"
+            aria-label={t("coverLetter.editor.opening")}
+            className="flex flex-wrap items-center gap-1 rounded-[10px] bg-muted p-[3px] text-xs"
+          >
+            <span className="px-2 text-muted-foreground">{t("coverLetter.editor.opening")}</span>
+            {openings.map((o, i) => {
+              const active = doc.paragraphs[0]?.trim() === o.text.trim()
+              return (
+                <button
+                  key={i}
+                  type="button"
+                  aria-pressed={active}
+                  title={o.text}
+                  onClick={() => setDoc((d) => ({ ...d, paragraphs: [o.text, ...d.paragraphs.slice(1)] }))}
+                  className="rounded-[7px] px-2.5 py-1.5 hover:text-foreground aria-pressed:bg-background aria-pressed:shadow-xs"
+                >
+                  {o.kind ? t(`coverLetter.openings.${o.kind}`) : t("coverLetter.editor.yourOpening")}
+                </button>
+              )
+            })}
+          </div>
         )}
-
-        <div className="px-4 py-6 sm:px-6">
-          {/* The page, with its notes beside each part: in a margin on wide screens, under the part on narrow ones */}
-          <div className="grid grid-cols-[minmax(0,1fr)] items-start justify-center gap-5 xl:grid-cols-[minmax(0,40rem)_18.75rem]">
-            <div
-              ref={pageRef}
-              className="relative flex flex-col rounded-sm bg-background px-6 py-10 text-[13px] leading-[1.6] shadow-sm sm:px-13"
-            >
-              <div ref={anchor("letter")}>
-                <div className="flex flex-col items-center gap-0.5 border-b pb-3 text-center">
-                  <p className="text-lg leading-snug font-bold">{sender.name}</p>
-                  {page.contacts.length > 0 && (
-                    <p className="text-[11px] text-muted-foreground">{page.contacts.join(" | ")}</p>
-                  )}
-                </div>
-                <div className="mt-3">
-                  <p>{page.date}</p>
-                  {page.recipient.map((line) => (
-                    <p key={line}>{line}</p>
-                  ))}
-                </div>
-                <Input
-                  aria-label={t("coverLetter.editor.greeting")}
-                  value={doc.greeting}
-                  onChange={(e) => setDoc((d) => ({ ...d, greeting: e.target.value }))}
-                  className={`mt-2 ${PAGE_FIELD}`}
-                />
-              </div>
-              {!wide && <div className="my-3 flex flex-col gap-2">{noteGroup("letter")}</div>}
-
-              {doc.paragraphs.map((paragraph, i) => {
-                const rewriting = revising?.doc === i && run.busy
-                return (
-                  <div key={i} ref={anchor(`p${i}`)} className="pt-2">
-                    <Textarea
-                      ref={(el) => {
-                        paragraphRefs.current[i] = el
-                      }}
-                      aria-label={t("coverLetter.editor.paragraph", { n: i + 1 })}
-                      value={paragraph}
-                      readOnly={rewriting}
-                      maxLength={COVER_LETTER_LIMITS.letter}
-                      onChange={(e) => setDoc((d) => setParagraph(d, i, e.target.value))}
-                      onBlur={() => setDoc((d) => dropIfEmpty(d, i))}
-                      onKeyDown={(e) => {
-                        // Cmd/Ctrl+S saves now, as in any editor.
-                        if (e.key === "s" && (e.metaKey || e.ctrlKey)) {
-                          e.preventDefault()
-                          if (dirty && !saving && !run.busy) saveLetter()
-                        }
-                      }}
-                      className={`${PAGE_FIELD} ${rewriting ? "animate-pulse opacity-60" : ""}`}
-                    />
-                    {!wide && <div className="mt-2 flex flex-col gap-2 empty:hidden">{noteGroup(`p${i}`)}</div>}
-                  </div>
-                )
-              })}
-
-              <div ref={anchor("signOff")} className="pt-2">
-                <Textarea
-                  aria-label={t("coverLetter.editor.signOff")}
-                  value={doc.signOff}
-                  onChange={(e) => setDoc((d) => ({ ...d, signOff: e.target.value }))}
-                  className={PAGE_FIELD}
-                />
-                {!wide && <div className="mt-2 flex flex-col gap-2 empty:hidden">{noteGroup("signOff")}</div>}
-              </div>
-              {/* Notes run past the page's end: keep the page as long as its margin. */}
-              {wide && <div aria-hidden style={{ height: Math.max(0, marginHeight - pageHeight) }} />}
-            </div>
-
-            {wide && (
-              <div className="relative" style={{ height: marginHeight }}>
-                {groupKeys.map((key) => (
-                  <div
-                    key={key}
-                    ref={(el) => {
-                      groupRefs.current[key] = el
-                    }}
-                    className="absolute inset-x-0 flex flex-col gap-2"
-                    style={{ top: tops[key] ?? 0, visibility: key in tops ? "visible" : "hidden" }}
-                  >
-                    {noteGroup(key)}
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <span
+            title={t("coverLetter.editor.wordsAim", { min: minWords, max: maxWords })}
+            className={`pe-1.5 text-[13px] tabular-nums ${inRange ? "text-muted-foreground" : "text-amber-700 dark:text-amber-400"}`}
+          >
+            {t("coverLetter.editor.words", { count: check.wordCount })}
+          </span>
+          <ExportButtons build={exported} text={text} name={sender.name} company={company} />
         </div>
+      </div>
+      {saveError && (
+        <p role="alert" className="text-sm text-destructive">
+          {t("coverLetter.editor.saveError", { error: saveError })}
+        </p>
+      )}
+
+      {/* Two columns, like the other tabs: the letter, and the checklist beside each part of it
+              (under the part on narrow screens) */}
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-8 xl:grid-cols-2">
+        <div
+          ref={pageRef}
+          className="relative flex flex-col rounded-lg bg-white px-4 py-8 text-[13px] leading-[1.6] text-neutral-900 shadow-sm ring-1 ring-black/10 sm:px-10 sm:py-10"
+        >
+          <div ref={anchor("letter")}>
+            <div className="flex flex-col items-center gap-0.5 border-b border-neutral-200 pb-3 text-center">
+              <p className="text-lg leading-snug font-bold">{sender.name}</p>
+              {page.contacts.length > 0 && <p className="text-[11px] text-neutral-600">{page.contacts.join(" | ")}</p>}
+            </div>
+            <div className="mt-3">
+              <p>{page.date}</p>
+              {page.recipient.map((line) => (
+                <p key={line}>{line}</p>
+              ))}
+            </div>
+            <Input
+              aria-label={t("coverLetter.editor.greeting")}
+              value={doc.greeting}
+              onChange={(e) => setDoc((d) => ({ ...d, greeting: e.target.value }))}
+              className={`mt-2 ${PAGE_FIELD}`}
+            />
+          </div>
+          {!wide && <div className="my-3 flex flex-col gap-2">{noteGroup("letter")}</div>}
+
+          {doc.paragraphs.map((paragraph, i) => {
+            const rewriting = revising?.doc === i && run.busy
+            return (
+              <div key={i} ref={anchor(`p${i}`)} className="pt-2">
+                <Textarea
+                  ref={(el) => {
+                    paragraphRefs.current[i] = el
+                  }}
+                  aria-label={t("coverLetter.editor.paragraph", { n: i + 1 })}
+                  value={paragraph}
+                  readOnly={rewriting}
+                  maxLength={COVER_LETTER_LIMITS.letter}
+                  onChange={(e) => setDoc((d) => setParagraph(d, i, e.target.value))}
+                  onBlur={() => setDoc((d) => dropIfEmpty(d, i))}
+                  onKeyDown={(e) => {
+                    // Cmd/Ctrl+S saves now, as in any editor.
+                    if (e.key === "s" && (e.metaKey || e.ctrlKey)) {
+                      e.preventDefault()
+                      if (dirty && !saving && !run.busy) saveLetter()
+                    }
+                  }}
+                  className={`${PAGE_FIELD} ${rewriting ? "animate-pulse opacity-60" : ""}`}
+                />
+                {!wide && <div className="mt-2 flex flex-col gap-2 empty:hidden">{noteGroup(`p${i}`)}</div>}
+              </div>
+            )
+          })}
+
+          <div ref={anchor("signOff")} className="pt-2">
+            <Textarea
+              aria-label={t("coverLetter.editor.signOff")}
+              value={doc.signOff}
+              onChange={(e) => setDoc((d) => ({ ...d, signOff: e.target.value }))}
+              className={PAGE_FIELD}
+            />
+            {!wide && <div className="mt-2 flex flex-col gap-2 empty:hidden">{noteGroup("signOff")}</div>}
+          </div>
+          {/* Notes run past the page's end: keep the page as long as its margin. */}
+          {wide && <div aria-hidden style={{ height: Math.max(0, marginHeight - pageHeight) }} />}
+        </div>
+
+        {wide && (
+          <div className="relative" style={{ height: marginHeight }}>
+            {groupKeys.map((key) => (
+              <div
+                key={key}
+                ref={(el) => {
+                  groupRefs.current[key] = el
+                }}
+                className="absolute inset-x-0 flex flex-col gap-2"
+                style={{ top: tops[key] ?? 0, visibility: key in tops ? "visible" : "hidden" }}
+              >
+                {noteGroup(key)}
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       <p className="text-xs text-muted-foreground xl:max-w-3xl">{t("coverLetter.editor.checkHint")}</p>
@@ -509,18 +489,6 @@ export function LetterEditor({
           </Button>
         </clear.Form>
       </div>
-
-      {saved.talkingPoints.length > 0 && (
-        <section className="flex flex-col gap-2 text-sm xl:max-w-3xl">
-          <h3 className="font-medium">{t("coverLetter.editor.talkingPoints")}</h3>
-          <p className="text-xs text-muted-foreground">{t("coverLetter.editor.talkingPointsHint")}</p>
-          <ul className="list-disc space-y-1 pl-5">
-            {saved.talkingPoints.map((point) => (
-              <li key={point}>{point}</li>
-            ))}
-          </ul>
-        </section>
-      )}
     </div>
   )
 }

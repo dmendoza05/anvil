@@ -45,7 +45,6 @@ const BRING_LINES: Record<(typeof BRING_KINDS)[number], string> = {
 };
 
 export function draftCoverLetter({ profile, company, role, answers, aboutYou, approach }: Input): GeneratedLetter {
-  const conversational = aboutYou?.voice.formality === "conversational";
   const bullets = proofBullets(answers);
   const [first, ...more] = bullets.slice(0, 2);
 
@@ -121,14 +120,12 @@ export function draftCoverLetter({ profile, company, role, answers, aboutYou, ap
   const body2Parts = [bring, gaps, where, whyNow].filter(Boolean);
   const body2 = body2Parts.length ? body2Parts.join(" ") : "[Another skill or result that fits the role.]";
 
-  // ---------- closing: a clear next step ----------
-  const closing = conversational
-    ? `I'd love to talk about what I could help ${company} build.`
-    : `I'd be glad to talk about where I could help ${company} first, starting with [the team or project you'd join].`;
+  // ---------- closing: SKILL.md's closing lines ----------
+  const closing = `I'm excited about the opportunity to bring my [specific skill] experience to ${company}'s [specific initiative or product]. I'd welcome the chance to discuss how my background in [key area] could contribute to your team's goals. Thank you for considering my application.`;
 
   const { name } = recipientParts(answers.recipient);
   const greeting = name ? `Dear ${name},` : "Dear Hiring Manager,";
-  const signOff = `${conversational ? "Best regards," : "Sincerely,"}\n${profile.name}`;
+  const signOff = `Sincerely,\n${profile.name}`;
 
   return {
     letter: [greeting, opening, body1, body2, closing, signOff].join("\n\n"),
