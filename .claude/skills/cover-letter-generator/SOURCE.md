@@ -7,7 +7,8 @@ MIT License: see LICENSE (copied from the repo root).
 To update: copy the repo's `skills/cover-letter-generator/SKILL.md` over this one, and the
 repo's `LICENSE` if it changed, then update the commit above.
 
-`references/human-voice.md` is Anvil's own: keep it when updating.
+`references/human-voice.md` is Anvil's own, not from the repo (its Source section says where its
+rules come from): keep it when updating.
 
 ## How Anvil uses it
 

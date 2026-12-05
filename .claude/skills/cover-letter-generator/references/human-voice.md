@@ -1,9 +1,8 @@
 # Sounding like a person
 
 Anvil's own addition to this skill (see `../SOURCE.md`). SKILL.md says what a cover letter
-needs; this says how to keep it from reading as machine-written. Hiring managers now spot that
-in a line or two, and stop reading. Follow it on top of SKILL.md. Where they disagree, this
-guide wins on wording, and SKILL.md wins on structure.
+needs; this says how to keep it from reading as machine-written. Follow it on top of SKILL.md.
+Where they disagree, this guide wins on wording, and SKILL.md wins on structure.
 
 Anvil's check (`check_cover_letter`) flags most of what's below. Run it on every draft and fix
 what it finds. It can't judge whether the letter sounds like *this* person; you have to.
@@ -75,3 +74,15 @@ Read the letter as the hiring manager. Ask:
   user's answers and less of their resume.
 - Is there a sentence you'd skim? Cut it.
 - Does it sound like the `voiceSample`? If not, shorten sentences and use their words.
+
+## Source
+
+Written for Anvil in December 2026, not adapted from a published guide or study. Most rules come
+from a review of a letter Anvil's agent wrote with the cover-letter-generator skill alone. Its
+user found it read as AI-written, with nothing personal in it. What that letter did became
+rules 1 to 5, 8 and 9: no scene of its own, restated resume bullets, a tool list, the posting
+quoted back, sentences narrating the match, stock phrases and a stock closing. Rules 6 and 7
+apply the voice the user sets in About you (formality, energy, length), which Anvil collected
+before this guide existed. The thresholds in Anvil's check
+(`app/lib/cover-letter-voice-check.ts`) were tuned on that letter and one human-written letter.
+They are judgment calls, not measured values: change them when real letters show they're off.
