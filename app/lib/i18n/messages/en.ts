@@ -50,6 +50,21 @@ export const en = {
     giveFeedback: "Give feedback",
   },
 
+  profiles: {
+    title: "Profiles",
+    main: "Main profile",
+    new: "New profile",
+    name: "Name",
+    namePlaceholder: "For example, Frontend jobs or Alex",
+    label: "Secondary label",
+    labelPlaceholder: "Optional, for example Senior frontend roles",
+    create: "Create profile",
+    newHint: "A new profile starts empty: its own resume, applications and skills. Your settings carry over.",
+    busy: "Wait until Claude finishes before switching profiles.",
+    rename: "Rename profile",
+    switch: "Switch profile",
+  },
+
   claudeSetup: {
     title: "Set up Claude Code",
     notLocal:

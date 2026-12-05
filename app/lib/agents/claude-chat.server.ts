@@ -24,6 +24,7 @@ import {
   type Chat,
 } from "~/lib/db/index.server";
 import { numbersRule, SKILL } from "~/lib/claude-prompts";
+import { getActiveProfileId } from "~/lib/db/profiles.server";
 import type { AnvilToolName } from "~/lib/anvil-tools.server";
 import { languageInstruction, stepLabel } from "./jobs.server";
 
@@ -56,6 +57,11 @@ type LiveTurn = {
 // Kept on globalThis so dev-server reloads don't lose answers in progress.
 const g = globalThis as { __anvilChatTurns?: Map<number, LiveTurn> };
 const live = (g.__anvilChatTurns ??= new Map());
+
+/** Whether Claude is answering in any chat (switching profiles waits for it). */
+export function isAnyChatRunning(): boolean {
+  return live.size > 0;
+}
 
 export function isChatRunning(chatId: number): boolean {
   return live.has(chatId);
@@ -107,6 +113,8 @@ function mcpConfig(chat: Chat): string {
         env: {
           ANVIL_CHAT_ID: String(chat.id),
           DATA_DIR: path.resolve(process.env.DATA_DIR ?? "data"),
+          // Keep the chat on its profile's data even if the app switches profiles.
+          ANVIL_PROFILE: getActiveProfileId(),
         },
       },
     },

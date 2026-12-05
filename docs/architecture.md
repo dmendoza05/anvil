@@ -11,7 +11,12 @@ computer.
 
 - The database uses `node:sqlite`, the SQLite engine built into Node, so there is no database
   server and nothing native to compile.
-- Everything is in one file: `$DATA_DIR/anvil.sqlite`, where `DATA_DIR` defaults to `./data`.
+- Each profile is one file. The main profile is `$DATA_DIR/anvil.sqlite`, where `DATA_DIR`
+  defaults to `./data`; profiles added from the sidebar's switcher are
+  `$DATA_DIR/profiles/<id>.sqlite`. `$DATA_DIR/profiles.json` lists them and says which is
+  active (`app/lib/db/profiles.server.ts`); `getDb()` opens the active one, so the web app and
+  the MCP server follow a switch. Chats and agent runs pin their MCP server to the profile they
+  started in (`ANVIL_PROFILE`), and switching waits while one is running.
   The connection opens in WAL mode with foreign keys on and a 5-second busy timeout, so the dev
   server and the MCP server can use the file at the same time.
 - The schema upgrades itself: migrations live in `app/lib/db/migrations.server.ts` and run when

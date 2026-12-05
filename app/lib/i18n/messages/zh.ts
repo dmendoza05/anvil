@@ -48,6 +48,21 @@ export const zh: Messages = {
     giveFeedback: "提供反馈",
   },
 
+  profiles: {
+    title: "个人资料",
+    main: "主资料",
+    new: "新建资料",
+    name: "名称",
+    namePlaceholder: "例如：前端职位或 Alex",
+    label: "副标签",
+    labelPlaceholder: "可选，例如：高级前端职位",
+    create: "创建资料",
+    newHint: "新资料从空白开始：拥有独立的简历、申请和技能。你的设置会沿用。",
+    busy: "请等 Claude 完成后再切换资料。",
+    rename: "重命名资料",
+    switch: "切换资料",
+  },
+
   claudeSetup: {
     title: "设置 Claude Code",
     notLocal: "只有在运行 Anvil 的电脑上（localhost）打开 Anvil 时，AI 智能体才能运行。请在那台电脑上打开 Anvil 来设置 Claude Code。",

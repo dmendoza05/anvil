@@ -27,4 +27,5 @@ export default [
   route("api/chat", "routes/api/chat/route.ts"),
   route("api/models/:provider", "routes/api/models/route.ts"),
   route("api/preferences", "routes/api/preferences/route.ts"),
+  route("api/profiles", "routes/api/profiles/route.ts"),
 ] satisfies RouteConfig;

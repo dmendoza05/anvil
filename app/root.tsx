@@ -12,7 +12,14 @@ import type { Route } from "./+types/root";
 import { getAgentSetup, getAvailableAgents } from "~/lib/agents/jobs.server";
 import { getCurrentUser } from "~/lib/current-user.server";
 import { APP_VERSION } from "~/lib/app-version.server";
-import { getAllowEstimates, getLanguage, getProfile, getTimeZoneSetting } from "~/lib/db/index.server";
+import {
+  getActiveProfileId,
+  getAllowEstimates,
+  getLanguage,
+  getProfile,
+  getTimeZoneSetting,
+  listProfiles,
+} from "~/lib/db/index.server";
 import { LANGUAGE_INFO } from "~/lib/i18n/languages";
 import { checkResume, countFindingsByPage } from "~/lib/resume-check";
 import { sidebarOpenFromCookie } from "~/lib/sidebar-state";
@@ -25,6 +32,8 @@ export async function loader({ request }: Route.LoaderArgs) {
   const profile = getProfile();
   return {
     user: getCurrentUser(request),
+    /** The profiles (separate workspaces) and which one is open, for the sidebar's switcher. */
+    profiles: { activeId: getActiveProfileId(), list: listProfiles().map(({ id, name, label }) => ({ id, name, label: label ?? null })) },
     theme: themeFromCookieHeader(request.headers.get("Cookie")),
     /** False when the sidebar was last collapsed, so the server renders it that way. */
     sidebarOpen: sidebarOpenFromCookie(request.headers.get("Cookie")),

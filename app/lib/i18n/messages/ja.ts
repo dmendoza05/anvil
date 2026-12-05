@@ -48,6 +48,21 @@ export const ja: Messages = {
     giveFeedback: "フィードバックを送る",
   },
 
+  profiles: {
+    title: "プロフィール",
+    main: "メインプロフィール",
+    new: "新しいプロフィール",
+    name: "名前",
+    namePlaceholder: "例：フロントエンド求人、Alex",
+    label: "サブラベル",
+    labelPlaceholder: "任意。例：シニアフロントエンド職",
+    create: "プロフィールを作成",
+    newHint: "新しいプロフィールは空の状態で始まります（履歴書、応募、スキルはそれぞれ別）。設定は引き継がれます。",
+    busy: "プロフィールを切り替える前に、Claude の処理が終わるまでお待ちください。",
+    rename: "プロフィール名を変更",
+    switch: "プロフィールを切り替え",
+  },
+
   claudeSetup: {
     title: "Claude Code を設定",
     notLocal:

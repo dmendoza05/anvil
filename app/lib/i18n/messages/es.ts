@@ -48,6 +48,21 @@ export const es: Messages = {
     giveFeedback: "Enviar comentarios",
   },
 
+  profiles: {
+    title: "Perfiles",
+    main: "Perfil principal",
+    new: "Nuevo perfil",
+    name: "Nombre",
+    namePlaceholder: "Por ejemplo, Empleos de frontend o Alex",
+    label: "Etiqueta secundaria",
+    labelPlaceholder: "Opcional, por ejemplo Puestos senior de frontend",
+    create: "Crear perfil",
+    newHint: "Un perfil nuevo empieza vacío: su propio currículum, postulaciones y habilidades. Tu configuración se conserva.",
+    busy: "Espera a que Claude termine antes de cambiar de perfil.",
+    rename: "Cambiar nombre del perfil",
+    switch: "Cambiar de perfil",
+  },
+
   claudeSetup: {
     title: "Configurar Claude Code",
     notLocal:

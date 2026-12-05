@@ -6,6 +6,7 @@
 import { execFile, spawn } from "node:child_process";
 import path from "node:path";
 
+import { getActiveProfileId } from "~/lib/db/profiles.server";
 import type { AgentTask, JobReporter } from "./jobs.server";
 import { promptFor, stepLabel, TOOLS } from "./jobs.server";
 
@@ -50,7 +51,8 @@ export function runClaudeCode(task: AgentTask, report: JobReporter): Promise<voi
       `--allowedTools=${allowedTools(task)}`,
       "--permission-mode=dontAsk",
     ],
-    { cwd: root, stdio: ["pipe", "pipe", "pipe"] },
+    // ANVIL_PROFILE keeps the run's MCP server on this profile's data.
+    { cwd: root, stdio: ["pipe", "pipe", "pipe"], env: { ...process.env, ANVIL_PROFILE: getActiveProfileId() } },
   );
   child.stdin.end(promptFor(task));
   report.signal.addEventListener("abort", () => child.kill());

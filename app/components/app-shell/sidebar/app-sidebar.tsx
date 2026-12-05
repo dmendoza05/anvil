@@ -1,19 +1,16 @@
 "use client";
 
 import * as React from "react";
-import { Link, useRouteLoaderData } from "react-router";
+import { useRouteLoaderData } from "react-router";
 
-import { AppLogo } from "~/components/app-logo";
 import { SidebarMain } from "~/components/app-shell/sidebar/sidebar-main";
+import { SidebarProfiles } from "~/components/app-shell/sidebar/sidebar-profiles";
 import { SidebarSettings } from "~/components/app-shell/sidebar/sidebar-settings";
 import {
   Sidebar,
   SidebarContent,
   SidebarFooter,
   SidebarHeader,
-  SidebarMenu,
-  SidebarMenuButton,
-  SidebarMenuItem,
   SidebarRail,
 } from "~/components/ui/sidebar";
 import { useT, type Translator } from "~/lib/i18n";
@@ -75,15 +72,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   return (
     <Sidebar collapsible="icon" {...props}>
       <SidebarHeader>
-        <SidebarMenu>
-          <SidebarMenuItem>
-            <SidebarMenuButton size="lg" render={<Link to="/dashboard" />}>
-              {/* size-8! beats the menu button's 16px icon rule, so the logo is 32px expanded and collapsed. */}
-              <AppLogo className="size-8! shrink-0" decorative />
-              <span className="truncate font-semibold">Anvil</span>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-        </SidebarMenu>
+        <SidebarProfiles />
       </SidebarHeader>
       <SidebarContent>
         <SidebarMain items={data.navMain} />

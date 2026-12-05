@@ -208,6 +208,12 @@ export function getAgentJob(id: string): AgentJob | undefined {
   return store.get(id);
 }
 
+/** Whether any run is in progress (switching profiles waits for it). */
+export function isAnyAgentJobRunning(): boolean {
+  for (const job of store.values()) if (job.status === "running") return true;
+  return false;
+}
+
 /** The run in progress for this task, with any agent. */
 export function findRunningJob(task: AgentTask): AgentJob | undefined {
   const key = taskKey(task);

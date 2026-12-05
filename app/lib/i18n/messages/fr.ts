@@ -48,6 +48,21 @@ export const fr: Messages = {
     giveFeedback: "Donner votre avis",
   },
 
+  profiles: {
+    title: "Profils",
+    main: "Profil principal",
+    new: "Nouveau profil",
+    name: "Nom",
+    namePlaceholder: "Par exemple, Postes frontend ou Alex",
+    label: "Libellé secondaire",
+    labelPlaceholder: "Facultatif, par exemple Postes frontend senior",
+    create: "Créer le profil",
+    newHint: "Un nouveau profil démarre vide : son propre CV, ses candidatures et ses compétences. Vos réglages sont conservés.",
+    busy: "Attendez que Claude ait terminé avant de changer de profil.",
+    rename: "Renommer le profil",
+    switch: "Changer de profil",
+  },
+
   claudeSetup: {
     title: "Configurer Claude Code",
     notLocal:

@@ -2,21 +2,21 @@ import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { LATEST_SCHEMA_VERSION, migrate } from "./migrations.server";
+import { getActiveProfileId, profileDbPath } from "./profiles.server";
 
 /**
  * Anvil stores everything in one SQLite file, using the SQLite engine that
  * ships with Node (no database server, no native addon to compile).
  *
- * Location: $DATA_DIR/anvil.sqlite, where DATA_DIR defaults to ./data.
- * The data/ folder is gitignored, so your data never ends up in the repo.
+ * Each profile has its own file (see profiles.server.ts): the main one is
+ * $DATA_DIR/anvil.sqlite, where DATA_DIR defaults to ./data. The data/ folder
+ * is gitignored, so your data never ends up in the repo.
  */
 export function getDbPath(): string {
-  const dir = path.resolve(process.env.DATA_DIR ?? "data");
-  return path.join(dir, "anvil.sqlite");
+  return profileDbPath(getActiveProfileId());
 }
 
-function open(): DatabaseSync {
-  const dbPath = getDbPath();
+function open(dbPath: string): DatabaseSync {
   mkdirSync(path.dirname(dbPath), { recursive: true });
   const db = new DatabaseSync(dbPath);
   db.exec(`
@@ -28,22 +28,33 @@ function open(): DatabaseSync {
   return db;
 }
 
-// Reuse one connection across dev-server hot reloads. A reload can bring in new
-// migrations, so remember which schema version the connection was migrated to
-// and migrate again when the code knows about a newer one.
+// Reuse one connection per profile across dev-server hot reloads. A reload can
+// bring in new migrations, so remember which schema version each connection was
+// migrated to and migrate again when the code knows about a newer one.
 const globalForDb = globalThis as unknown as {
-  __anvilDb?: DatabaseSync;
-  __anvilDbSchema?: number;
+  __anvilDbs?: Map<string, { db: DatabaseSync; schema: number }>;
 };
 
-export function getDb(): DatabaseSync {
-  if (!globalForDb.__anvilDb) {
-    globalForDb.__anvilDb = open();
-  } else if (globalForDb.__anvilDbSchema !== LATEST_SCHEMA_VERSION) {
-    migrate(globalForDb.__anvilDb);
+/** The database of a profile, opened (and migrated) on first use. */
+export function getProfileDb(profileId: string): DatabaseSync {
+  const dbs = (globalForDb.__anvilDbs ??= new Map());
+  const dbPath = profileDbPath(profileId);
+  const entry = dbs.get(dbPath);
+  if (!entry) {
+    const db = open(dbPath);
+    dbs.set(dbPath, { db, schema: LATEST_SCHEMA_VERSION });
+    return db;
   }
-  globalForDb.__anvilDbSchema = LATEST_SCHEMA_VERSION;
-  return globalForDb.__anvilDb;
+  if (entry.schema !== LATEST_SCHEMA_VERSION) {
+    migrate(entry.db);
+    entry.schema = LATEST_SCHEMA_VERSION;
+  }
+  return entry.db;
+}
+
+/** The active profile's database. */
+export function getDb(): DatabaseSync {
+  return getProfileDb(getActiveProfileId());
 }
 
 /** Run `fn` inside a transaction; rolls back if it throws. */
