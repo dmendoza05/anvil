@@ -1,42 +1,30 @@
 # Source
 
-SKILL.md and LICENSE are vendored unchanged from https://github.com/Paramchoudhary/ResumeSkills
-(commit 74ae19e7c62b0516d1c298328e5544976c12da5d), `skills/cover-letter-generator/SKILL.md`.
-MIT License: see LICENSE (copied from the repo root).
+SKILL.md is vendored from https://github.com/Paramchoudhary/ResumeSkills
+(commit 74ae19e, `skills/cover-letter-generator/SKILL.md`). MIT License: see LICENSE.
 
-To update: copy the repo's `skills/cover-letter-generator/SKILL.md` over this one, and the
-repo's `LICENSE` if it changed, then update the commit above.
+Anvil added three lines to SKILL.md that point to `references/`: the list under the title, and
+one line each in "Body Paragraph Frameworks" and "Quality Checklist". `references/` is Anvil's
+own, and rules marked **(Anvil)** in it have no published source.
 
-`references/human-voice.md` is Anvil's own, not from the repo (its Source section says where its
-rules come from): keep it when updating.
+To update: copy the repo's SKILL.md over this one, put the three lines back, and update the
+commit above.
+
+## Sources for references/
+
+- Wikipedia, "Signs of AI writing": https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing
+- humanizer skill (MIT): https://github.com/blader/humanizer (v4.0.0) and its fork
+  https://github.com/jooray/humanizer (v2.14.0)
+- Federal Plain Language Guidelines: https://digital.gov/guides/plain-language
+- Harvard Mignone Center, Cover Letter Tips:
+  https://careerservices.fas.harvard.edu/resources/create-a-strong-resume/
+- MIT CAPD, How to write cover letters: https://capd.mit.edu/resources/how-to-write-cover-letters/
 
 ## How Anvil uses it
 
-Anvil writes cover letters by this skill: its structure, length (250-400 words, 3-4
-paragraphs), opening hooks, body formulas, closing, scenario handling and quality checklist.
-A few parts work differently inside Anvil:
-
-- **Facts.** The letter uses only facts from the user's profile (or the application's
-  tailored resume, when there is one), their skill explanations (`get_skills`) and the answers
-  they give in the cover-letter questionnaire. Like resume tailoring, it never invents experience,
-  employers, dates or numbers.
-- **Company research.** The agent can't browse the web, so "company knowledge" comes from the
-  job description and what the user says about the company in the questionnaire. If the user gave
-  none, the letter leans on the posting rather than inventing research.
-- **Match score.** The "Match Score: [From JD Analyzer]" in the skill's output format is
-  Anvil's keyword match (`match_job`). Its missing keywords are the gaps the skill handles in
-  Body 2.
-- **Tone, scenario and opening.** The agent picks the industry tone, the scenario (career
-  change, underqualified, overqualified) and the hook type from the posting and the resume,
-  and reports what it chose so the user can change it.
-- **Sounding like a person.** `references/human-voice.md` adds rules the skill doesn't have:
-  build the letter from the user's answers (their connection, one concrete scene, their own
-  phrasing), and don't restate the resume, list tools, quote the posting back or narrate the
-  match. It also lists the stock phrases to avoid. Anvil's check (`check_cover_letter`) flags
-  most of these.
-- **Output.** Anvil stores the letter, the two alternative openings and the interview talking
-  points as structured data on the application instead of one Markdown document. The user
-  edits the letter in the app and exports it there.
-
-The resume-builder skill (`../resume-builder/`) also lists "cover letter" among its triggers.
-Anvil's agent instructions send cover letters to this skill instead.
+Anvil's agent writes cover letters by SKILL.md and its references, then saves the letter, two
+alternative openings and the interview talking points with `save_cover_letter`, instead of the
+skill's Markdown output. The agent can't browse the web, so company knowledge comes from the job
+posting and the user's answers, and the skill's match score is Anvil's keyword match
+(`match_job`). The resume-builder skill also lists "cover letter" among its triggers; Anvil's
+agent instructions send cover letters here instead.

@@ -1,8 +1,13 @@
 /**
- * Checks for what makes a cover letter read as machine-written, from
- * .claude/skills/cover-letter-generator/references/human-voice.md: stock
- * phrases, phrases copied from the posting, resume bullets restated, tool
- * lists, sentences that spell out the match, and a flat rhythm.
+ * Checks for what makes a cover letter read as machine-written, from the
+ * cover-letter-generator skill's references (human-voice.md and
+ * letter-content.md): stock phrases, phrases copied from the posting, resume
+ * bullets restated, tool lists, sentences that spell out the match, and a
+ * flat rhythm.
+ *
+ * The thresholds were tuned on two letters (one AI-written, one by a person):
+ * judgment calls, not measured values. Change them when real letters show
+ * they're off.
  *
  * Each finding names the paragraph and the phrase, so the editor can show it
  * beside the right paragraph. The phrase lists are English; the echo and tool

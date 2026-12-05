@@ -56,7 +56,8 @@ only the user can write. The cover letter check (`app/lib/cover-letter-check.ts`
 like any other issue.
 
 The check also looks for what makes a letter read as machine-written
-(`app/lib/cover-letter-voice-check.ts`, the rules in the skill's `references/human-voice.md`):
+(`app/lib/cover-letter-voice-check.ts`, the rules in the skill's `references/human-voice.md` and
+`references/letter-content.md`):
 stock phrases, phrases copied from the posting, resume bullets restated, tool lists, sentences
 that narrate the match, and a rhythm or length that doesn't fit the user's About you voice. The
 agent runs it on each draft and rewrites until nothing needs fixing; the editor runs it as the

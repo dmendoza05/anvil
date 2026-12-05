@@ -5,6 +5,10 @@ description: Create personalized, compelling cover letters from resume and job d
 
 # Cover Letter Generator
 
+**Before writing any cover letter, read the reference files:**
+- `references/letter-content.md` — What goes in each paragraph: the user's answers, one story, not the resume restated
+- `references/human-voice.md` — How it sounds: the user's own voice, plain language, patterns that read as machine-written
+
 ## When to Use This Skill
 
 Use this skill when the user wants to:
@@ -96,6 +100,8 @@ The opening is critical - you have 5 seconds to grab attention.
 - ❌ Starting with "I" (start with them or a hook)
 
 ## Body Paragraph Frameworks
+
+Read `references/letter-content.md` for what goes into each paragraph.
 
 ### Body Paragraph 1: Direct Match
 
@@ -262,6 +268,8 @@ When generating a cover letter, provide:
 ```
 
 ## Quality Checklist
+
+Read `references/human-voice.md` and answer its Before You Save questions.
 
 Before delivering any cover letter:
 
