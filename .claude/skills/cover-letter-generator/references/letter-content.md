@@ -12,8 +12,8 @@ questionnaire answers fills each part, and how to polish the draft without break
 
 | SKILL.md part | From |
 |---|---|
-| Opening hook | A referral (`referral`); otherwise how they came across the company (`foundVia`, `foundStory`); otherwise an achievement that Body 1 doesn't use. |
-| Why this company | `foundStory`, `roleParts`, `roleWhy`, and what the posting says the company does. |
+| Opening hook | A referral (`referral`); otherwise how they came across the company (`foundVia`, or their own words in `foundStory` when it's `other`); otherwise an achievement that Body 1 doesn't use. |
+| Why this company | `roleParts`, `roleWhy`, and what the posting says the company does. |
 | Body 1: your exact experience | The first proof pick (`proof`), with `proofStory` and `proofDetail`. |
 | Body 1: specific result | A number from that pick's resume bullet. |
 | Body 2: additional value | What they bring (`bring`, `bringStory`), or the second proof pick. |

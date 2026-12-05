@@ -45,7 +45,7 @@ export function LetterOutline({
         : "",
     opening: join(
       answers.referral && t("coverLetter.outline.referredBy", { name: answers.referral }),
-      answers.foundVia && t(`coverLetter.why.foundVia.${answers.foundVia}`),
+      answers.foundVia && answers.foundVia !== "other" && t(`coverLetter.why.foundVia.${answers.foundVia}`),
       answers.foundStory,
     ),
     match: join(

@@ -51,7 +51,7 @@ export function draftCoverLetter({ profile, company, role, answers, aboutYou, ap
   // ---------- opening: the hook the approach calls for, then the role ----------
   // Answers are often fragments ("Their open-source tools"), so they get a lead-in.
   const why = answers.foundStory
-    ? `What draws me to ${company}: ${lowerFirst(sentence(answers.foundStory))}`
+    ? `How I came across ${company}: ${lowerFirst(sentence(answers.foundStory))}`
     : `[What draws you to ${company}, and why it matters to you.]`;
   const part = answers.roleParts[0]
     ? ` What interests me most in this role: ${lowerFirst(answers.roleParts[0].replace(/[.…]+$/, ""))}.${
@@ -131,6 +131,6 @@ export function draftCoverLetter({ profile, company, role, answers, aboutYou, ap
     letter: [greeting, opening, body1, body2, closing, signOff].join("\n\n"),
     approach,
     alternatives: [],
-    talkingPoints: bullets.slice(0, 3),
+    talkingPoints: [],
   };
 }

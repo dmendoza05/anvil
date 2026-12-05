@@ -535,11 +535,12 @@ export const ANVIL_TOOLS = {
   save_cover_letter: tool({
     title: "Save cover letter",
     description:
-      "Save the cover letter written for one application, following the cover-letter-generator skill. `letter` runs from the greeting to the signed name, as plain text paragraphs separated by blank lines, no Markdown; Anvil adds the contact details and date when it exports. `approach` is what you chose: industry tone, the scenario (career change, stretch role...) and the opening hook type. Include the skill's two alternative openings (company knowledge and achievement-led) and 3-5 interview talking points. Use only facts from the profile, tailored resume, skills and the user's answers. Replaces any earlier letter for this application; the user's wizard answers stay.",
-    input: { id, ...generatedLetterSchema.shape },
+      "Save the cover letter written for one application, following the cover-letter-generator skill. `letter` runs from the greeting to the signed name, as plain text paragraphs separated by blank lines, no Markdown; Anvil adds the contact details and date when it exports. `approach` is what you chose: industry tone, the scenario (career change, stretch role...) and the opening hook type. Use only facts from the profile, tailored resume, skills and the user's answers. Replaces any earlier letter for this application; the user's wizard answers stay.",
+    // No alternative openings or talking points: Anvil doesn't show them, so writing them would only cost tokens.
+    input: { id, ...generatedLetterSchema.omit({ alternatives: true, talkingPoints: true }).shape },
     annotations: { destructiveHint: true, idempotentHint: true },
     run: ({ id, ...generated }) => {
-      if (!db.saveGeneratedCoverLetter(id, generated)) notFound(id);
+      if (!db.saveGeneratedCoverLetter(id, { ...generated, alternatives: [], talkingPoints: [] })) notFound(id);
       return { saved: true, applicationId: id, ...checkCoverLetter(generated.letter, letterContext(db.getApplication(id))) };
     },
   }),

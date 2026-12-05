@@ -147,14 +147,20 @@ export function WhyStep({ answers, onChange, company, duties }: StepProps & { co
           label={t("coverLetter.why.found", { company })}
           chips={FOUND_VIA.map((v) => ({ value: v, label: t(`coverLetter.why.foundVia.${v}`) }))}
           picked={answers.foundVia ? [answers.foundVia] : []}
-          onChange={([v]) => onChange({ foundVia: (v as CoverLetterAnswers["foundVia"]) ?? null })}
+          onChange={([v]) => {
+            const foundVia = (v as CoverLetterAnswers["foundVia"]) ?? null
+            // The box below is the "Other" answer: picking a chip instead clears it.
+            onChange(foundVia === "other" ? { foundVia } : { foundVia, foundStory: null })
+          }}
         />
-        <TextBox
-          label={t("coverLetter.why.foundStory")}
-          value={answers.foundStory}
-          onChange={(foundStory) => onChange({ foundStory })}
-          rows={3}
-        />
+        {answers.foundVia === "other" && (
+          <TextBox
+            label={t("coverLetter.why.foundOther")}
+            placeholder={t("coverLetter.why.foundOtherPlaceholder")}
+            value={answers.foundStory}
+            onChange={(foundStory) => onChange({ foundStory })}
+          />
+        )}
       </div>
       <div className="flex flex-col gap-3">
         {roleChips.length > 0 && (
@@ -208,8 +214,10 @@ export function ProofStep({
         picked={picked}
         onChange={setPicked}
       />
-      {(picked.length > 0 || candidates.length === 0) && (
-        <div className="grid gap-4 sm:grid-cols-2">
+      {/* The detail shows from the start: it's what neither the resume nor the posting can give the
+          letter. The story is about the first pick, so it waits for one. */}
+      <div className="grid gap-4 sm:grid-cols-2">
+        {(picked.length > 0 || candidates.length === 0) && (
           <TextBox
             label={t("coverLetter.proof.story")}
             placeholder={t("coverLetter.proof.storyPlaceholder")}
@@ -217,15 +225,15 @@ export function ProofStep({
             onChange={(proofStory) => onChange({ proofStory })}
             rows={3}
           />
-          <TextBox
-            label={t("coverLetter.proof.detail")}
-            placeholder={t("coverLetter.proof.detailPlaceholder")}
-            value={answers.proofDetail}
-            onChange={(proofDetail) => onChange({ proofDetail })}
-            rows={3}
-          />
-        </div>
-      )}
+        )}
+        <TextBox
+          label={t("coverLetter.proof.detail")}
+          placeholder={t("coverLetter.proof.detailPlaceholder")}
+          value={answers.proofDetail}
+          onChange={(proofDetail) => onChange({ proofDetail })}
+          rows={3}
+        />
+      </div>
     </div>
   )
 }
@@ -236,7 +244,9 @@ export function BringStep({ answers, onChange, careerChange }: StepProps & { car
   const t = useT()
   const asValue = (b: BringPick) => ("kind" in b ? b.kind : CAREER + b.careerChange)
   const picked = answers.bring.map(asValue)
-  const careers = [...new Set([careerChange, ...answers.bring.flatMap((b) => ("careerChange" in b ? [b.careerChange] : []))])]
+  const careers = [
+    ...new Set([careerChange, ...answers.bring.flatMap((b) => ("careerChange" in b ? [b.careerChange] : []))]),
+  ]
   const chips: Chip[] = [
     ...careers.filter((c): c is string => Boolean(c)).map((c) => ({ value: CAREER + c, label: c })),
     ...BRING_KINDS.map((k) => ({ value: k, label: t(`coverLetter.bring.kinds.${k}`) })),
@@ -290,7 +300,11 @@ export function GapsStep({ answers, onChange, gaps, onsite }: StepProps & { gaps
             onChange={(next) => onChange({ gaps: next })}
           />
           {answers.gaps.length > 0 && (
-            <TextBox label={t("coverLetter.gaps.how")} value={answers.gapsHow} onChange={(gapsHow) => onChange({ gapsHow })} />
+            <TextBox
+              label={t("coverLetter.gaps.how")}
+              value={answers.gapsHow}
+              onChange={(gapsHow) => onChange({ gapsHow })}
+            />
           )}
         </div>
       ) : (

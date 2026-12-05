@@ -115,7 +115,7 @@ const approachFields = {
 export const approachSchema = z.object({ ...approachFields, stage: approachFields.stage.default(null) });
 
 /** How the user first came across the company (question 1). */
-export const FOUND_VIA = ["used-product", "school-or-lab", "someone", "posting"] as const;
+export const FOUND_VIA = ["used-product", "school-or-lab", "someone", "posting", "other"] as const;
 /** What sets them apart, beyond the resume (question 3); a career-change chip is stored as its own text. */
 export const BRING_KINDS = ["past-field", "side-project", "people", "hard-lesson"] as const;
 /** Whether to mention that they can work where the job is. */
@@ -191,7 +191,7 @@ function upgradeAnswers(old: Record<string, unknown>): unknown {
   const gaps = Array.isArray(old.gaps) ? (old.gaps as { keyword?: unknown; response?: unknown }[]) : [];
   const referral = old.referral as { name?: unknown; relation?: unknown } | null | undefined;
   return {
-    foundVia: product ? "used-product" : null,
+    foundVia: product ? "used-product" : why ? "other" : null,
     foundStory: [why, product].filter((v): v is string => Boolean(v)).map((v) => (/[.!?]$/.test(v) ? v : `${v}.`)).join(" ") || null,
     proof: Array.isArray(old.strengths) ? old.strengths.filter((b) => str(b)).map((bullet) => ({ bullet })) : [],
     gaps: gaps.map((g) => str(g.keyword)).filter(Boolean),

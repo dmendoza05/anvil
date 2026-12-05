@@ -171,7 +171,7 @@ export function languageInstruction(
   const language = LANGUAGE_INFO[code].english;
   return [
     content === "cover letter"
-      ? `Write the cover letter you save (the letter, its alternative openings and the talking points) in ${language}, whatever language my answers, my resume or the posting are in.`
+      ? `Write the cover letter you save in ${language}, whatever language my answers, my resume or the posting are in.`
       : content === "suggestions"
         ? `Write the suggestions you save (duties, gaps, bullet labels, the career-change chip) in ${language}, whatever language the posting or my resume are in; copy each \`bullet\` exactly as it is.`
         : `Write all resume content you save (headline, summary, bullets, descriptions) in ${language}, translating from the source where it's in another language.`,

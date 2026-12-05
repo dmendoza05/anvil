@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { useFetcher } from "react-router"
 import { IconCheck, IconCopy, IconDownload, IconFileText, IconLoader2, IconPencil } from "@tabler/icons-react"
 
@@ -6,7 +6,7 @@ import { Button } from "~/components/ui/button"
 import { Input } from "~/components/ui/input"
 import { Textarea } from "~/components/ui/textarea"
 import { checkCoverLetter, splitLetter, type CoverLetterFinding, type LetterContext } from "~/lib/cover-letter-check"
-import { COVER_LETTER_LIMITS, recipientParts, type CoverLetter, type OpeningKind } from "~/lib/cover-letter"
+import { COVER_LETTER_LIMITS, recipientParts, type CoverLetter } from "~/lib/cover-letter"
 import { useT, type MessageKey } from "~/lib/i18n"
 import {
   dropIfEmpty,
@@ -252,83 +252,24 @@ export function LetterEditor({
       )
     })
 
-  // ---------- where the notes go ----------
-  const wide = useWideLayout()
-  const pageRef = useRef<HTMLDivElement>(null)
-  const anchors = useRef<Record<string, HTMLElement | null>>({})
-  const groupRefs = useRef<Record<string, HTMLElement | null>>({})
-  const anchor = (key: string) => (el: HTMLElement | null) => {
-    anchors.current[key] = el
-  }
-  const groups: Record<string, CoverLetterFinding[]> = {
-    letter: notesAt((p) => p.kind === "letter" || p.kind === "greeting"),
-    ...Object.fromEntries(
-      doc.paragraphs.map((_, i) => [`p${i}`, notesAt((p) => p.kind === "paragraph" && p.index === i)]),
-    ),
-    signOff: notesAt((p) => p.kind === "signOff"),
-  }
-  // The letter's group always shows: it carries the Notes heading.
-  const groupKeys = Object.keys(groups).filter((k) => k === "letter" || groups[k].length > 0)
-
-  function noteGroup(key: string) {
-    const list = notes(groups[key] ?? [])
-    if (key !== "letter") return list
-    return (
-      <>
-        <div className="flex items-baseline justify-between gap-2">
-          <h3 className="text-sm font-medium">{t("coverLetter.editor.notesTitle")}</h3>
-          <span className="text-xs text-muted-foreground tabular-nums">
-            {t("coverLetter.editor.notesCount", { count: visible.length })}
-          </span>
-        </div>
-        {visible.length === 0 ? (
-          <p className="text-xs text-muted-foreground">{t("coverLetter.editor.nothingToFix")}</p>
-        ) : (
-          list
-        )}
-      </>
-    )
-  }
-
-  // Each group starts level with its part of the letter, or just below the group above it.
-  const [tops, setTops] = useState<Record<string, number>>({})
-  const [marginHeight, setMarginHeight] = useState(0)
-  const [pageHeight, setPageHeight] = useState(0)
-  const layoutNotes = () => {
-    if (!wide || !pageRef.current) return
-    const next: Record<string, number> = {}
-    let bottom = -Infinity
-    for (const key of groupKeys) {
-      const at = anchors.current[key]
-      const group = groupRefs.current[key]
-      if (!at || !group) continue
-      const top = Math.max(at.offsetTop - (key === "letter" ? 40 : 0), bottom + 8, 0)
-      next[key] = top
-      bottom = top + group.offsetHeight
-    }
-    const height = Math.max(bottom, 0)
-    const ownHeight = pageRef.current.offsetHeight - Math.max(0, marginHeight - pageHeight)
-    if (JSON.stringify(next) !== JSON.stringify(tops)) setTops(next)
-    if (height !== marginHeight) setMarginHeight(height)
-    if (ownHeight !== pageHeight) setPageHeight(ownHeight)
-  }
-  useLayoutEffect(layoutNotes)
-  useEffect(() => {
-    if (!wide) return
-    const observer = new ResizeObserver(() => layoutNotes())
-    if (pageRef.current) observer.observe(pageRef.current)
-    for (const el of Object.values(groupRefs.current)) if (el) observer.observe(el)
-    return () => observer.disconnect()
-  })
+  // ---------- the checklist: every note, grouped by the part of the letter it's about ----------
+  const groups: { key: string; label: string; findings: CoverLetterFinding[] }[] = [
+    {
+      key: "letter",
+      label: t("coverLetter.editor.wholeLetter"),
+      findings: notesAt((p) => p.kind === "letter" || p.kind === "greeting"),
+    },
+    ...doc.paragraphs.map((_, i) => ({
+      key: `p${i}`,
+      label: t("coverLetter.editor.paragraph", { n: i + 1 }),
+      findings: notesAt((p) => p.kind === "paragraph" && p.index === i),
+    })),
+    { key: "signOff", label: t("coverLetter.editor.signOff"), findings: notesAt((p) => p.kind === "signOff") },
+  ].filter((g) => g.findings.length > 0)
 
   // ---------- layout ----------
   const { minWords, maxWords } = COVER_LETTER_LIMITS
   const inRange = check.wordCount >= minWords && check.wordCount <= maxWords
-  const openings: { kind: OpeningKind | null; text: string }[] = [
-    { kind: saved.approach?.opening ?? null, text: firstOpening },
-    ...saved.alternatives.map((a) => ({ kind: a.opening, text: a.text })),
-  ].filter((o, i, all) => o.text.trim() && all.findIndex((x) => x.text.trim() === o.text.trim()) === i)
-
   return (
     <div className="flex flex-col gap-4">
       {/* Toolbar */}
@@ -343,30 +284,6 @@ export function LetterEditor({
                 : t("coverLetter.editor.saved")}
           </span>
         </div>
-        {openings.length > 1 && (
-          <div
-            role="group"
-            aria-label={t("coverLetter.editor.opening")}
-            className="flex flex-wrap items-center gap-1 rounded-[10px] bg-muted p-[3px] text-xs"
-          >
-            <span className="px-2 text-muted-foreground">{t("coverLetter.editor.opening")}</span>
-            {openings.map((o, i) => {
-              const active = doc.paragraphs[0]?.trim() === o.text.trim()
-              return (
-                <button
-                  key={i}
-                  type="button"
-                  aria-pressed={active}
-                  title={o.text}
-                  onClick={() => setDoc((d) => ({ ...d, paragraphs: [o.text, ...d.paragraphs.slice(1)] }))}
-                  className="rounded-[7px] px-2.5 py-1.5 hover:text-foreground aria-pressed:bg-background aria-pressed:shadow-xs"
-                >
-                  {o.kind ? t(`coverLetter.openings.${o.kind}`) : t("coverLetter.editor.yourOpening")}
-                </button>
-              )
-            })}
-          </div>
-        )}
         <div className="flex flex-wrap items-center gap-2">
           <span
             title={t("coverLetter.editor.wordsAim", { min: minWords, max: maxWords })}
@@ -383,90 +300,93 @@ export function LetterEditor({
         </p>
       )}
 
-      {/* Two columns, like the other tabs: the letter, and the checklist beside each part of it
-              (under the part on narrow screens) */}
-      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-8 xl:grid-cols-2">
-        <div
-          ref={pageRef}
-          className="relative flex flex-col rounded-lg bg-white px-4 py-8 text-[13px] leading-[1.6] text-neutral-900 shadow-sm ring-1 ring-black/10 sm:px-10 sm:py-10"
-        >
-          <div ref={anchor("letter")}>
-            <div className="flex flex-col items-center gap-0.5 border-b border-neutral-200 pb-3 text-center">
-              <p className="text-lg leading-snug font-bold">{sender.name}</p>
-              {page.contacts.length > 0 && <p className="text-[11px] text-neutral-600">{page.contacts.join(" | ")}</p>}
-            </div>
-            <div className="mt-3">
-              <p>{page.date}</p>
-              {page.recipient.map((line) => (
-                <p key={line}>{line}</p>
-              ))}
-            </div>
-            <Input
-              aria-label={t("coverLetter.editor.greeting")}
-              value={doc.greeting}
-              onChange={(e) => setDoc((d) => ({ ...d, greeting: e.target.value }))}
-              className={`mt-2 ${PAGE_FIELD}`}
-            />
-          </div>
-          {!wide && <div className="my-3 flex flex-col gap-2">{noteGroup("letter")}</div>}
-
-          {doc.paragraphs.map((paragraph, i) => {
-            const rewriting = revising?.doc === i && run.busy
-            return (
-              <div key={i} ref={anchor(`p${i}`)} className="pt-2">
-                <Textarea
-                  ref={(el) => {
-                    paragraphRefs.current[i] = el
-                  }}
-                  aria-label={t("coverLetter.editor.paragraph", { n: i + 1 })}
-                  value={paragraph}
-                  readOnly={rewriting}
-                  maxLength={COVER_LETTER_LIMITS.letter}
-                  onChange={(e) => setDoc((d) => setParagraph(d, i, e.target.value))}
-                  onBlur={() => setDoc((d) => dropIfEmpty(d, i))}
-                  onKeyDown={(e) => {
-                    // Cmd/Ctrl+S saves now, as in any editor.
-                    if (e.key === "s" && (e.metaKey || e.ctrlKey)) {
-                      e.preventDefault()
-                      if (dirty && !saving && !run.busy) saveLetter()
-                    }
-                  }}
-                  className={`${PAGE_FIELD} ${rewriting ? "animate-pulse opacity-60" : ""}`}
-                />
-                {!wide && <div className="mt-2 flex flex-col gap-2 empty:hidden">{noteGroup(`p${i}`)}</div>}
+      {/* Two columns, like the other tabs: the letter, and the checklist beside it (below it on narrow screens) */}
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-8 xl:grid-cols-2 xl:items-stretch">
+        {/* Like the resume preview: as tall as the space below, scrolling inside it (100cqh: see AppShell). */}
+        <div className="xl:sticky xl:top-0 xl:max-h-[100cqh] xl:overflow-y-auto xl:p-px xl:pb-2">
+          <div className="relative flex flex-col rounded-lg bg-white px-4 py-8 text-[13px] leading-[1.6] text-neutral-900 shadow-sm ring-1 ring-black/10 sm:px-10 sm:py-10">
+            <div>
+              <div className="flex flex-col items-center gap-0.5 border-b border-neutral-200 pb-3 text-center">
+                <p className="text-lg leading-snug font-bold">{sender.name}</p>
+                {page.contacts.length > 0 && (
+                  <p className="text-[11px] text-neutral-600">{page.contacts.join(" | ")}</p>
+                )}
               </div>
-            )
-          })}
+              <div className="mt-3">
+                <p>{page.date}</p>
+                {page.recipient.map((line) => (
+                  <p key={line}>{line}</p>
+                ))}
+              </div>
+              <Input
+                aria-label={t("coverLetter.editor.greeting")}
+                value={doc.greeting}
+                onChange={(e) => setDoc((d) => ({ ...d, greeting: e.target.value }))}
+                className={`mt-2 ${PAGE_FIELD}`}
+              />
+            </div>
 
-          <div ref={anchor("signOff")} className="pt-2">
-            <Textarea
-              aria-label={t("coverLetter.editor.signOff")}
-              value={doc.signOff}
-              onChange={(e) => setDoc((d) => ({ ...d, signOff: e.target.value }))}
-              className={PAGE_FIELD}
-            />
-            {!wide && <div className="mt-2 flex flex-col gap-2 empty:hidden">{noteGroup("signOff")}</div>}
+            {doc.paragraphs.map((paragraph, i) => {
+              const rewriting = revising?.doc === i && run.busy
+              return (
+                <div key={i} className="pt-2">
+                  <Textarea
+                    ref={(el) => {
+                      paragraphRefs.current[i] = el
+                    }}
+                    aria-label={t("coverLetter.editor.paragraph", { n: i + 1 })}
+                    value={paragraph}
+                    readOnly={rewriting}
+                    maxLength={COVER_LETTER_LIMITS.letter}
+                    onChange={(e) => setDoc((d) => setParagraph(d, i, e.target.value))}
+                    onBlur={() => setDoc((d) => dropIfEmpty(d, i))}
+                    onKeyDown={(e) => {
+                      // Cmd/Ctrl+S saves now, as in any editor.
+                      if (e.key === "s" && (e.metaKey || e.ctrlKey)) {
+                        e.preventDefault()
+                        if (dirty && !saving && !run.busy) saveLetter()
+                      }
+                    }}
+                    className={`${PAGE_FIELD} ${rewriting ? "animate-pulse opacity-60" : ""}`}
+                  />
+                </div>
+              )
+            })}
+
+            <div className="pt-2">
+              <Textarea
+                aria-label={t("coverLetter.editor.signOff")}
+                value={doc.signOff}
+                onChange={(e) => setDoc((d) => ({ ...d, signOff: e.target.value }))}
+                className={PAGE_FIELD}
+              />
+            </div>
           </div>
-          {/* Notes run past the page's end: keep the page as long as its margin. */}
-          {wide && <div aria-hidden style={{ height: Math.max(0, marginHeight - pageHeight) }} />}
         </div>
 
-        {wide && (
-          <div className="relative" style={{ height: marginHeight }}>
-            {groupKeys.map((key) => (
-              <div
-                key={key}
-                ref={(el) => {
-                  groupRefs.current[key] = el
-                }}
-                className="absolute inset-x-0 flex flex-col gap-2"
-                style={{ top: tops[key] ?? 0, visibility: key in tops ? "visible" : "hidden" }}
-              >
-                {noteGroup(key)}
-              </div>
-            ))}
+        <section
+          aria-labelledby="letter-checklist"
+          className="flex flex-col gap-3 rounded-lg border p-4 xl:sticky xl:top-0 xl:max-h-[100cqh] xl:overflow-y-auto"
+        >
+          <div className="flex items-baseline justify-between gap-2">
+            <h3 id="letter-checklist" className="text-sm font-medium">
+              {t("coverLetter.editor.notesTitle")}
+            </h3>
+            <span className="text-xs text-muted-foreground tabular-nums">
+              {t("coverLetter.editor.notesCount", { count: visible.length })}
+            </span>
           </div>
-        )}
+          {groups.length === 0 ? (
+            <p className="text-xs text-muted-foreground">{t("coverLetter.editor.nothingToFix")}</p>
+          ) : (
+            groups.map((g) => (
+              <div key={g.key} className="flex flex-col gap-2">
+                <p className="text-xs font-medium text-muted-foreground">{g.label}</p>
+                {notes(g.findings)}
+              </div>
+            ))
+          )}
+        </section>
       </div>
 
       <p className="text-xs text-muted-foreground xl:max-w-3xl">{t("coverLetter.editor.checkHint")}</p>
@@ -556,17 +476,4 @@ function ExportButtons({
       </Button>
     </>
   )
-}
-
-/** Wide enough for the notes to sit in a margin beside the page (Tailwind's xl). */
-function useWideLayout(): boolean {
-  const [wide, setWide] = useState(false)
-  useEffect(() => {
-    const query = window.matchMedia("(min-width: 1280px)")
-    const update = () => setWide(query.matches)
-    update()
-    query.addEventListener("change", update)
-    return () => query.removeEventListener("change", update)
-  }, [])
-  return wide
 }
