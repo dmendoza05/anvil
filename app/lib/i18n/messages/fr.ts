@@ -302,7 +302,6 @@ export const fr: Messages = {
     noImport: "Il n'y avait aucun import en attente.",
     typeDelete: "Tapez DELETE pour confirmer.",
     busyDelete: "Attendez que Claude ait terminé avant de tout supprimer.",
-    allDeleted: "Toutes vos données et tous vos profils ont été supprimés. Anvil est de nouveau vide.",
   },
 
   storage: {

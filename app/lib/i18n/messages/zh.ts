@@ -280,7 +280,6 @@ export const zh: Messages = {
     noImport: "没有待处理的导入。",
     typeDelete: "输入 DELETE 以确认。",
     busyDelete: "请等 Claude 完成后再全部删除。",
-    allDeleted: "你的所有数据和个人资料都已删除。Anvil 已恢复为空。",
   },
 
   storage: {

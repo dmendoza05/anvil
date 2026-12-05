@@ -293,7 +293,6 @@ export const en = {
     noImport: "There was no pending import.",
     typeDelete: "Type DELETE to confirm.",
     busyDelete: "Wait until Claude finishes before deleting everything.",
-    allDeleted: "All your data and profiles were deleted. Anvil is empty again.",
   },
 
   storage: {

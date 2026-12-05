@@ -8,6 +8,7 @@ import { type RouteConfig, index, route } from "@react-router/dev/routes";
  */
 export default [
   index("routes/home/route.tsx"),
+  route("welcome", "routes/welcome/route.tsx"),
   route("dashboard", "routes/dashboard/route.tsx"),
   route("applications/new", "routes/applications/new/route.tsx"),
   route("applications/:id/edit", "routes/applications/edit/route.tsx"),

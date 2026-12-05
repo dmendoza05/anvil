@@ -79,8 +79,9 @@ export function SidebarProfiles() {
           <DropdownMenuTrigger
             render={<SidebarMenuButton size="lg" className="aria-expanded:bg-muted" tooltip={t("profiles.switch")} />}
           >
-            {/* size-8! beats the menu button's 16px icon rule, so the logo is 32px expanded and collapsed. */}
-            <AppLogo className="size-8! shrink-0" decorative />
+            {/* size-8! beats the menu button's 16px icon rule, so the logo is 32px expanded and collapsed.
+                The view-transition name lets the home page's logo glide into it (see app.css). */}
+            <AppLogo className="size-8! shrink-0 [view-transition-name:anvil-logo]" decorative />
             <span className="grid flex-1 text-left leading-tight">
               <span className="truncate font-semibold">{nameOf(active)}</span>
               {active.label && <span className="truncate text-xs text-muted-foreground">{active.label}</span>}

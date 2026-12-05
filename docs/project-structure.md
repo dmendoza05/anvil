@@ -19,6 +19,8 @@ app/routes/
 ├── home/                       /  (the landing page)
 │   ├── route.tsx
 │   └── components/             the animated background, built with Shaders
+├── welcome/                    /welcome  (onboarding before the first dashboard: the role you want, then your resume by upload, URL or by hand)
+│   └── components/             the two steps
 ├── dashboard/                  /dashboard  (the overview)
 │   └── route.tsx
 ├── applications/               /applications  (the list: status tabs, sort and filter; /applications/archived for archived ones)

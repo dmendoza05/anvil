@@ -301,7 +301,6 @@ export const es: Messages = {
     noImport: "No había ninguna importación pendiente.",
     typeDelete: "Escribe DELETE para confirmar.",
     busyDelete: "Espera a que Claude termine antes de eliminarlo todo.",
-    allDeleted: "Se han eliminado todos tus datos y perfiles. Anvil vuelve a estar vacío.",
   },
 
   storage: {

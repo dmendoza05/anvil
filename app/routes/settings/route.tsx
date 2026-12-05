@@ -1,5 +1,5 @@
 import { useEffect } from "react"
-import { data } from "react-router"
+import { data, redirect } from "react-router"
 import type { Route } from "./+types/route"
 
 import { AppShell } from "~/components/app-shell/app-shell"
@@ -200,7 +200,8 @@ export async function action({ request }: Route.ActionArgs): Promise<SettingsAct
       // Claude's work writes to the profile it started in, which may be one this deletes.
       if (isAnyChatRunning() || isAnyAgentJobRunning()) return reply(false, t("messages.busyDelete"))
       deleteAllData()
-      return reply(true, t("messages.allDeleted"))
+      // Anvil is a fresh install again: start over from the home page.
+      throw redirect("/")
 
     default:
       throw data("Unknown intent", { status: 400 })

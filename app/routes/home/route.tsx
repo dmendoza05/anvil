@@ -5,6 +5,7 @@ import { AppLogo } from "~/components/app-logo";
 import { Button } from "~/components/ui/button";
 import { HeroBackground } from "~/routes/home/components/hero-background";
 import { GITHUB_URL } from "~/lib/links";
+import { getProfile } from "~/lib/db/index.server";
 
 export function meta({}: Route.MetaArgs) {
   return [
@@ -16,13 +17,18 @@ export function meta({}: Route.MetaArgs) {
   ];
 }
 
-export default function Home() {
+export function loader() {
+  // With no resume yet, the button starts onboarding; otherwise it goes straight to the dashboard.
+  return { onboarded: getProfile() !== null };
+}
+
+export default function Home({ loaderData }: Route.ComponentProps) {
   return (
     <main className="relative isolate flex min-h-svh flex-col overflow-x-hidden">
       <HeroBackground className="absolute inset-0 -z-10" />
       <div className="flex flex-1 flex-col items-center justify-center gap-8 px-6 pt-12 text-center text-white">
         <div className="flex flex-col items-center gap-5">
-          <AppLogo className="size-20 drop-shadow-lg sm:size-24" decorative />
+          <AppLogo className="size-20 drop-shadow-lg [view-transition-name:anvil-logo] sm:size-24" decorative />
           <h1 className="text-5xl font-bold tracking-tight drop-shadow-sm min-[400px]:text-6xl sm:text-8xl">
             Anvil
           </h1>
@@ -30,7 +36,7 @@ export default function Home() {
         <Button
           size="lg"
           nativeButton={false}
-          render={<Link to="/dashboard" />}
+          render={<Link to={loaderData.onboarded ? "/dashboard" : "/welcome"} viewTransition />}
           className="h-12 max-w-full rounded-full bg-white px-6 text-base whitespace-normal text-[#144a67] hover:bg-white/90"
         >
           Let&apos;s customize your resume

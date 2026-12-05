@@ -1,12 +1,13 @@
 import { getDb } from "./client.server";
 import { DEFAULT_LANGUAGE, isLanguage, type Language } from "../i18n/languages";
 import { isTimeZone, type TimeZoneSetting } from "../locale";
+import { TARGET_ROLE_MAX } from "../target-role";
 
 // Settings for this Anvil, stored with the data rather than in a cookie, so the
 // web app, background agent runs and the MCP server agree on them. Relative
 // imports only: the MCP server loads the db layer outside Vite.
 
-type Key = "timezone" | "timezone_detected" | "language" | "estimate_numbers";
+type Key = "timezone" | "timezone_detected" | "language" | "estimate_numbers" | "target_role";
 
 function read(key: Key): string | null {
   const row = getDb().prepare("SELECT value FROM app_settings WHERE key = ?").get(key) as { value: string } | undefined;
@@ -75,3 +76,16 @@ export function getAllowEstimates(): boolean {
 export function setAllowEstimates(allow: boolean) {
   write("estimate_numbers", allow ? "1" : null);
 }
+
+
+/** The role or job the user is looking for, from onboarding; null when they haven't said. */
+export function getTargetRole(): string | null {
+  return read("target_role");
+}
+
+/** Saves the role the user is looking for; empty clears it. */
+export function setTargetRole(role: string) {
+  const clean = role.trim().replace(/\s+/g, " ").slice(0, TARGET_ROLE_MAX);
+  write("target_role", clean || null);
+}
+

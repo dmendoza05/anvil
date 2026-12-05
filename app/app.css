@@ -39,6 +39,47 @@ html[data-booted] .boot-screen {
   }
 }
 
+/*
+ * Home → Dashboard ("Let's customize your resume" is the only link with
+ * viewTransition): the hero fades out and swells slightly, the dashboard rises
+ * in, and the hero logo glides into the sidebar's logo (both are named
+ * anvil-logo). Browsers without view transitions just navigate.
+ */
+::view-transition-old(root) {
+  animation: home-exit 350ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+
+::view-transition-new(root) {
+  animation: dashboard-enter 450ms cubic-bezier(0.2, 0.8, 0.2, 1) 120ms both;
+}
+
+::view-transition-group(anvil-logo) {
+  animation-duration: 550ms;
+  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes home-exit {
+  to {
+    opacity: 0;
+    transform: scale(1.03);
+  }
+}
+
+@keyframes dashboard-enter {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
 @theme inline {
   --font-heading: var(--font-sans);
   --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif,

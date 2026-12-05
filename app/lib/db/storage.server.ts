@@ -102,7 +102,8 @@ export function deleteArchivedApplications(): number {
  * Starts Anvil over: deletes every profile but the main one (with its database
  * file), makes the main profile active and unnamed again, and empties its
  * database: resume, applications, chats, skill notes, resume activity and
- * any pending import. The main database's schema and app settings stay.
+ * any pending import, and the role picked in onboarding. The main database's
+ * schema and other app settings stay.
  */
 export function deleteAllData() {
   for (const profile of resetProfiles()) {
@@ -121,6 +122,7 @@ export function deleteAllData() {
       DELETE FROM resume_import;
       DELETE FROM skill_notes;
       DELETE FROM profile_activity;
+      DELETE FROM app_settings WHERE key = 'target_role';
     `);
     db.exec("COMMIT");
   } catch (error) {

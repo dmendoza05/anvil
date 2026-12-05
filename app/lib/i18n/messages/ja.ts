@@ -296,7 +296,6 @@ export const ja: Messages = {
     noImport: "保留中のインポートはありませんでした。",
     typeDelete: "確認のため DELETE と入力してください。",
     busyDelete: "すべて削除する前に、Claude の作業が終わるまでお待ちください。",
-    allDeleted: "すべてのデータとプロフィールを削除しました。Anvil は空になりました。",
   },
 
   storage: {
