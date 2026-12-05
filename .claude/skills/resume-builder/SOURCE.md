@@ -1,9 +1,17 @@
 # Source
 
-Vendored unchanged from https://github.com/dabydat/resume-builder-skill
+Adapted from https://github.com/dabydat/resume-builder-skill
 (commit bf6355f, "Initial release"), `skill/` folder. MIT License: see LICENSE.
 
-To update: copy the repo's `skill/` folder over this one and update the commit above.
+## Changes for Anvil
+
+- Rewrote the `description` so it's the default for resume work and defers to the narrower
+  skills (cover letters, LinkedIn, the resume-* skills from ResumeSkills) only for what they name.
+- Added "In Anvil: tools that decide, case by case", which maps cases to Anvil's MCP tools.
+- `references/` is unchanged.
+
+To update: copy the repo's `skill/` folder over this one, reapply the changes above, and
+update the commit.
 
 ## How Anvil uses it
 

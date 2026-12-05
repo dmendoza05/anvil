@@ -1,4 +1,5 @@
 import { useRef, useState } from "react"
+import { useRouteLoaderData } from "react-router"
 import { IconArrowDown, IconArrowUp, IconPlus, IconSparkles, IconTrash } from "@tabler/icons-react"
 
 import { openClaudeChat, useClaudeChatAvailable } from "~/components/app-shell/claude-chat"
@@ -6,6 +7,7 @@ import { Button } from "~/components/ui/button"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "~/components/ui/table"
 import { Textarea } from "~/components/ui/textarea"
 import { writeBulletPrompt } from "~/lib/claude-prompts"
+import type { loader as rootLoader } from "~/root"
 
 type Bullet = { id: number; text: string }
 
@@ -47,12 +49,14 @@ export function BulletsEditor({
     setBullets((list) => [...list, { id, text: "" }])
   }
 
+  const allowEstimates = useRouteLoaderData<typeof rootLoader>("root")?.allowEstimates ?? false
   const askClaude = (bullet: Bullet) =>
     openClaudeChat(
       writeBulletPrompt(
         role(),
         bullet.text.trim(),
         bullets.filter((b) => b !== bullet && b.text.trim()).map((b) => b.text.trim()),
+        allowEstimates,
       ),
     )
 

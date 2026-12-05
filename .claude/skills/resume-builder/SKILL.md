@@ -1,9 +1,20 @@
 ---
 name: resume-builder
-description: "Use this skill whenever the user wants to create, improve, optimize, review, or rewrite a resume, CV, curriculum vitae, or hoja de vida. Triggers include: any mention of 'resume', 'CV', 'curriculum', 'hoja de vida', 'job application', 'ATS optimization', 'resume review', 'cover letter', or requests to prepare documents for job applications. Also use when the user asks to tailor a resume to a specific job description, improve bullet points, add metrics/quantification, check ATS compatibility, translate a resume between languages, or create multiple versions of a resume. Use this skill even if the user just says 'help me get hired', 'optimize my application', 'I need to update my resume', or 'review my experience section'. Do NOT use for LinkedIn profile optimization, portfolio websites, or general document formatting unrelated to job applications."
+description: "Anvil's default skill for resume and CV work: create, review, improve, rewrite or translate a resume, tailor it to a job description, write or strengthen bullets, add metrics, check ATS keywords and compatibility, or make versions of it. Triggers include 'resume', 'CV', 'curriculum', 'hoja de vida', 'resume review', 'ATS', 'improve my bullets', 'tailor my resume', 'help me get hired', 'I need to update my resume' or 'review my experience section'. Prefer it over the narrower resume-* skills (resume-tailor, resume-bullet-writer, resume-quantifier, resume-ats-optimizer, resume-formatter, resume-section-builder, resume-version-manager), which only cover the specific requests their descriptions name. Do NOT use for cover letters (cover-letter-generator), LinkedIn profiles (linkedin-profile-optimizer), portfolio case studies or websites, or document formatting unrelated to job applications."
 ---
 
 # Resume / CV Builder — Harvard Standards & ATS Best Practices
+
+
+## In Anvil: tools that decide, case by case
+
+| Case | Tool |
+|---|---|
+| Bullets need numbers | `find_bullets_missing_numbers`: ask its questions, follow its `rule` |
+| Checking a draft before saving | `check_resume` |
+| Keyword match for a job | `match_job` |
+| Whether to apply, what a posting wants | `analyze_job_posting` |
+| Saving | `update_profile` / `save_tailored_resume`, declaring new numbers in `newNumbers` |
 
 ## Overview
 

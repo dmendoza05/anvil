@@ -2,7 +2,9 @@ import { useId, useMemo } from "react"
 import { useFetcher } from "react-router"
 
 import { PREFERENCES_ACTION } from "~/components/app-shell/sidebar/sidebar-preferences"
+import { Label } from "~/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "~/components/ui/select"
+import { Switch } from "~/components/ui/switch"
 import { useT } from "~/lib/i18n"
 import { timeZoneLabel, timeZoneOptions, type TimeZoneSetting } from "~/lib/locale"
 import { SettingsCard, SettingsSection } from "./settings-card"
@@ -10,12 +12,13 @@ import { SETTINGS_IDS } from "./settings-nav"
 
 const AUTO = "auto"
 
-/** Settings for the whole app that aren't about agents or data. For now, the timezone. */
-export function GeneralSection({ timeZone }: { timeZone: TimeZoneSetting }) {
+/** Settings for the whole app that aren't about agents or data: the timezone, and whether agents may estimate numbers. */
+export function GeneralSection({ timeZone, allowEstimates }: { timeZone: TimeZoneSetting; allowEstimates: boolean }) {
   const t = useT()
   return (
     <SettingsSection id={SETTINGS_IDS.general} title={t("general.title")} description={t("general.description")}>
       <TimeZoneCard setting={timeZone} />
+      <EstimatesCard allow={allowEstimates} />
     </SettingsSection>
   )
 }
@@ -61,6 +64,45 @@ function TimeZoneCard({ setting }: { setting: TimeZoneSetting }) {
         </Select>
         <p className="text-xs text-muted-foreground">{t("timezone.hint")}</p>
       </div>
+    </SettingsCard>
+  )
+}
+
+/**
+ * Whether AI agents may estimate a number the user hasn't given when a bullet
+ * needs one. Off, they ask or leave it out. Saved with the data, so the MCP
+ * server and background runs follow it too.
+ */
+function EstimatesCard({ allow }: { allow: boolean }) {
+  const t = useT()
+  const id = useId()
+  const fetcher = useFetcher()
+  // Show the choice at once, before the server confirms it.
+  const pending = fetcher.formData?.get("allow")
+  const checked = typeof pending === "string" ? pending === "on" : allow
+
+  return (
+    <SettingsCard
+      id={SETTINGS_IDS.estimates}
+      title={t("estimates.title")}
+      description={t("estimates.description")}
+      aside={
+        <div className="flex items-center gap-2">
+          <Label htmlFor={id} className="text-sm text-muted-foreground">
+            {checked ? t("common.on") : t("common.off")}
+          </Label>
+          <Switch
+            id={id}
+            aria-label={t("estimates.title")}
+            checked={checked}
+            onCheckedChange={(on) =>
+              fetcher.submit({ intent: "estimates", allow: on ? "on" : "off" }, { method: "post", action: PREFERENCES_ACTION })
+            }
+          />
+        </div>
+      }
+    >
+      <p className="text-xs text-muted-foreground">{checked ? t("estimates.onHint") : t("estimates.offHint")}</p>
     </SettingsCard>
   )
 }

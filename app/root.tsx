@@ -12,7 +12,7 @@ import type { Route } from "./+types/root";
 import { getAgentSetup, getAvailableAgents } from "~/lib/agents/jobs.server";
 import { getCurrentUser } from "~/lib/current-user.server";
 import { APP_VERSION } from "~/lib/app-version.server";
-import { getLanguage, getProfile, getTimeZoneSetting } from "~/lib/db/index.server";
+import { getAllowEstimates, getLanguage, getProfile, getTimeZoneSetting } from "~/lib/db/index.server";
 import { LANGUAGE_INFO } from "~/lib/i18n/languages";
 import { checkResume, countFindingsByPage } from "~/lib/resume-check";
 import { sidebarOpenFromCookie } from "~/lib/sidebar-state";
@@ -38,6 +38,8 @@ export async function loader({ request }: Route.LoaderArgs) {
     language: getLanguage(),
     /** The timezone dates are shown in. */
     timeZone: getTimeZoneSetting(),
+    /** Whether agents may estimate numbers the user hasn't given (Settings → General). */
+    allowEstimates: getAllowEstimates(),
     /** For "Give feedback": which Anvil this is. */
     version: APP_VERSION,
     /** The master resume's diagnostics, counted by the page that fixes them, for the sidebar. Rerun after every action. */

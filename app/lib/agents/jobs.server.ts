@@ -13,7 +13,7 @@ import { randomUUID } from "node:crypto";
 import { agentsOffFromCookie } from "~/lib/agent-settings";
 import { importResumePrompt, tailorResumePrompt } from "~/lib/claude-prompts";
 import { getCurrentUser } from "~/lib/current-user.server";
-import { getLanguage } from "~/lib/db/index.server";
+import { getAllowEstimates, getLanguage } from "~/lib/db/index.server";
 import { DEFAULT_LANGUAGE, LANGUAGE_INFO } from "~/lib/i18n/languages";
 import type { AnvilToolName } from "~/lib/anvil-tools.server";
 import { getClaudeInstall, runClaudeCode } from "./claude-code.server";
@@ -114,7 +114,7 @@ export function isSameOrigin(request: Request): boolean {
 const HEADLESS_NOTE = [
   "",
   "You are running from a button in the Anvil app, not in a chat: I can't answer questions until you finish.",
-  "Don't ask me anything. Where you would ask, make the safe choice (leave a number out rather than guess, keep what's already there) and list what you need from me in your final message.",
+  "Don't ask me anything. Where you would ask, make the safe choice (keep what's already there; for a number I haven't given, follow the rule on numbers above instead of asking) and list what you need from me in your final message.",
   "Save your work with the tools before you finish. Keep the final message short: what you changed and what's left for me.",
   "Anvil shows the final message as plain text, so write it without Markdown (no **bold**, no # headings); simple \"- \" lists are fine.",
   "I can't reply to you here: phrase what you need from me as things I can add in Anvil myself.",
@@ -136,7 +136,7 @@ export function languageInstruction(who: "final message" | "replies"): string | 
 }
 
 export function promptFor(task: AgentTask): string {
-  const base = task.kind === "tailor" ? tailorResumePrompt(String(task.applicationId)) : importResumePrompt();
+  const base = task.kind === "tailor" ? tailorResumePrompt(String(task.applicationId), getAllowEstimates()) : importResumePrompt();
   const language = languageInstruction("final message");
   return [base, HEADLESS_NOTE, ...(language ? ["", language] : [])].join("\n");
 }
@@ -155,6 +155,8 @@ const STEP_LABELS: Record<string, string> = {
   update_profile: "Saving your profile",
   finish_resume_import: "Finishing the import",
   check_resume: "Checking the resume",
+  find_bullets_missing_numbers: "Finding bullets without numbers",
+  analyze_job_posting: "Analyzing the job posting",
   list_applications: "Finding the application",
   get_application: "Reading the job description",
   match_job: "Scoring keyword match",

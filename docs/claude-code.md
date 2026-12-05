@@ -91,18 +91,20 @@ like any other, so they also show up in `claude --resume` in this folder.
 | Tool | What it does | Changes data? |
 |---|---|---|
 | `get_profile` | Read your master resume | No |
-| `update_profile` | Replace your master resume (Claude reads it first and sends it back whole) | Yes |
+| `update_profile` | Replace your master resume (Claude reads it first and sends it back whole). Refuses numbers it can't trace (see Safety) | Yes |
 | `get_skills` | Read your skill groups with your 1-5 ratings and explanations from the Skills page | No |
 | `update_skill_note` | Save a rating or explanation you gave Claude for a skill or group | Yes |
 | `list_applications` | List applications, optionally by status | No |
 | `get_application` | Read one application, with job description and tailored resume | No |
 | `create_application` | Add a job you're applying to | Yes |
 | `update_application` | Change company, role, link, description or status | Yes |
-| `save_tailored_resume` | Save the resume tailored for one application | Yes |
+| `save_tailored_resume` | Save the resume tailored for one application. Refuses numbers it can't trace (see Safety) | Yes |
 | `get_resume_import` | Read the text of a resume uploaded or imported in the app | No |
 | `finish_resume_import` | Clear the imported text once it's saved to the profile | Yes |
 | `check_resume` | Check the profile, a draft, or a tailored resume against the resume-builder checklist | No |
 | `match_job` | Score a resume against an application's job description by keywords, with matched and missing keywords | No |
+| `find_bullets_missing_numbers` | List bullets with no number, with the questions to ask you, and whether estimates are allowed | No |
+| `analyze_job_posting` | Read a posting: required vs. preferred skills, years and level asked for, work mode, salary, red flags, and your fit (missing skills, skills you rated 1-2) | No |
 
 Prompts:
 
@@ -124,6 +126,12 @@ Prompts:
 - **No made-up facts.** The server tells Claude to tailor only from facts in your profile
   and never invent experience, skills, employers, dates or numbers. Still review tailored
   resumes before you send them.
+- **Numbers are checked when saved.** `update_profile` and `save_tailored_resume` compare every
+  number in the headline, summary, bullets and project descriptions with your profile, skill
+  explanations and imported resume. Claude has to declare any other number as one you told it,
+  one it computed from your facts, or an estimate, with its basis. Estimates are refused unless
+  you turn on **Settings → General → Estimated numbers**; when they're on, Claude has to tell
+  you each one. Editing in the app itself isn't checked.
 
 ## Troubleshooting
 

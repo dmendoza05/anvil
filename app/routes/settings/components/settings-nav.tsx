@@ -8,6 +8,7 @@ import { cn } from "~/lib/utils"
 export const SETTINGS_IDS = {
   general: "settings-general",
   timezone: "settings-timezone",
+  estimates: "settings-estimates",
   agents: "settings-agents",
   claudeCode: "settings-claude-code",
   providers: "settings-providers",
@@ -36,7 +37,10 @@ export function settingsNav(t: Translator, local: boolean, providers: ProviderId
     {
       id: SETTINGS_IDS.general,
       label: t("settingsNav.general"),
-      items: [{ id: SETTINGS_IDS.timezone, label: t("settingsNav.timezone") }],
+      items: [
+        { id: SETTINGS_IDS.timezone, label: t("settingsNav.timezone") },
+        { id: SETTINGS_IDS.estimates, label: t("settingsNav.estimates") },
+      ],
     },
     {
       id: SETTINGS_IDS.agents,

@@ -6,7 +6,7 @@ import { isTimeZone, type TimeZoneSetting } from "../locale";
 // web app, background agent runs and the MCP server agree on them. Relative
 // imports only: the MCP server loads the db layer outside Vite.
 
-type Key = "timezone" | "timezone_detected" | "language";
+type Key = "timezone" | "timezone_detected" | "language" | "estimate_numbers";
 
 function read(key: Key): string | null {
   const row = getDb().prepare("SELECT value FROM app_settings WHERE key = ?").get(key) as { value: string } | undefined;
@@ -60,4 +60,18 @@ export function getLanguage(): Language {
 
 export function setLanguage(language: Language) {
   write("language", language === DEFAULT_LANGUAGE ? null : language);
+}
+
+/**
+ * Whether agents may estimate a number (team size, users, a percentage) the
+ * user hasn't given, when a bullet needs one. Off by default: they ask, or
+ * leave the number out. On, they estimate conservatively and say which
+ * numbers they estimated, so the user can check them.
+ */
+export function getAllowEstimates(): boolean {
+  return read("estimate_numbers") === "1";
+}
+
+export function setAllowEstimates(allow: boolean) {
+  write("estimate_numbers", allow ? "1" : null);
 }

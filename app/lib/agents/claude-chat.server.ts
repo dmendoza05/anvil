@@ -17,12 +17,13 @@ import path from "node:path";
 import {
   addChatMessage,
   denyPendingPermissions,
+  getAllowEstimates,
   getApplication,
   touchChat,
   updateChatMessage,
   type Chat,
 } from "~/lib/db/index.server";
-import { SKILL } from "~/lib/claude-prompts";
+import { numbersRule, SKILL } from "~/lib/claude-prompts";
 import type { AnvilToolName } from "~/lib/anvil-tools.server";
 import { languageInstruction, stepLabel } from "./jobs.server";
 
@@ -34,6 +35,8 @@ const READ_ONLY_TOOLS: AnvilToolName[] = [
   "get_application",
   "get_resume_import",
   "check_resume",
+  "find_bullets_missing_numbers",
+  "analyze_job_posting",
   "match_job",
 ];
 
@@ -87,6 +90,7 @@ function systemPrompt(chat: Chat): string {
     "Anvil shows your replies as plain text: don't use Markdown headings, bold, tables or code blocks. Short paragraphs and simple \"- \" lists are fine. Keep replies short and conversational.",
     "Reading Anvil data needs no approval. When you use a tool that changes something, the user is asked to approve it in the app; if they say no, ask what they'd like instead.",
     "Never change the master resume (update_profile) when the user asked about one application: save a tailored resume for it instead.",
+    numbersRule(getAllowEstimates()),
     languageInstruction("replies"),
   ]
     .filter(Boolean)

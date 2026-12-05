@@ -184,13 +184,24 @@ can't change a key set that way. Inside Docker, reach Ollama on the host with
 ### Agent skills
 
 - **[resume-builder](https://github.com/dabydat/resume-builder-skill)** (MIT) by dabydat,
-  vendored unchanged in `.claude/skills/resume-builder/` (see its `SOURCE.md` for the commit).
+  in `.claude/skills/resume-builder/`, with its description and a table of Anvil's tools
+  adapted (its `SOURCE.md` has the commit and the changes).
   It collects guidance from Harvard Career Services, r/EngineeringResumes and *The Tech Resume
   Inside Out*. Anvil uses it for the profile layout (Skills, Experience, Projects, Education,
   then Languages, with a location and technologies line for each role), for the automatic
   resume check, and as the writing guide the AI follows: bullets that start with an action
   verb, name the domain and include a number where the facts support one. Claude asks you for
   missing numbers instead of making them up.
+- **[ResumeSkills](https://github.com/paramchoudhary/resumeskills)** (MIT) by Param Choudhary:
+  22 skills in `.claude/skills/` for cover letters, cold emails, application forms, job
+  postings, interviews, salary negotiation, offers, LinkedIn, portfolios, references, and
+  resumes for academic, creative, executive, technical and career-change roles. 13 are
+  unchanged. 9 are adapted for Anvil: `resume-tailor`, `resume-bullet-writer`,
+  `resume-quantifier`, `resume-ats-optimizer`, `resume-formatter`, `resume-section-builder`,
+  `resume-version-manager`, `tech-resume-optimizer` and `job-description-analyzer` have
+  narrower descriptions so they don't compete with resume-builder, and the quantifier and job
+  analyzer call Anvil's `find_bullets_missing_numbers` and `analyze_job_posting` tools and
+  follow the Estimated numbers setting. Each skill's `SOURCE.md` has the commit and its changes.
 
 ### Built with
 

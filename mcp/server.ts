@@ -26,6 +26,10 @@ const { SKILL, importResumePrompt, tailorResumePrompt, improveResumePrompt } = a
 
 // ---------- server ----------
 
+// The instructions are read once, when Claude Code starts this server: after
+// changing Settings → Estimated numbers, a running session keeps the old rule
+// until it restarts. The /mcp__anvil__ prompts below read the setting each time.
+
 const server = new McpServer({ name: "anvil", version: "1.0.0" }, { instructions: anvilInstructions(SKILL) });
 
 // The tools live in app/lib/anvil-tools.server.ts, shared with the API-provider agent.
@@ -122,7 +126,7 @@ server.registerPrompt(
         role: "user",
         content: {
           type: "text",
-          text: tailorResumePrompt(application),
+          text: tailorResumePrompt(application, db.getAllowEstimates()),
         },
       },
     ],
@@ -141,7 +145,7 @@ server.registerPrompt(
         role: "user",
         content: {
           type: "text",
-          text: improveResumePrompt(),
+          text: improveResumePrompt(db.getAllowEstimates()),
         },
       },
     ],

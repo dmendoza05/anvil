@@ -73,6 +73,7 @@ export const en = {
   settingsNav: {
     general: "General",
     timezone: "Timezone",
+    estimates: "Estimated numbers",
     agents: "AI agents",
     providers: "API providers",
     apiKeys: "API keys",
@@ -85,7 +86,8 @@ export const en = {
 
   general: {
     title: "General",
-    description: "How Anvil shows dates. The interface language is in the Settings menu at the bottom of the sidebar.",
+    description:
+      "How Anvil shows dates, and whether AI agents may estimate numbers. The interface language is in the Settings menu at the bottom of the sidebar.",
   },
 
   timezone: {
@@ -94,6 +96,13 @@ export const en = {
     auto: "Auto ({zone})",
     autoPlain: "Auto",
     hint: "Auto follows this browser's timezone, and changes with it when you travel.",
+  },
+
+  estimates: {
+    title: "Estimated numbers",
+    description: "When a resume bullet needs a number you haven't given (team size, users, a percentage), may AI agents estimate one?",
+    onHint: "On: agents estimate conservatively from your own facts, as approximate figures (\"~30%\", \"10+\"), and list every number they estimated so you can check it before you send the resume. A Claude Code session started in a terminal picks up a change when you restart it.",
+    offHint: "Off: agents ask you for the number, or use honest scale words or leave it out. They never make one up. A Claude Code session started in a terminal picks up a change when you restart it.",
   },
 
   agents: {

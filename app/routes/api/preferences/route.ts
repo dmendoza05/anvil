@@ -2,7 +2,7 @@ import { data } from "react-router";
 import type { Route } from "./+types/route";
 
 import { isSameOrigin } from "~/lib/agents/jobs.server";
-import { setDetectedTimeZone, setLanguage, setTimeZone } from "~/lib/db/index.server";
+import { setAllowEstimates, setDetectedTimeZone, setLanguage, setTimeZone } from "~/lib/db/index.server";
 import { isLanguage } from "~/lib/i18n/languages";
 import { isTimeZone } from "~/lib/locale";
 
@@ -12,6 +12,7 @@ import { isTimeZone } from "~/lib/locale";
  * - intent=timezone, zone=<IANA zone> or zone=auto to follow the browser
  * - intent=detected-timezone, zone=<the browser's zone>, sent in auto mode
  * - intent=language, language=<en, es, fr, zh or ja>
+ * - intent=estimates, allow=on|off: whether agents may estimate numbers
  */
 export async function action({ request }: Route.ActionArgs) {
   if (!isSameOrigin(request)) throw data("Forbidden", { status: 403 });
@@ -33,6 +34,12 @@ export async function action({ request }: Route.ActionArgs) {
       const language = form.get("language");
       if (!isLanguage(language)) throw data("Unknown language", { status: 400 });
       setLanguage(language);
+      return { ok: true };
+    }
+    case "estimates": {
+      const allow = form.get("allow");
+      if (allow !== "on" && allow !== "off") throw data("Expected on or off", { status: 400 });
+      setAllowEstimates(allow === "on");
       return { ok: true };
     }
     default:

@@ -68,6 +68,7 @@ export const zh: Messages = {
   settingsNav: {
     general: "常规",
     timezone: "时区",
+    estimates: "估算数字",
     agents: "AI 智能体",
     providers: "API 提供商",
     apiKeys: "API 密钥",
@@ -80,7 +81,8 @@ export const zh: Messages = {
 
   general: {
     title: "常规",
-    description: "Anvil 显示日期的方式。界面语言位于侧边栏底部的“设置”菜单中。",
+    description:
+      "Anvil 显示日期的方式，以及 AI 代理是否可以估算数字。界面语言位于侧边栏底部的“设置”菜单中。",
   },
 
   timezone: {
@@ -89,6 +91,13 @@ export const zh: Messages = {
     auto: "自动（{zone}）",
     autoPlain: "自动",
     hint: "“自动”会跟随此浏览器的时区，你出行时也会随之变化。",
+  },
+
+  estimates: {
+    title: "估算数字",
+    description: "当简历要点需要一个你没有提供的数字（团队规模、用户数、百分比）时，AI 代理可以估算吗？",
+    onHint: "开启：代理会根据你自己提供的事实保守估算，写成近似数字（\"~30%\"、\"10+\"），并列出每个估算的数字，方便你在发送简历前核对。 在终端中启动的 Claude Code 会话需要重启后才会应用更改。",
+    offHint: "关闭：代理会向你询问这个数字，或使用如实描述规模的词语，或者省略。绝不编造数字。 在终端中启动的 Claude Code 会话需要重启后才会应用更改。",
   },
 
   agents: {

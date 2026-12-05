@@ -20,6 +20,7 @@ import {
   deleteAllChats,
   deleteAllData,
   deleteArchivedApplications,
+  getAllowEstimates,
   getLanguage,
   getStorageStats,
   getTimeZoneSetting,
@@ -48,6 +49,7 @@ export async function loader({ request }: Route.LoaderArgs) {
     /** Where each provider's settings come from. Never a key itself. Local user only. */
     providers: local ? PROVIDER_IDS.map((id) => ({ id, ...getProviderSources(id) })) : [],
     timeZone: getTimeZoneSetting(),
+    allowEstimates: getAllowEstimates(),
     // The file's location is only shown on the computer it's on.
     storage: { ...stats, path: local ? stats.path : null },
   }
@@ -204,7 +206,7 @@ export async function action({ request }: Route.ActionArgs): Promise<SettingsAct
 
 export default function SettingsPage({ loaderData }: Route.ComponentProps) {
   const t = useT()
-  const { local, setup, claude, providers, storage, timeZone } = loaderData
+  const { local, setup, claude, providers, storage, timeZone, allowEstimates } = loaderData
   const { adding, start, cancel } = useAddingProvider()
   // Only the providers set up, and the one being added, are on the page. "Add provider" offers the rest.
   const shown = PROVIDER_IDS.filter((id) => setup.providers[id].ready || id === adding)
@@ -225,7 +227,7 @@ export default function SettingsPage({ loaderData }: Route.ComponentProps) {
             <h1 className="text-2xl font-semibold">{t("settings.title")}</h1>
             <p className="text-sm text-muted-foreground">{t("settings.intro")}</p>
           </header>
-          <GeneralSection timeZone={timeZone} />
+          <GeneralSection timeZone={timeZone} allowEstimates={allowEstimates} />
           <AgentsSection local={local} setup={setup} claude={claude} providers={providers} adder={adder} />
           <ApiKeysSection local={local} providers={providers} setup={setup} adder={adder} />
           <StorageSection local={local} storage={storage} />

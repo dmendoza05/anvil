@@ -71,6 +71,7 @@ export const es: Messages = {
   settingsNav: {
     general: "General",
     timezone: "Zona horaria",
+    estimates: "Cifras estimadas",
     agents: "Agentes de IA",
     providers: "Proveedores de API",
     apiKeys: "Claves de API",
@@ -84,7 +85,7 @@ export const es: Messages = {
   general: {
     title: "General",
     description:
-      "Cómo muestra Anvil las fechas. El idioma de la interfaz está en el menú Ajustes, al final de la barra lateral.",
+      "Cómo muestra Anvil las fechas y si los agentes de IA pueden estimar cifras. El idioma de la interfaz está en el menú Ajustes, al final de la barra lateral.",
   },
 
   timezone: {
@@ -94,6 +95,13 @@ export const es: Messages = {
     auto: "Automática ({zone})",
     autoPlain: "Automática",
     hint: "La opción automática sigue la zona horaria de este navegador y cambia con ella cuando viajas.",
+  },
+
+  estimates: {
+    title: "Cifras estimadas",
+    description: "Cuando un punto del currículum necesita una cifra que no has dado (tamaño del equipo, usuarios, un porcentaje), ¿pueden los agentes de IA estimarla?",
+    onHint: "Activado: los agentes estiman con prudencia a partir de tus propios datos, con cifras aproximadas (\"~30%\", \"10+\"), y enumeran cada cifra estimada para que la revises antes de enviar el currículum. Una sesión de Claude Code abierta en un terminal aplica el cambio cuando la reinicias.",
+    offHint: "Desactivado: los agentes te piden la cifra, o usan palabras de escala honestas, o la omiten. Nunca se inventan una. Una sesión de Claude Code abierta en un terminal aplica el cambio cuando la reinicias.",
   },
 
   agents: {

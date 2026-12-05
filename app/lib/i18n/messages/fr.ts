@@ -71,6 +71,7 @@ export const fr: Messages = {
   settingsNav: {
     general: "Général",
     timezone: "Fuseau horaire",
+    estimates: "Chiffres estimés",
     agents: "Agents IA",
     providers: "Fournisseurs d'API",
     apiKeys: "Clés d'API",
@@ -84,7 +85,7 @@ export const fr: Messages = {
   general: {
     title: "Général",
     description:
-      "La façon dont Anvil affiche les dates. La langue de l'interface se trouve dans le menu Paramètres, en bas de la barre latérale.",
+      "La façon dont Anvil affiche les dates, et si les agents IA peuvent estimer des chiffres. La langue de l'interface se trouve dans le menu Paramètres, en bas de la barre latérale.",
   },
 
   timezone: {
@@ -94,6 +95,13 @@ export const fr: Messages = {
     auto: "Automatique ({zone})",
     autoPlain: "Automatique",
     hint: "Le mode automatique suit le fuseau horaire de ce navigateur et change avec lui lorsque vous voyagez.",
+  },
+
+  estimates: {
+    title: "Chiffres estimés",
+    description: "Quand une puce du CV a besoin d'un chiffre que vous n'avez pas donné (taille d'équipe, utilisateurs, pourcentage), les agents IA peuvent-ils l'estimer ?",
+    onHint: "Activé : les agents estiment prudemment à partir de vos propres faits, en chiffres approximatifs (\"~30%\", \"10+\"), et listent chaque chiffre estimé pour que vous le vérifiiez avant d'envoyer le CV. Une session Claude Code lancée dans un terminal prend en compte le changement quand vous la redémarrez.",
+    offHint: "Désactivé : les agents vous demandent le chiffre, ou emploient des termes d'échelle honnêtes, ou l'omettent. Ils n'en inventent jamais. Une session Claude Code lancée dans un terminal prend en compte le changement quand vous la redémarrez.",
   },
 
   agents: {

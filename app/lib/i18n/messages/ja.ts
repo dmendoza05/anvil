@@ -71,6 +71,7 @@ export const ja: Messages = {
   settingsNav: {
     general: "一般",
     timezone: "タイムゾーン",
+    estimates: "数値の推定",
     agents: "AI エージェント",
     providers: "API プロバイダー",
     apiKeys: "API キー",
@@ -83,7 +84,8 @@ export const ja: Messages = {
 
   general: {
     title: "一般",
-    description: "Anvil の日付の表示方法です。画面の言語は、サイドバー下部の「設定」メニューにあります。",
+    description:
+      "Anvil の日付の表示方法と、AI エージェントが数値を推定してよいかどうかです。画面の言語は、サイドバー下部の「設定」メニューにあります。",
   },
 
   timezone: {
@@ -92,6 +94,13 @@ export const ja: Messages = {
     auto: "自動（{zone}）",
     autoPlain: "自動",
     hint: "「自動」はこのブラウザーのタイムゾーンに従い、旅行先でもそれに合わせて変わります。",
+  },
+
+  estimates: {
+    title: "数値の推定",
+    description: "履歴書の箇条書きに、あなたが伝えていない数値（チームの人数、ユーザー数、割合など）が必要なとき、AI エージェントが推定してもよいですか？",
+    onHint: "オン：エージェントはあなた自身の情報をもとに控えめに推定し、概数（\"~30%\"、\"10+\"）で書きます。推定した数値はすべて一覧にするので、履歴書を送る前に確認できます。 ターミナルで起動した Claude Code のセッションには、再起動すると変更が反映されます。",
+    offHint: "オフ：エージェントは数値をあなたに尋ねるか、規模を正直に表す言葉を使うか、省きます。数値を作り上げることはありません。 ターミナルで起動した Claude Code のセッションには、再起動すると変更が反映されます。",
   },
 
   agents: {

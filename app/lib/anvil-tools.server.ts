@@ -14,6 +14,9 @@ import * as db from "./db/index.server";
 import { matchJob } from "./job-match";
 import { SKILL_RATING_LABELS } from "./skill-ratings";
 import { checkResume } from "./resume-check";
+import { numbersRule } from "./claude-prompts";
+import { analyzeJob } from "./job-analysis";
+import { findBulletsMissingNumbers, undeclaredNumbers, type DeclaredNumber } from "./resume-numbers";
 
 // ---------- schemas (what the model sees as each tool's parameters) ----------
 
@@ -111,6 +114,65 @@ function summarize(app: ReturnType<typeof db.listApplications>[number]) {
 
 const id = z.number().int().positive();
 
+const newNumbersSchema = z
+  .array(
+    z.object({
+      value: z.string().describe('The number as written, e.g. "30%" or "12"'),
+      source: z
+        .enum(["user", "computed", "estimate"])
+        .describe("user: the user told you in this conversation. computed: arithmetic on the user's facts (e.g. years from dates). estimate: your estimate, allowed only when Settings → Estimated numbers is on"),
+      basis: z.string().describe("The user's words, the calculation, or what the estimate is based on"),
+    }),
+  )
+  .optional()
+  .describe("Every number in headline, summary, bullets or project descriptions that isn't already in the user's profile, skill explanations or imported resume, and where it came from. The save is refused if one is missing.");
+
+/**
+ * Refuses a resume with numbers the user never gave, unless the agent declared
+ * each one; refuses estimates unless the user allows them in Settings. Returns
+ * the declared estimates, for the reply.
+ */
+function guardNumbers(resume: unknown, declared: DeclaredNumber[] = []): DeclaredNumber[] {
+  const allowed = db.getAllowEstimates();
+  const estimates = declared.filter((d) => d.source === "estimate");
+  if (estimates.length > 0 && !allowed) {
+    throw new ToolError(
+      `Not saved: estimated numbers aren't allowed (Settings → General → Estimated numbers is off). Ask the user for ${estimates.map((d) => d.value).join(", ")}, or use scale words or leave them out.`,
+    );
+  }
+  const ratings = db.listRatedSkills().flatMap((g) => [g.explanation, ...g.items.map((s) => s.explanation)]);
+  const missing = undeclaredNumbers(
+    db.parseProfile(resume),
+    [db.getProfile(), db.getResumeImport()?.text, ...ratings.filter((x): x is string => Boolean(x))],
+    declared,
+  );
+  if (missing.length > 0) {
+    throw new ToolError(
+      [
+        "Not saved: these numbers aren't in the user's profile, skill explanations or imported resume, and you didn't declare them in newNumbers:",
+        ...missing.map((m) => `- ${m.value} in ${m.where}: "${m.text}"`),
+        allowed
+          ? "Declare each one in newNumbers (source user, computed or estimate, with its basis), or remove it."
+          : "Declare the ones the user told you or that you computed (source user or computed, with the user's words or the calculation). Estimates aren't allowed: remove the rest, or ask the user.",
+      ].join("\n"),
+    );
+  }
+  return estimates;
+}
+
+/** Profile, tailored resume or draft to read, the way check_resume picks it. */
+function resumeFor(resume: unknown, applicationId: number | undefined): unknown {
+  if (resume) return resume;
+  if (applicationId) {
+    const app = db.getApplication(applicationId) ?? notFound(applicationId);
+    if (!app.resume) throw new ToolError("That application has no tailored resume yet.");
+    return app.resume;
+  }
+  const profile = db.getProfile();
+  if (!profile) throw new ToolError("No profile saved yet.");
+  return profile;
+}
+
 export const ANVIL_TOOLS = {
   get_profile: tool({
     title: "Get profile",
@@ -147,9 +209,13 @@ export const ANVIL_TOOLS = {
     title: "Update profile",
     description:
       "Replace the user's master resume with the given profile. Send the complete profile (call get_profile first and change only what the user asked for); anything left out is removed. The user manages the skills on Anvil's Skills page: send them back unchanged unless the user asked you to change their skill list.",
-    input: { profile: profileSchema },
+    input: { profile: profileSchema, newNumbers: newNumbersSchema },
     annotations: { destructiveHint: true, idempotentHint: true },
-    run: ({ profile }) => db.saveProfile(profile),
+    run: ({ profile, newNumbers }) => {
+      const estimated = guardNumbers(profile, newNumbers);
+      const saved = db.saveProfile(profile);
+      return estimated.length ? { ...saved, estimatedNumbers: estimated, note: "Tell the user which numbers you estimated, so they can check them." } : saved;
+    },
   }),
 
   list_applications: tool({
@@ -210,11 +276,17 @@ export const ANVIL_TOOLS = {
     title: "Save tailored resume",
     description:
       "Save the resume tailored for one application. It has the same shape as the profile. Use only facts from the profile; never invent experience, skills or numbers. Replaces any earlier tailored resume for this application.",
-    input: { id, resume: profileSchema },
+    input: { id, resume: profileSchema, newNumbers: newNumbersSchema },
     annotations: { destructiveHint: true, idempotentHint: true },
-    run: ({ id, resume }) => {
+    run: ({ id, resume, newNumbers }) => {
+      if (!db.getApplication(id)) notFound(id);
+      const estimated = guardNumbers(resume, newNumbers);
       if (!db.saveTailoredResume(id, resume)) notFound(id);
-      return { saved: true, applicationId: id };
+      return {
+        saved: true,
+        applicationId: id,
+        ...(estimated.length && { estimatedNumbers: estimated, note: "Tell the user which numbers you estimated, so they can check them." }),
+      };
     },
   }),
 
@@ -241,16 +313,38 @@ export const ANVIL_TOOLS = {
     input: { resume: profileSchema.optional(), applicationId: id.optional() },
     annotations: { readOnlyHint: true },
     run: ({ resume, applicationId }) => {
-      let target: unknown = resume;
-      if (!target && applicationId) {
-        const app = db.getApplication(applicationId) ?? notFound(applicationId);
-        if (!app.resume) throw new ToolError("That application has no tailored resume yet.");
-        target = app.resume;
-      }
-      target ??= db.getProfile();
-      if (!target) throw new ToolError("No profile saved yet.");
-      const findings = checkResume(db.parseProfile(target));
+      const findings = checkResume(db.parseProfile(resumeFor(resume, applicationId)));
       return { issues: findings.length, findings };
+    },
+  }),
+
+  find_bullets_missing_numbers: tool({
+    title: "Find bullets missing numbers",
+    description:
+      "List the experience bullets with no number in them, each with the questions most likely to uncover one (team size, before/after, users, hours saved...), and whether the user allows estimated numbers (Settings → Estimated numbers). Use it when the user wants metrics on their resume or says they have none. Ask the user the questions; follow `rule` for what to do when they don't know. Checks the master profile, or a tailored resume (`applicationId`) or a draft (`resume`).",
+    input: { resume: profileSchema.optional(), applicationId: id.optional() },
+    annotations: { readOnlyHint: true },
+    run: ({ resume, applicationId }) => {
+      const estimatesAllowed = db.getAllowEstimates();
+      const bullets = findBulletsMissingNumbers(db.parseProfile(resumeFor(resume, applicationId)));
+      return { estimatesAllowed, rule: numbersRule(estimatesAllowed, "the user"), count: bullets.length, bullets };
+    },
+  }),
+
+  analyze_job_posting: tool({
+    title: "Analyze job posting",
+    description:
+      "Read an application's job posting the same way every time: required vs. preferred keywords, years of experience asked for vs. the profile's, the level and what it expects (mentoring, architecture, on-call...), remote/hybrid/on-site, the salary if listed, phrases worth asking about, and the fit: keyword score, required keywords the profile is missing, ones only in the Skills list, and ones the user rated 1-2. Use it when the user asks whether to apply, whether they qualify, or what a posting wants. Base your answer on it; don't add requirements it doesn't list.",
+    input: { applicationId: id },
+    annotations: { readOnlyHint: true },
+    run: ({ applicationId }) => {
+      const app = db.getApplication(applicationId) ?? notFound(applicationId);
+      if (!app.jobDescription) {
+        throw new ToolError("That application has no job description. Ask the user for it and save it with update_application.");
+      }
+      const profile = db.getProfile();
+      if (!profile) throw new ToolError("No profile saved yet.");
+      return { company: app.company, role: app.role, ...analyzeJob(profile, app.role, app.jobDescription, db.listRatedSkills()) };
     },
   }),
 
@@ -299,14 +393,17 @@ export function callAnvilTool(name: AnvilToolName, input: unknown): { text: stri
 }
 
 /** The instructions an agent gets with these tools (the MCP server's instructions). */
-export function anvilInstructions(skillPath: string): string {
+export function anvilInstructions(skillPath: string, estimates = db.getAllowEstimates()): string {
   return (
     "Anvil stores the user's master resume (the profile) and the jobs they are applying to (applications). " +
     "To tailor a resume: read the profile and the application's job description, then save a tailored copy with save_tailored_resume. " +
-    "Only use facts from the profile: reorder, select, and reword them for the job, but never invent experience, skills, employers, dates, or numbers. " +
+    "Only use facts from the profile: reorder, select, and reword them for the job, but never invent experience, skills, employers or dates. " +
+    `Numbers (Settings → Estimated numbers is ${estimates ? "on" : "off"}): ${numbersRule(estimates, "the user")} ` +
     "The user manages their skill list on Anvil's Skills page; get_skills has it with their own 1-5 rating and explanation of each skill. When tailoring, pick, order and reword skills for the job with them, and treat explanations as facts from the user. Change the list itself (update_profile skills) only when the user asks. " +
     "If the job description is missing, ask the user for it and store it with update_application. " +
     `Write resume content by the resume-builder skill in this project (${skillPath}/SKILL.md and its references): action-verb bullets with domain context and numbers where the facts support them, and run check_resume before saving. ` +
+    "When saving with update_profile or save_tailored_resume, declare in newNumbers every number the user gave you in conversation, computed, or (only if allowed) estimated; Anvil refuses numbers it can't trace. " +
+    "To find bullets that need numbers, use find_bullets_missing_numbers. To judge a job posting or whether to apply, use analyze_job_posting. " +
     "When the user uploads a resume in the app, its text waits in get_resume_import until it is turned into the profile."
   );
 }

@@ -7,6 +7,19 @@
 /** The resume-builder skill vendored in this repo (MIT, from github.com/dabydat/resume-builder-skill). */
 export const SKILL = ".claude/skills/resume-builder";
 
+/**
+ * What an agent does when a bullet needs a number the user hasn't given, per
+ * Settings → General → Estimated numbers. Off (the default): ask, or leave it out.
+ */
+export function numbersRule(estimates: boolean, voice: "me" | "the user" = "me"): string {
+  const user = voice === "me"
+    ? { I: "I", me: "me", my: "my", haveNot: "I haven't" }
+    : { I: "the user", me: "them", my: "their", haveNot: "the user hasn't" }
+  return estimates
+    ? `Where ${user.haveNot} given a number a bullet needs, you may estimate one, but only from facts in ${user.my} profile or what ${user.I} said (team size, users, frequency, duration), conservatively, as a round or approximate figure ("~30%", "10+"). List every number you estimated and what you based it on, so ${user.I} can check it. Never estimate employers, titles, dates or technologies.`
+    : `Never make up a number ${user.haveNot} given you: ask ${user.me} for it, or use honest scale words or leave it out.`
+}
+
 export function importResumePrompt(): string {
   return [
     "Turn the resume I imported in Anvil into my profile.",
@@ -20,7 +33,7 @@ export function importResumePrompt(): string {
 }
 
 /** @param application Application id, or the company name. */
-export function tailorResumePrompt(application: string): string {
+export function tailorResumePrompt(application: string, estimates = false): string {
   return [
     `Tailor my resume for this Anvil application: ${application}.`,
     "",
@@ -32,15 +45,15 @@ export function tailorResumePrompt(application: string): string {
     "4. Map each requirement to where my profile shows it. Where a skill I list isn't in any bullet, work it into the most relevant one, but only if the bullet's facts already support it. My skill explanations count as facts from me: use them to find and word that support.",
     "5. Build the Skills section from my skill list (get_skills), the list I keep on Anvil's Skills page. Pick the groups and skills this job needs and lead with the most relevant group; among the skills the posting asks for, put the ones I rated highest first, and leave out ones I rated 1-2 unless the posting requires them. You may reword a skill to the posting's term when it's the same thing (\"Postgres\" as \"PostgreSQL\"), or make it more specific when my context backs it up (\"AWS (S3, Lambda)\"). Add a skill that isn't on my list only when my experience or context clearly shows it, and tell me which ones you added.",
     "6. Reorder rather than rewrite: put the most relevant bullets first in each role, use the posting's terminology where it truthfully describes what I did, and trim roles and projects that don't help. Adjust the headline to the role.",
-    "7. Never add experience, employers, dates or numbers I don't have, or technologies my profile and skill context don't show. If a strong bullet needs a metric I haven't given, ask me rather than guessing.",
+    `7. Never add experience, employers or dates I don't have, or technologies my profile and skill context don't show. ${numbersRule(estimates)}`,
     "8. Run check_resume on your draft (pass it as `resume`) and fix what it finds where the facts allow. Run match_job with the draft too. Never add a keyword just to raise the score.",
-    "9. Show me what you changed and why, the keyword score before and after, and the posting's requirements my profile doesn't cover. Then save with save_tailored_resume.",
+    "9. Show me what you changed and why, any numbers you estimated, the keyword score before and after, and the posting's requirements my profile doesn't cover. Then save with save_tailored_resume.",
     "",
     "Save the result only with save_tailored_resume: it belongs to this application. Never change my master resume (no update_profile) or my skill list: skills you add or reword go in this tailored resume only.",
   ].join("\n")
 }
 
-export function improveResumePrompt(): string {
+export function improveResumePrompt(estimates = false): string {
   return [
     "Help me improve my Anvil master resume.",
     "",
@@ -49,7 +62,7 @@ export function improveResumePrompt(): string {
     "1. Read my profile with get_profile and run check_resume.",
     "2. Give me a short review: the 3-5 changes that would help most, then the checklist findings grouped by section.",
     "3. Before rewriting, ask me what you need and can't know, role by role: the industry or domain, what kind of data or users the system had, the scale (users, requests, records, team size), and results I can quantify. Ask a few questions at a time, starting with my most recent role.",
-    "4. Rewrite the bullets with the XYZ formula (action verb + what + technical context + impact), using only what's in my profile or what I told you. Where I don't know a number, use honest scale words or leave it out; never make one up.",
+    `4. Rewrite the bullets with the XYZ formula (action verb + what + technical context + impact), using only what's in my profile or what I told you. ${numbersRule(estimates)}`,
     "5. Show me the before and after for each role and wait for my OK before saving.",
     "6. Save with update_profile, run check_resume again, and tell me what's left.",
     "",
@@ -65,8 +78,9 @@ export function improveResumePrompt(): string {
  * @param role The role as the form has it now: "Senior Engineer at Acme".
  * @param draft What the user has written so far ("" for none).
  * @param others The role's other bullets, for context and to avoid repeating them.
+ * @param estimates Whether the user lets agents estimate numbers (Settings).
  */
-export function writeBulletPrompt(role: string, draft: string, others: string[]): string {
+export function writeBulletPrompt(role: string, draft: string, others: string[], estimates = false): string {
   return [
     `Help me write a bullet for my ${role} role on my Anvil master resume.`,
     "",
@@ -76,7 +90,7 @@ export function writeBulletPrompt(role: string, draft: string, others: string[])
     ...(others.length > 0 ? ["", "The role's other bullets, so we don't repeat them:", ...others.map((b) => `- ${b}`)] : []),
     "",
     `Follow ${SKILL}/references/bullet-writing-guide.md: action verb + what + technical context + impact. Read my profile with get_profile and my skill context with get_skills for facts about this role.`,
-    "Use only those facts and what I tell you. Ask me for anything you need (the domain, the scale, a result I can quantify) and never make up a number.",
+    `Use only those facts and what I tell you. Ask me for anything you need (the domain, the scale, a result I can quantify). ${numbersRule(estimates)}`,
     "Give me 2-3 options. Don't save anything: I'm editing this role in Anvil and will paste the one I pick.",
   ].join("\n")
 }
