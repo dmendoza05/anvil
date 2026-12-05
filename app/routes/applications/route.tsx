@@ -3,6 +3,7 @@ import type { Route } from "./+types/route"
 import { IconArchive, IconPlus, IconSortAscending, IconSortDescending } from "@tabler/icons-react"
 
 import { AppShell } from "~/components/app-shell/app-shell"
+import { AddApplicationDialog } from "~/components/add-application-dialog"
 import { ApplicationCalendar, toCalendarEntry } from "~/components/application-calendar"
 import { JobMatchBadge, JobMatchDetails } from "~/routes/applications/components/job-match"
 import { Button } from "~/components/ui/button"
@@ -34,6 +35,7 @@ import {
 } from "~/lib/db/index.server"
 import { formatDate } from "~/lib/format-date"
 import { matchJob } from "~/lib/job-match"
+import { jobPostingText } from "~/lib/job-posting"
 
 const label = (view: View) => (view === "archived" ? "Archived" : STATUS_LABELS[view])
 
@@ -72,7 +74,9 @@ export function loader({ params, request }: Route.LoaderArgs) {
   const options = parseListOptions(url.searchParams)
   const listed =
     status === "archived" ? listApplications(undefined, { archived: "only" }) : listApplications(status)
-  const all = listed.map(({ resume, jobDescription, ...app }) => {
+  // The posting's long parts stay on the server: the list only needs its score.
+  const all = listed.map(({ resume, jobDescription, responsibilities, mustHaves, niceToHaves, ...app }) => {
+    const posting = jobPostingText({ ...app, jobDescription, responsibilities, mustHaves, niceToHaves })
     // Score the tailored resume if there is one, otherwise the master resume.
     const scored = resume ?? profile
     return {
@@ -80,8 +84,8 @@ export function loader({ params, request }: Route.LoaderArgs) {
       added: formatDate(app.createdAt, timeZone),
       archived: app.archivedAt ? formatDate(app.archivedAt, timeZone) : null,
       tailored: Boolean(resume),
-      hasJobDescription: Boolean(jobDescription),
-      match: scored && jobDescription ? matchJob(scored, jobDescription) : null,
+      hasJobDescription: posting !== null,
+      match: scored && posting ? matchJob(scored, posting) : null,
     }
   })
   const applications = applyListOptions(all, options)
@@ -103,7 +107,7 @@ export function loader({ params, request }: Route.LoaderArgs) {
     hasProfile: Boolean(profile),
     opened,
     // The calendar follows the status tab, but not the sort or the tailored filter.
-    calendar: listed.map(toCalendarEntry(timeZone)),
+    calendar: listed.map(toCalendarEntry),
   }
 }
 
@@ -155,10 +159,14 @@ export default function Applications({ loaderData, actionData }: Route.Component
           <h1 className="text-2xl font-semibold">Job Applications</h1>
           <p className="text-sm text-muted-foreground">{subheader}</p>
         </div>
-        <Button nativeButton={false} render={<Link to="/applications/new" />}>
-          <IconPlus />
-          Add application
-        </Button>
+        <AddApplicationDialog
+          trigger={
+            <Button>
+              <IconPlus />
+              Add application
+            </Button>
+          }
+        />
       </header>
 
       <ApplicationCalendar entries={calendar} />
@@ -206,9 +214,7 @@ export default function Applications({ loaderData, actionData }: Route.Component
                   : "No applications yet."}
             </p>
             {!status && (
-              <Button variant="outline" nativeButton={false} render={<Link to="/applications/new" />}>
-                Add your first application
-              </Button>
+              <AddApplicationDialog trigger={<Button variant="outline">Add your first application</Button>} />
             )}
           </div>
         ) : (

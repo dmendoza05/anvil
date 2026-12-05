@@ -23,8 +23,8 @@ app/routes/
 │   └── route.tsx
 ├── applications/               /applications  (the list: status tabs, sort and filter; /applications/archived for archived ones)
 │   ├── route.tsx
-│   ├── components/             the application form and the keyword match views
-│   ├── new/                    /applications/new  (add an application)
+│   ├── components/             the keyword match views
+│   ├── new/                    /applications/new  (add an application; the Add dialog saves through its action, reading a posting with AI and starting tailoring when asked)
 │   ├── edit/                   /applications/:id/edit  (tailored resume, before and after, job details)
 │   │   └── components/         the tailoring panels
 │   └── resume/                 /applications/:id/resume  (redirects to edit)
@@ -85,10 +85,13 @@ app/components/
 ├── resume-section/             what the Experience, Projects, Education and Languages pages share
 │   ├── section-page.tsx        the page frame, with the "set up your profile first" state
 │   └── entry-card.tsx          an entry's card (edit, move, delete), its form and the Add box
+├── add-application-dialog.tsx  the "Add application" popup: URL, Text and Manual tabs; "Save job" or "Add & tailor resume" (Dashboard, Job Applications)
 ├── app-logo.tsx
-├── application-calendar.tsx    the calendar of when applications were added (Dashboard, Job Applications) and, on the Dashboard, when parts of the master resume changed
+├── application-calendar.tsx    the calendar of when applications were started (Dashboard, Job Applications) and, on the Dashboard, when parts of the master resume changed
 ├── boot-screen.tsx             the startup checks
+├── application-form.tsx        an application's fields, with its started, sent and response dates (Add dialog, Add and Edit pages)
 ├── claude-run.tsx              the Ask Claude buttons and run status
+├── date-picker.tsx             a day picked from a calendar, never in the future
 ├── collapsible-pane.tsx
 ├── item-menu.tsx               the "…" menu (rename, move, remove) and the confirm-delete dialog
 ├── profile-editor.tsx
@@ -104,11 +107,12 @@ index files.
 |---|---|
 | `app/routes/` | Pages and endpoints, one folder per route. See [Routes](#routes). |
 | `app/components/` | Components shared by more than one route. See [Shared components](#shared-components). |
-| `app/lib/agents/` | The AI runs behind the buttons: Claude Code (`claude-code.server.ts`), the API providers (`providers.ts` lists them, `providers.server.ts` runs them) and the shared run store (`jobs.server.ts`). The chat with Claude Code (`claude-chat.server.ts`) and its sign-in (`claude-auth.server.ts`). |
+| `app/lib/agents/` | The AI runs behind the buttons: Claude Code (`claude-code.server.ts`), the API providers (`providers.ts` lists them, `providers.server.ts` runs them) and the shared run store (`jobs.server.ts`). Reading a job posting into its fields for the Add dialog (`job-details.server.ts`). The chat with Claude Code (`claude-chat.server.ts`) and its sign-in (`claude-auth.server.ts`). |
 | `app/lib/i18n/` | Interface translations. `messages/en.ts` is the source text; `es`, `fr`, `zh` and `ja` must have the same keys (TypeScript checks). Use `useT()` in components and `createTranslator(getLanguage())` on the server. Translated so far: the app shell and the Settings page. |
 | `app/lib/anvil-tools.server.ts` | The Anvil tools an AI agent can use, shared by the MCP server and the API-provider agent. |
 | `app/lib/resume-check.ts` | The resume check (rules from the resume-builder skill). |
 | `app/lib/job-match.ts` | The keyword match score between a resume and a job description. |
+| `app/lib/job-posting.ts` | A job posting's parts (description, responsibilities, location, work type, must-haves, nice-to-haves) and `jobPostingText`, which joins them for matching. |
 | `app/lib/import/` | Reads resumes: text from PDF, Word and web pages, and contact-detail detection. |
 | `app/lib/db/` | Storage: connection, migrations, validation, and functions for the profile and applications. Saving the profile records which sections changed that day (`activity.server.ts`). Server-only. |
 | `app/components/ui/` | Generated [shadcn/ui](https://ui.shadcn.com/) components (on Base UI). Don't add your own files here: add shadcn components with `pnpm dlx shadcn@latest add <component>`, and put Anvil's components in `app/components/` or a route's `components/`. See [`.claude/rules/shadcn-ui.md`](../.claude/rules/shadcn-ui.md). |

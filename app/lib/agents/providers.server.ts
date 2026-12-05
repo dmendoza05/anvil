@@ -408,3 +408,48 @@ export async function runProviderAgent(
     return result.error ? `Error: ${result.text}` : result.text
   }
 }
+
+// ---------- one-off questions ----------
+
+/**
+ * One question, one answer, no tools: for small jobs like reading a job
+ * posting. Returns the model's text; throws an Error worded for the user.
+ */
+export async function askProvider(
+  id: ProviderId,
+  model: string,
+  messages: { system: string; user: string },
+  signal: AbortSignal,
+): Promise<string> {
+  const provider = PROVIDERS[id]
+  const config = getProviderConfig(id)
+  if (!config) throw new Error(`${provider.name} isn't set up. Add it in Settings, under API keys.`)
+  let res: Response
+  try {
+    res = await fetch(`${config.baseUrl}/chat/completions`, {
+      method: "POST",
+      headers: headersFor(id, config.apiKey),
+      body: JSON.stringify({
+        model,
+        messages: [
+          { role: "system", content: messages.system },
+          { role: "user", content: messages.user },
+        ],
+      }),
+      signal,
+    })
+  } catch {
+    if (signal.aborted) throw new Error(`${model} took too long to answer. Try again.`)
+    throw new Error(
+      id === "ollama"
+        ? `Couldn't reach Ollama at ${config.baseUrl}. Is it running? Start it with "ollama serve".`
+        : `Couldn't reach ${provider.name}.`,
+    )
+  }
+  const body = (await res.json().catch(() => null)) as CompletionBody | null
+  const error = errorOf(body)
+  if (!res.ok || body?.error || !body?.choices?.length) {
+    throw new Error(explain(id, model, error.code ?? res.status, error.message))
+  }
+  return body.choices[0].message.content ?? ""
+}

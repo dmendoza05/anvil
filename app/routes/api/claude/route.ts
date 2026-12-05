@@ -2,8 +2,9 @@ import { data } from "react-router";
 import type { Route } from "./+types/route";
 
 import {
+  agentFromForm,
+  AgentUnavailableError,
   getAgentJob,
-  getAvailableAgents,
   isLocalUser,
   isSameOrigin,
   startAgentJob,
@@ -11,7 +12,6 @@ import {
   type AgentJob,
   type AgentTask,
 } from "~/lib/agents/jobs.server";
-import { isModelId, isProviderId, PROVIDERS } from "~/lib/agents/providers";
 
 function view(job: AgentJob) {
   const { id, agent, status, steps, result } = job;
@@ -48,18 +48,12 @@ export async function action({ request }: Route.ActionArgs) {
     throw data("Unknown task", { status: 400 });
   }
 
-  const available = await getAvailableAgents(request);
   let agent: AgentChoice;
-  const requested = form.get("agent");
-  if (isProviderId(requested)) {
-    const provider = available.providers.find((p) => p.id === requested);
-    if (!provider) throw data(`${PROVIDERS[requested].name} isn't set up`, { status: 400 });
-    const model = String(form.get("model") ?? "").trim() || provider.defaultModel;
-    if (!isModelId(model)) throw data("Bad model id", { status: 400 });
-    agent = { kind: "provider", provider: requested, model };
-  } else {
-    if (!available.claude) throw data("Claude Code isn't installed", { status: 400 });
-    agent = { kind: "claude" };
+  try {
+    agent = await agentFromForm(form, request);
+  } catch (error) {
+    if (error instanceof AgentUnavailableError) throw data(error.message, { status: 400 });
+    throw error;
   }
   return { job: view(startAgentJob(task, agent)) };
 }

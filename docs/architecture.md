@@ -45,6 +45,15 @@ when Anvil is opened on the same computer. API keys stay on the server: the brow
 only learns whether one is set. The Settings page writes them to `.env`
 (`app/lib/env-file.server.ts`), after checking each with its service, and only for the local user.
 
+The Add application dialog (URL, Text and Manual tabs) posts to the `/applications/new` action
+(`app/routes/applications/new/route.tsx`). From the URL or Text tab, Anvil first fetches the page
+(public addresses only, the same guard as the resume import) and asks the chosen agent, in one turn
+and with no tools at all, to split the posting into the job's fields
+(`app/lib/agents/job-details.server.ts`). The page is untrusted, so the worst it can do is fill the
+fields with nonsense, which the user can fix on the application's page. Claude Code runs this from a
+temporary folder, with `--tools=` and a JSON schema. "Add & tailor resume" then starts an ordinary
+tailoring run for the new application and opens its page following that run (`?claude=…`).
+
 ## Chat with Claude Code
 
 The chat panel (`app/components/app-shell/claude-chat.tsx`, endpoint `app/routes/api/chat/route.ts`) runs
@@ -71,6 +80,11 @@ the posting's skills and terms from a built-in vocabulary plus the skills in the
 profile, then reports the share the resume also contains. Keywords listed under "Nice to have"
 or "Preferred" count half. A keyword in neither vocabulary isn't scored. It scores the resume
 tailored for that job if there is one, otherwise the master resume.
+
+An application keeps its posting in parts: description, responsibilities, location, work type,
+must-haves and nice-to-haves. Matching and the job analysis read them joined into one text
+(`jobPostingText` in `app/lib/job-posting.ts`), with the must-haves under a "Requirements"
+heading and the nice-to-haves under "Nice to have", so those count half.
 
 ## Diagnostics
 

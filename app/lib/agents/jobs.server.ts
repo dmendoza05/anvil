@@ -17,7 +17,7 @@ import { getAllowEstimates, getLanguage } from "~/lib/db/index.server";
 import { DEFAULT_LANGUAGE, LANGUAGE_INFO } from "~/lib/i18n/languages";
 import type { AnvilToolName } from "~/lib/anvil-tools.server";
 import { getClaudeInstall, runClaudeCode } from "./claude-code.server";
-import { PROVIDER_IDS, PROVIDERS, type ProviderId } from "./providers";
+import { isModelId, isProviderId, PROVIDER_IDS, PROVIDERS, type ProviderId } from "./providers";
 import { getProviderConfig, runProviderAgent } from "./providers.server";
 
 export type AgentTask = { kind: "import" } | { kind: "tailor"; applicationId: number };
@@ -110,6 +110,27 @@ export function isSameOrigin(request: Request): boolean {
   const origin = request.headers.get("Origin");
   return origin !== null && origin === new URL(request.url).origin;
 }
+
+/**
+ * The agent a form asked for: agent=<provider id> (openai, ollama…) with an
+ * optional model, else Claude Code. Throws a message the user can act on when
+ * that agent can't run here.
+ */
+export async function agentFromForm(form: FormData, request: Request): Promise<AgentChoice> {
+  const available = await getAvailableAgents(request);
+  const requested = form.get("agent");
+  if (isProviderId(requested)) {
+    const provider = available.providers.find((p) => p.id === requested);
+    if (!provider) throw new AgentUnavailableError(`${PROVIDERS[requested].name} isn't set up.`);
+    const model = String(form.get("model") ?? "").trim() || provider.defaultModel;
+    if (!isModelId(model)) throw new AgentUnavailableError("That model id doesn't look right.");
+    return { kind: "provider", provider: requested, model };
+  }
+  if (!available.claude) throw new AgentUnavailableError("Claude Code isn't installed.");
+  return { kind: "claude" };
+}
+
+export class AgentUnavailableError extends Error {}
 
 const HEADLESS_NOTE = [
   "",

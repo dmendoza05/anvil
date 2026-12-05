@@ -1,5 +1,6 @@
 import type { DatabaseSync } from "node:sqlite";
 import { sampleProfile } from "./sample-data.server";
+import { localDayKey } from "../format-date";
 
 /**
  * Schema migrations, applied in order. The database's `user_version` pragma
@@ -210,7 +211,48 @@ const migrations: Array<(db: DatabaseSync) => void> = [
       );
     `);
   },
+
+  // 9: when the user started the application, sent it, and heard back
+  (db) => {
+    db.exec(`
+      -- Calendar days ("YYYY-MM-DD") the user gives, none in the future: when
+      -- they started on the application, when they finished the resume or sent
+      -- it, and when they got a response (a rejection or the next step).
+      ALTER TABLE applications ADD COLUMN started_on   TEXT;
+      ALTER TABLE applications ADD COLUMN submitted_on TEXT;
+      ALTER TABLE applications ADD COLUMN responded_on TEXT;
+    `);
+
+    // Existing applications were started the day they were added, in Anvil's
+    // timezone (the setting, else the zone the browser reported).
+    const setting = (key: string) =>
+      (db.prepare("SELECT value FROM app_settings WHERE key = ?").get(key) as { value: string } | undefined)?.value;
+    let timeZone = setting("timezone") ?? setting("timezone_detected");
+    try {
+      new Intl.DateTimeFormat("en-US", { timeZone });
+    } catch {
+      timeZone = undefined;
+    }
+    const rows = db.prepare("SELECT id, created_at FROM applications").all() as { id: number; created_at: string }[];
+    const update = db.prepare("UPDATE applications SET started_on = ? WHERE id = ?");
+    for (const row of rows) update.run(localDayKey(new Date(row.created_at), timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone), row.id);
+  },
+
+  // 10: the job posting in parts, besides its description
+  (db) => {
+    db.exec(`
+      -- What the posting says, split the way the Add application form asks for
+      -- it. job_description keeps the rest (the role and company intro,
+      -- benefits, salary). Matching reads them all together (jobPostingText).
+      ALTER TABLE applications ADD COLUMN responsibilities TEXT;
+      ALTER TABLE applications ADD COLUMN location         TEXT;
+      ALTER TABLE applications ADD COLUMN work_type        TEXT;
+      ALTER TABLE applications ADD COLUMN must_haves       TEXT;
+      ALTER TABLE applications ADD COLUMN nice_to_haves    TEXT;
+    `);
+  },
 ];
+
 
 /** How many migrations this version of the code knows about. */
 export const LATEST_SCHEMA_VERSION = migrations.length;

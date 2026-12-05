@@ -55,7 +55,7 @@ export function useCanRunAgent(): boolean {
  * The agent to run with, and for a provider the model: the choice saved in this
  * browser when that agent is available, else Claude Code, else the first provider.
  */
-function useAgentChoice() {
+export function useAgentChoice() {
   const agents = useAgents()
   const [saved, setSaved] = useState<{ agent: string | null; models: Partial<Record<ProviderId, string>> }>({
     agent: null,
@@ -222,7 +222,7 @@ export function AskClaudeButton({
  * installed) or one of the providers, and the provider's model. Hidden when
  * Claude Code is the only choice. The choice is saved in this browser.
  */
-function AgentPicker({ choice, disabled }: { choice: ReturnType<typeof useAgentChoice>; disabled: boolean }) {
+export function AgentPicker({ choice, disabled }: { choice: ReturnType<typeof useAgentChoice>; disabled: boolean }) {
   const { agents, agent, provider, model, setAgent, setModel } = choice
   const models = useFetcher<typeof modelsLoader>()
   const listId = useId()

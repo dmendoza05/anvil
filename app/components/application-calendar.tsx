@@ -4,7 +4,7 @@ import type { DayButtonProps } from "react-day-picker"
 
 import { Calendar, CalendarDayButton } from "~/components/ui/calendar"
 import { STATUS_LABELS, type ApplicationStatus } from "~/lib/application-status"
-import { localDayKey } from "~/lib/format-date"
+import { fromDayKey, localDayKey } from "~/lib/format-date"
 import { RESUME_ACTIVITY_PAGES, type ResumeActivitySection } from "~/lib/resume-activity"
 import type { loader as rootLoader } from "~/root"
 
@@ -14,33 +14,26 @@ export type CalendarEntry = {
   role: string
   status: ApplicationStatus
   archived: boolean
-  /** The local day the application was added, as "YYYY-MM-DD". */
+  /** The day the user started the application, as "YYYY-MM-DD". */
   day: string
 }
 
-/**
- * An application as the calendar needs it, grouped by day in Anvil's timezone
- * (getTimeZone()). Run it in the loader, so the server and the browser agree.
- */
-export function toCalendarEntry(timeZone: string) {
-  return (app: Parameters<typeof calendarEntry>[0]) => calendarEntry(app, timeZone)
-}
-
-function calendarEntry(app: {
+/** An application as the calendar needs it, on the day the user started it. Run it in the loader. */
+export function toCalendarEntry(app: {
   id: number
   company: string
   role: string
   status: ApplicationStatus
-  createdAt: string
+  startedOn: string
   archivedAt: string | null
-}, timeZone: string): CalendarEntry {
+}): CalendarEntry {
   return {
     id: app.id,
     company: app.company,
     role: app.role,
     status: app.status,
     archived: app.archivedAt !== null,
-    day: localDayKey(new Date(app.createdAt), timeZone),
+    day: app.startedOn,
   }
 }
 
@@ -51,12 +44,6 @@ export type ResumeActivityEntry = {
   section: ResumeActivitySection
   /** How many saves changed the section that day. */
   edits: number
-}
-
-/** "2026-12-02" back to a Date at local midnight. */
-function fromDayKey(key: string): Date {
-  const [y, m, d] = key.split("-").map(Number)
-  return new Date(y, m - 1, d)
 }
 
 type DayMarks = { applications: number; resume: boolean }

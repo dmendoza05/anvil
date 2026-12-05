@@ -3,7 +3,7 @@ import { data, Form, Link, redirect, useSearchParams } from "react-router"
 import type { Route } from "./+types/route"
 import { IconArchive, IconArchiveOff, IconCircleCheck, IconTrash } from "@tabler/icons-react"
 
-import { ApplicationForm } from "~/routes/applications/components/application-form"
+import { ApplicationForm } from "~/components/application-form"
 import { AppShell } from "~/components/app-shell/app-shell"
 import { friendlyProfileError, ProfileEditor } from "~/components/profile-editor"
 import { DiffLegend, ResumePreview } from "~/components/resume-preview/resume-preview"
@@ -39,6 +39,7 @@ import type { Profile } from "~/lib/db/profile.server"
 import { STATUS_LABELS } from "~/lib/application-status"
 import { formatDate } from "~/lib/format-date"
 import { matchJob, prioritizeForJob } from "~/lib/job-match"
+import { jobPostingText } from "~/lib/job-posting"
 
 /**
  * One page per job application: its tailored resume (with a live preview and a
@@ -64,6 +65,7 @@ export async function loader({ params, request }: Route.LoaderArgs) {
   const app = getApplication(parseId(params.id))
   if (!app) throw data("Not found", { status: 404 })
   const { resume, ...application } = app
+  const posting = jobPostingText(app)
   const profile = getProfile()
   const claudeAvailable = isLocalUser(request)
 
@@ -74,14 +76,14 @@ export async function loader({ params, request }: Route.LoaderArgs) {
     archived: app.archivedAt ? formatDate(app.archivedAt, getTimeZone()) : null,
     hasProfile: Boolean(profile),
     tailoring:
-      profile && app.jobDescription
+      profile && posting
         ? {
-            jobDescription: app.jobDescription,
+            jobDescription: posting,
             // The saved tailored resume, or a fresh draft: the master resume with
             // what the posting asks for moved to the front.
-            initial: resume ?? prioritizeForJob(profile, app.jobDescription),
+            initial: resume ?? prioritizeForJob(profile, posting),
             saved: Boolean(resume),
-            masterScore: matchJob(profile, app.jobDescription)?.score ?? null,
+            masterScore: matchJob(profile, posting)?.score ?? null,
             /** For the before/after comparison. */
             master: profile,
             /** A Claude run already tailoring this application (another tab, or before a reload). */

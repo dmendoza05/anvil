@@ -5,7 +5,8 @@ import { IconPlus } from "@tabler/icons-react"
 import { AppShell } from "~/components/app-shell/app-shell"
 import { Button } from "~/components/ui/button"
 import { APPLICATION_STATUSES, STATUS_LABELS } from "~/lib/application-status"
-import { getProfile, getTimeZone, listApplications, listResumeActivity } from "~/lib/db/index.server"
+import { getProfile, listApplications, listResumeActivity } from "~/lib/db/index.server"
+import { AddApplicationDialog } from "~/components/add-application-dialog"
 import { ApplicationCalendar, toCalendarEntry } from "~/components/application-calendar"
 
 export function meta({}: Route.MetaArgs) {
@@ -24,7 +25,7 @@ export function loader() {
     counts,
     recent: applications.slice(0, 5).map(({ id, company, role, status }) => ({ id, company, role, status })),
     // Archived ones too: the calendar is a record of when each job was added.
-    calendar: listApplications(undefined, { archived: "include" }).map(toCalendarEntry(getTimeZone())),
+    calendar: listApplications(undefined, { archived: "include" }).map(toCalendarEntry),
     // Which parts of the master resume changed on which day.
     resumeActivity: listResumeActivity(),
   }
@@ -42,10 +43,6 @@ export default function Dashboard({ loaderData }: Route.ComponentProps) {
             Track the jobs you're applying to. Everything is saved on this machine.
           </p>
         </div>
-        <Button nativeButton={false} render={<Link to="/applications/new" />}>
-          <IconPlus />
-          Add application
-        </Button>
       </header>
 
       {!profileName && (
@@ -62,7 +59,18 @@ export default function Dashboard({ loaderData }: Route.ComponentProps) {
         </section>
       )}
 
-      <section className="grid gap-4 sm:grid-cols-3">
+      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <AddApplicationDialog
+          trigger={
+            <button
+              type="button"
+              className="flex flex-col items-center justify-center gap-2 rounded-xl bg-emerald-600 p-4 text-sm font-medium text-white transition-colors outline-none hover:bg-emerald-700 focus-visible:ring-3 focus-visible:ring-emerald-600/50 dark:hover:bg-emerald-500"
+            >
+              <IconPlus className="size-6" />
+              Add application
+            </button>
+          }
+        />
         {APPLICATION_STATUSES.map((s) => (
           <Link
             key={s}
@@ -87,9 +95,13 @@ export default function Dashboard({ loaderData }: Route.ComponentProps) {
         {recent.length === 0 ? (
           <p className="p-6 text-center text-sm text-muted-foreground">
             No applications yet.{" "}
-            <Link to="/applications/new" className="underline underline-offset-4">
-              Add the first job you're applying to
-            </Link>
+            <AddApplicationDialog
+              trigger={
+                <button type="button" className="underline underline-offset-4">
+                  Add the first job you're applying to
+                </button>
+              }
+            />
             .
           </p>
         ) : (

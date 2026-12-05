@@ -16,6 +16,7 @@ import { SKILL_RATING_LABELS } from "./skill-ratings";
 import { checkResume } from "./resume-check";
 import { numbersRule } from "./claude-prompts";
 import { analyzeJob } from "./job-analysis";
+import { jobPostingText } from "./job-posting";
 import { findBulletsMissingNumbers, undeclaredNumbers, type DeclaredNumber } from "./resume-numbers";
 
 // ---------- schemas (what the model sees as each tool's parameters) ----------
@@ -23,6 +24,26 @@ import { findBulletsMissingNumbers, undeclaredNumbers, type DeclaredNumber } fro
 const statusSchema = z
   .enum(APPLICATION_STATUSES)
   .describe("wip: work in progress (not applied yet), pending: applied and waiting, rejected: turned down");
+
+/** A calendar day the user gives; never in the future. */
+const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "A date like 2026-12-05");
+
+/**
+ * The job posting, in the parts the app's form has. Copy the posting's own
+ * words into them; each part is optional. `nullable`: for updates, where null
+ * removes a part.
+ */
+function postingInput(nullable: boolean) {
+  const text = (describe: string) => (nullable ? z.string().nullable() : z.string()).optional().describe(describe);
+  return {
+    jobDescription: text("The posting's text that isn't in another part: the role and company intro, benefits, salary. Or the whole posting, if you don't split it"),
+    responsibilities: text("What the job involves, as the posting lists it"),
+    location: text('Where the job is, e.g. "Austin, TX" or "Remote (US)"'),
+    workType: text('e.g. "Remote", "Hybrid", "On-site", "Full-time", "Contract"'),
+    mustHaves: text("The required qualifications"),
+    niceToHaves: text("The preferred or nice-to-have qualifications"),
+  };
+}
 
 export const profileSchema = z.object({
   name: z.string().describe("Full name"),
@@ -105,9 +126,12 @@ function summarize(app: ReturnType<typeof db.listApplications>[number]) {
     role: app.role,
     status: app.status,
     jobUrl: app.jobUrl,
-    hasJobDescription: Boolean(app.jobDescription),
+    hasJobDescription: jobPostingText(app) !== null,
     hasTailoredResume: Boolean(app.resume),
     archived: app.archivedAt !== null,
+    startedOn: app.startedOn,
+    submittedOn: app.submittedOn,
+    respondedOn: app.respondedOn,
     updatedAt: app.updatedAt,
   };
 }
@@ -233,7 +257,8 @@ export const ANVIL_TOOLS = {
 
   get_application: tool({
     title: "Get application",
-    description: "Read one application in full, including the job description and the tailored resume if there is one.",
+    description:
+      "Read one application in full, including the tailored resume if there is one. The job posting is in parts: jobDescription (the intro, benefits, salary, or the whole posting), responsibilities, location, workType, mustHaves (required) and niceToHaves (preferred).",
     input: { id },
     annotations: { readOnlyHint: true },
     run: ({ id }) => db.getApplication(id) ?? notFound(id),
@@ -246,8 +271,11 @@ export const ANVIL_TOOLS = {
       company: z.string(),
       role: z.string(),
       jobUrl: z.string().optional().describe("Link to the job posting (http or https)"),
-      jobDescription: z.string().optional().describe("Full text of the job posting"),
+      ...postingInput(false),
       status: statusSchema.optional().describe("Defaults to pending"),
+      startedOn: day.optional().describe("When the user started on it. Defaults to today"),
+      submittedOn: day.optional().describe("When the user finished the resume or sent the application"),
+      respondedOn: day.optional().describe("When the user heard back: a rejection or the next step"),
     },
     run: (input) => summarize(db.createApplication(input)),
   }),
@@ -260,8 +288,11 @@ export const ANVIL_TOOLS = {
       company: z.string().optional(),
       role: z.string().optional(),
       jobUrl: z.string().nullable().optional().describe("null removes the link"),
-      jobDescription: z.string().nullable().optional().describe("null removes the description"),
+      ...postingInput(true),
       status: statusSchema.optional(),
+      startedOn: day.optional().describe("When the user started on it"),
+      submittedOn: day.nullable().optional().describe("When the user sent it; null removes the date"),
+      respondedOn: day.nullable().optional().describe("When the user heard back; null removes the date"),
     },
     annotations: { idempotentHint: true },
     run: ({ id, ...changes }) => {
@@ -339,12 +370,13 @@ export const ANVIL_TOOLS = {
     annotations: { readOnlyHint: true },
     run: ({ applicationId }) => {
       const app = db.getApplication(applicationId) ?? notFound(applicationId);
-      if (!app.jobDescription) {
+      const posting = jobPostingText(app);
+      if (!posting) {
         throw new ToolError("That application has no job description. Ask the user for it and save it with update_application.");
       }
       const profile = db.getProfile();
       if (!profile) throw new ToolError("No profile saved yet.");
-      return { company: app.company, role: app.role, ...analyzeJob(profile, app.role, app.jobDescription, db.listRatedSkills()) };
+      return { company: app.company, role: app.role, ...analyzeJob(profile, app.role, posting, db.listRatedSkills()) };
     },
   }),
 
@@ -359,13 +391,14 @@ export const ANVIL_TOOLS = {
     annotations: { readOnlyHint: true },
     run: ({ applicationId, resume }) => {
       const app = db.getApplication(applicationId) ?? notFound(applicationId);
-      if (!app.jobDescription) {
+      const posting = jobPostingText(app);
+      if (!posting) {
         throw new ToolError("That application has no job description. Ask the user for it and save it with update_application.");
       }
       const target = resume ?? app.resume ?? db.getProfile();
       if (!target) throw new ToolError("No profile saved yet.");
       const scored = resume ? "draft" : app.resume ? "tailored resume" : "master profile";
-      const match = matchJob(db.parseProfile(target), app.jobDescription);
+      const match = matchJob(db.parseProfile(target), posting);
       return match
         ? { scored, ...match }
         : { scored, score: null, message: "The job description names no skills Anvil recognizes, so there is no score." };

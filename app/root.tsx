@@ -42,6 +42,8 @@ export async function loader({ request }: Route.LoaderArgs) {
     allowEstimates: getAllowEstimates(),
     /** For "Give feedback": which Anvil this is. */
     version: APP_VERSION,
+    /** Whether there's a master resume yet: tailoring needs one. */
+    hasProfile: profile !== null,
     /** The master resume's diagnostics, counted by the page that fixes them, for the sidebar. Rerun after every action. */
     diagnostics: profile ? countFindingsByPage(checkResume(profile)) : {},
   };

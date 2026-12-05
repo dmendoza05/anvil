@@ -22,3 +22,9 @@ export function localDayKey(date: Date, timeZone?: string): string {
   const pad = (n: number) => String(n).padStart(2, "0")
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
 }
+
+/** "2026-12-02" back to a Date at local midnight, the way a date picker gives days. */
+export function fromDayKey(key: string): Date {
+  const [y, m, d] = key.split("-").map(Number)
+  return new Date(y, m - 1, d)
+}
