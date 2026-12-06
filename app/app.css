@@ -105,6 +105,59 @@ html:has([data-landing])::view-transition-new(root) {
   }
 }
 
+/*
+ * A button whose task is still running (the chat button while Claude
+ * answers): a bright streak travels around its border, looping until the
+ * task ends. A conic gradient spun behind a border-shaped mask; --run-angle
+ * is registered so it can animate. With reduced motion the border stays lit
+ * and doesn't move.
+ */
+@property --run-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+
+@keyframes run-border-spin {
+  to {
+    --run-angle: 360deg;
+  }
+}
+
+/* The element must be positioned (relative, fixed...). --run-inset moves the ring: the default sits on the border, more negative puts it outside. */
+.run-border {
+  isolation: isolate;
+}
+
+.run-border::before {
+  content: "";
+  position: absolute;
+  inset: var(--run-inset, -2.5px);
+  z-index: -1;
+  padding: 4.5px;
+  border-radius: inherit;
+  background: conic-gradient(
+    from var(--run-angle),
+    transparent 0deg 200deg,
+    color-mix(in oklab, var(--primary) 40%, transparent) 260deg,
+    var(--primary) 330deg,
+    color-mix(in oklab, var(--primary) 30%, white) 350deg,
+    transparent 360deg
+  );
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  animation: run-border-spin 1.8s linear infinite;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .run-border::before {
+    animation: none;
+    background: var(--primary);
+  }
+}
+
 @theme inline {
   --font-heading: var(--font-sans);
   --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif,

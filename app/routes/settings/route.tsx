@@ -29,6 +29,7 @@ import {
 import { isSafeEnvValue, writeEnvFile } from "~/lib/env-file.server"
 import { formatBytes } from "~/lib/format-bytes"
 import { createTranslator, useT, type Translator } from "~/lib/i18n"
+import { useClaudeChatAvailable } from "~/components/app-shell/claude-chat"
 import { AgentsSection } from "./components/agents-section"
 import { GeneralSection } from "./components/general-section"
 import { ApiKeysSection } from "./components/api-keys-section"
@@ -221,11 +222,12 @@ export default function SettingsPage({ loaderData }: Route.ComponentProps) {
     if (addingReady) cancel()
   }, [addingReady])
   const adder = { shown, adding, onAdd: start, onCancel: cancel }
+  const chatAvailable = useClaudeChatAvailable()
 
   return (
     <AppShell crumbs={[{ label: t("settings.title") }]}>
       <div className="mx-auto flex w-full max-w-5xl flex-col gap-x-10 gap-y-4 lg:grid lg:grid-cols-[13rem_minmax(0,1fr)]">
-        <SettingsNav groups={settingsNav(t, local, shown)} className="lg:pt-1" />
+        <SettingsNav groups={settingsNav(t, local, shown, chatAvailable)} className="lg:pt-1" />
         <div className="flex min-w-0 flex-col gap-8">
           <header>
             <h1 className="text-2xl font-semibold">{t("settings.title")}</h1>

@@ -36,6 +36,8 @@ export const es: Messages = {
     darkMode: "Modo oscuro",
     chat: "Chatear con Claude",
     chatShort: "Chat",
+    chatWorking: "Claude está respondiendo",
+    chatFinished: "Claude terminó de responder",
   },
 
   menu: {
@@ -87,6 +89,7 @@ export const es: Messages = {
     general: "General",
     timezone: "Zona horaria",
     estimates: "Cifras estimadas",
+    chatButtons: "Botones del chat",
     agents: "Agentes de IA",
     providers: "Proveedores de API",
     apiKeys: "Claves de API",
@@ -110,6 +113,23 @@ export const es: Messages = {
     auto: "Automática ({zone})",
     autoPlain: "Automática",
     hint: "La opción automática sigue la zona horaria de este navegador y cambia con ella cuando viajas.",
+  },
+
+  chatButtons: {
+    title: "Botones de chat con Claude",
+    description: "Dónde se muestran los botones que abren el chat con Claude.",
+    both: "Ambos botones",
+    header: "Solo el botón de arriba",
+    corner: "Solo el botón de abajo",
+    bubble: {
+      title: "Cuándo se muestra el botón de abajo",
+      always: "Siempre",
+      chat: "Cuando hay una conversación",
+      activity: "Solo mientras Claude trabaja o tiene una respuesta nueva",
+      alwaysHint: "Se muestra siempre que el chat está cerrado.",
+      chatHint: "Se muestra cuando ya has chateado, para volver a la conversación.",
+      activityHint: "Se muestra mientras Claude responde y hasta que leas su respuesta. Después se oculta.",
+    },
   },
 
   estimates: {

@@ -15,6 +15,8 @@ import { APP_VERSION } from "~/lib/app-version.server";
 import {
   getActiveProfileId,
   getAllowEstimates,
+  getChatBubble,
+  getChatButtons,
   getLanguage,
   getProfile,
   getTimeZoneSetting,
@@ -49,6 +51,10 @@ export async function loader({ request }: Route.LoaderArgs) {
     timeZone: getTimeZoneSetting(),
     /** Whether agents may estimate numbers the user hasn't given (Settings → General). */
     allowEstimates: getAllowEstimates(),
+    /** Which "Chat with Claude" buttons show (Settings → General). */
+    chatButtons: getChatButtons(),
+    /** When the corner chat button shows, if picked (Settings → General). */
+    chatBubble: getChatBubble(),
     /** For "Give feedback": which Anvil this is. */
     version: APP_VERSION,
     /** Whether there's a resume yet: tailoring needs one. */

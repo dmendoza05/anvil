@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { useFetcher, useMatches, useRevalidator, useRouteLoaderData } from "react-router"
 import {
   IconAlertTriangle,
@@ -12,10 +12,13 @@ import {
   IconShieldQuestion,
 } from "@tabler/icons-react"
 
+import { cn } from "cn"
+
 import { Button } from "~/components/ui/button"
 import { Input } from "~/components/ui/input"
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "~/components/ui/sheet"
 import { Textarea } from "~/components/ui/textarea"
+import { chatBubbleRule, DEFAULT_CHAT_BUTTONS } from "~/lib/chat-buttons"
 import { useT } from "~/lib/i18n"
 import type { loader as rootLoader } from "~/root"
 import type { ChatPermissionView, ChatView } from "~/routes/api/chat/route"
@@ -55,9 +58,63 @@ export function openClaudeChat(draft?: string) {
   window.dispatchEvent(new CustomEvent<{ draft?: string }>(OPEN_EVENT, { detail: { draft } }))
 }
 
+/** The chat the open panel shows: whether Claude is answering in it, and whether it has any messages yet. */
+type OnActivity = (chatId: number, running: boolean, hasMessages: boolean) => void
+
+/**
+ * Whether Claude is answering in a chat, kept by the header button so it
+ * survives the panel closing. The open panel reports each chat it shows
+ * starting or stopping; while the panel is closed, this checks on the chat
+ * itself. An answer that ends with the panel closed leaves `finished` set
+ * (and reloads the page's data, as the panel would) until the panel opens.
+ * `hasChat` is whether the last chat the panel showed has messages: a
+ * conversation to get back to.
+ */
+function useChatActivity(open: boolean) {
+  // The chat Claude is answering in, if any.
+  const [active, setActive] = useState<number | null>(null)
+  const [finished, setFinished] = useState(false)
+  const [hasChat, setHasChat] = useState(false)
+  const poll = useFetcher<ChatView>()
+  const { load } = poll
+  const { revalidate } = useRevalidator()
+
+  const onActivity = useCallback<OnActivity>((chatId, running, hasMessages) => {
+    setHasChat(hasMessages)
+    if (running) setActive(chatId)
+    else setActive((now) => (now === chatId ? null : now))
+  }, [])
+
+  // Closed while Claude answers: check on the chat until it's done.
+  useEffect(() => {
+    if (open || active === null || poll.state !== "idle") return
+    const fresh = poll.data?.chat?.id === active
+    if (fresh && !poll.data!.running) {
+      setActive(null)
+      setFinished(true)
+      revalidate()
+      return
+    }
+    const t = setTimeout(() => load(`/api/chat?chat=${active}`), fresh ? POLL_MS : 0)
+    return () => clearTimeout(t)
+  }, [open, active, poll.state, poll.data, load, revalidate])
+
+  // Opening the panel shows the answer: nothing left to point out.
+  useEffect(() => {
+    if (open) setFinished(false)
+  }, [open])
+
+  return { working: active !== null, finished, hasChat, onActivity }
+}
+
 /**
  * The header button that opens a chat with Claude Code. Shown only when
  * Anvil is open on this computer with Claude Code installed and turned on.
+ * While Claude answers, a streak runs around its border; an answer that
+ * ends while the panel is closed leaves a bouncing dot on it until it's opened.
+ * With a conversation going and the panel closed, a round button in the
+ * bottom-right corner opens it too (ChatBubble). Settings → General picks
+ * which of the two show, and when the corner one does (chatBubbleRule).
  */
 export function ClaudeChatButton() {
   const t = useT()
@@ -65,6 +122,14 @@ export function ClaudeChatButton() {
   const [open, setOpen] = useState(false)
   // A message another part of the page asked to start with (openClaudeChat).
   const [draft, setDraft] = useState<string>()
+  const { working, finished, hasChat, onActivity } = useChatActivity(open)
+  const root = useRouteLoaderData<typeof rootLoader>("root")
+  const buttons = root?.chatButtons ?? DEFAULT_CHAT_BUTTONS
+  const bubble = chatBubbleRule(root?.chatBubble ?? null, buttons)
+  const showHeader = buttons !== "corner"
+  const showCorner =
+    buttons !== "header" &&
+    (bubble === "always" || working || finished || (bubble === "chat" && hasChat))
 
   useEffect(() => {
     const onOpen = (e: Event) => {
@@ -77,26 +142,77 @@ export function ClaudeChatButton() {
 
   if (!claude) return null
   return (
-    <Sheet
-      open={open}
-      onOpenChange={(next) => {
-        setOpen(next)
-        if (!next) setDraft(undefined)
-      }}
-    >
-      <SheetTrigger render={<Button variant="outline" size="sm" />}>
-        <IconMessageCircle />
-        <span className="hidden sm:inline">{t("shell.chat")}</span>
-        <span className="sm:hidden">{t("shell.chatShort")}</span>
-      </SheetTrigger>
-      <SheetContent side="right" className="w-full gap-0 data-[side=right]:sm:max-w-lg">
-        {open && <ChatPanel initialDraft={draft} />}
-      </SheetContent>
-    </Sheet>
+    <>
+      <Sheet
+        open={open}
+        onOpenChange={(next) => {
+          setOpen(next)
+          if (!next) setDraft(undefined)
+        }}
+      >
+        {showHeader && (
+          <SheetTrigger render={<Button variant="outline" size="sm" className={cn("relative", working && "run-border")} />}>
+            <IconMessageCircle />
+            <span className="hidden sm:inline">{t("shell.chat")}</span>
+            <span className="sm:hidden">{t("shell.chatShort")}</span>
+            {working && <span className="sr-only">{t("shell.chatWorking")}</span>}
+            {finished && (
+              <>
+                <span
+                  aria-hidden
+                  className="absolute -top-1.5 -end-1.5 size-3.5 animate-bounce rounded-full bg-destructive ring-2 ring-background"
+                />
+                <span className="sr-only">{t("shell.chatFinished")}</span>
+              </>
+            )}
+          </SheetTrigger>
+        )}
+        <SheetContent side="right" className="w-full gap-0 data-[side=right]:sm:max-w-lg">
+          {open && <ChatPanel initialDraft={draft} onActivity={onActivity} />}
+        </SheetContent>
+      </Sheet>
+      {!open && showCorner && (
+        <ChatBubble working={working} finished={finished} onOpen={() => setOpen(true)} />
+      )}
+    </>
   )
 }
 
-function ChatPanel({ initialDraft }: { initialDraft?: string }) {
+/**
+ * The round button in the bottom-right corner, back to the conversation.
+ * While Claude answers, the same streak as the header button runs around it
+ * (just outside its edge, where it shows against the page); after, a bouncing
+ * dot if the answer ended while the panel was closed.
+ */
+function ChatBubble({ working, finished, onOpen }: { working: boolean; finished: boolean; onOpen: () => void }) {
+  const t = useT()
+  const label = working ? t("shell.chatWorking") : finished ? t("shell.chatFinished") : t("shell.chat")
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      aria-label={label}
+      title={label}
+      className={cn(
+        "fixed end-6 bottom-6 z-40 flex size-14 items-center justify-center rounded-full outline-none",
+        "animate-in fade-in-0 zoom-in-75 duration-200",
+        "transition-transform hover:scale-105 active:scale-95 focus-visible:ring-3 focus-visible:ring-ring/40",
+        "bg-primary text-primary-foreground shadow-lg shadow-primary/30",
+        working && "run-border [--run-inset:-8px]",
+      )}
+    >
+      <IconMessageCircle className="size-6" />
+      {finished && (
+        <span
+          aria-hidden
+          className="absolute -top-0.5 -end-0.5 size-4 animate-bounce rounded-full bg-destructive ring-3 ring-background"
+        />
+      )}
+    </button>
+  )
+}
+
+function ChatPanel({ initialDraft, onActivity }: { initialDraft?: string; onActivity: OnActivity }) {
   const context = useChatContext()
   const login = useFetcher<ClaudeLoginView>({ key: "claude-login" })
   const { load: loadLogin } = login
@@ -131,6 +247,7 @@ function ChatPanel({ initialDraft }: { initialDraft?: string }) {
           context={context}
           account={auth}
           initialDraft={initialDraft}
+          onActivity={onActivity}
         />
       ) : (
         <SignIn view={login.data} fetcher={login} />
@@ -236,11 +353,14 @@ function Conversation({
   context,
   account,
   initialDraft,
+  onActivity,
 }: {
   context: ChatContext
   account: ClaudeLoginView["auth"]
   /** A message to start with in the box, unsent. */
   initialDraft?: string
+  /** Told when Claude starts or stops answering, so the header button can show it. */
+  onActivity: OnActivity
 }) {
   const fetcher = useFetcher<ChatView>()
   const { load, submit } = fetcher
@@ -273,6 +393,11 @@ function Conversation({
       revalidate()
     }
   }, [running, chatId, fetcher.state, view, load, revalidate])
+
+  // Tell the header button, which keeps track once the panel closes.
+  useEffect(() => {
+    if (chatId !== null) onActivity(chatId, running, (view?.messages.length ?? 0) > 0)
+  }, [chatId, running, view?.messages.length, onActivity])
 
   // Keep the newest message in view.
   const last = view?.messages.at(-1)

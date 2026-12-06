@@ -38,6 +38,8 @@ export const en = {
     darkMode: "Dark mode",
     chat: "Chat with Claude",
     chatShort: "Chat",
+    chatWorking: "Claude is answering",
+    chatFinished: "Claude finished answering",
   },
 
   menu: {
@@ -89,6 +91,7 @@ export const en = {
     general: "General",
     timezone: "Timezone",
     estimates: "Estimated numbers",
+    chatButtons: "Chat buttons",
     agents: "AI agents",
     providers: "API providers",
     apiKeys: "API keys",
@@ -111,6 +114,23 @@ export const en = {
     auto: "Auto ({zone})",
     autoPlain: "Auto",
     hint: "Auto follows this browser's timezone, and changes with it when you travel.",
+  },
+
+  chatButtons: {
+    title: "Chat with Claude buttons",
+    description: "Where the buttons that open the chat with Claude show.",
+    both: "Both buttons",
+    header: "Only the top button",
+    corner: "Only the bottom button",
+    bubble: {
+      title: "When the bottom button shows",
+      always: "Always",
+      chat: "When there's a conversation",
+      activity: "Only while Claude works or has a new reply",
+      alwaysHint: "Shown whenever the chat is closed.",
+      chatHint: "Shown once you've chatted, so you can get back to the conversation.",
+      activityHint: "Shown while Claude answers, and until you've read its reply. Then it hides.",
+    },
   },
 
   estimates: {

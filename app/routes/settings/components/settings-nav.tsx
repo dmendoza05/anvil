@@ -9,6 +9,7 @@ export const SETTINGS_IDS = {
   general: "settings-general",
   timezone: "settings-timezone",
   estimates: "settings-estimates",
+  chatButtons: "settings-chat-buttons",
   agents: "settings-agents",
   claudeCode: "settings-claude-code",
   providers: "settings-providers",
@@ -30,9 +31,10 @@ type NavGroup = NavItem & { items: NavItem[] }
 
 /**
  * What the nav lists. The agent cards only show on the computer Anvil runs on,
- * and API keys only lists the providers on the page (`providers`).
+ * and API keys only lists the providers on the page (`providers`). The chat
+ * buttons card only shows when the chat is available (`chat`).
  */
-export function settingsNav(t: Translator, local: boolean, providers: ProviderId[]): NavGroup[] {
+export function settingsNav(t: Translator, local: boolean, providers: ProviderId[], chat: boolean): NavGroup[] {
   return [
     {
       id: SETTINGS_IDS.general,
@@ -40,6 +42,7 @@ export function settingsNav(t: Translator, local: boolean, providers: ProviderId
       items: [
         { id: SETTINGS_IDS.timezone, label: t("settingsNav.timezone") },
         { id: SETTINGS_IDS.estimates, label: t("settingsNav.estimates") },
+        ...(chat ? [{ id: SETTINGS_IDS.chatButtons, label: t("settingsNav.chatButtons") }] : []),
       ],
     },
     {

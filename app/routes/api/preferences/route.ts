@@ -2,7 +2,8 @@ import { data } from "react-router";
 import type { Route } from "./+types/route";
 
 import { isSameOrigin } from "~/lib/agents/jobs.server";
-import { setAllowEstimates, setDetectedTimeZone, setLanguage, setTimeZone } from "~/lib/db/index.server";
+import { setAllowEstimates, setChatBubble, setChatButtons, setDetectedTimeZone, setLanguage, setTimeZone } from "~/lib/db/index.server";
+import { isChatBubble, isChatButtons } from "~/lib/chat-buttons";
 import { isLanguage } from "~/lib/i18n/languages";
 import { isTimeZone } from "~/lib/locale";
 
@@ -13,6 +14,8 @@ import { isTimeZone } from "~/lib/locale";
  * - intent=detected-timezone, zone=<the browser's zone>, sent in auto mode
  * - intent=language, language=<en, es, fr, zh or ja>
  * - intent=estimates, allow=on|off: whether agents may estimate numbers
+ * - intent=chat-buttons, buttons=both|header|corner: which "Chat with Claude" buttons show
+ * - intent=chat-bubble, bubble=always|chat|activity: when the corner chat button shows
  */
 export async function action({ request }: Route.ActionArgs) {
   if (!isSameOrigin(request)) throw data("Forbidden", { status: 403 });
@@ -40,6 +43,18 @@ export async function action({ request }: Route.ActionArgs) {
       const allow = form.get("allow");
       if (allow !== "on" && allow !== "off") throw data("Expected on or off", { status: 400 });
       setAllowEstimates(allow === "on");
+      return { ok: true };
+    }
+    case "chat-buttons": {
+      const buttons = form.get("buttons");
+      if (!isChatButtons(buttons)) throw data("Expected both, header or corner", { status: 400 });
+      setChatButtons(buttons);
+      return { ok: true };
+    }
+    case "chat-bubble": {
+      const bubble = form.get("bubble");
+      if (!isChatBubble(bubble)) throw data("Expected always, chat or activity", { status: 400 });
+      setChatBubble(bubble);
       return { ok: true };
     }
     default:

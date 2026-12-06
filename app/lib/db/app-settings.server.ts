@@ -2,12 +2,13 @@ import { getDb } from "./client.server";
 import { DEFAULT_LANGUAGE, isLanguage, type Language } from "../i18n/languages";
 import { isTimeZone, type TimeZoneSetting } from "../locale";
 import { TARGET_ROLE_MAX } from "../target-role";
+import { DEFAULT_CHAT_BUTTONS, isChatBubble, isChatButtons, type ChatBubble, type ChatButtons } from "../chat-buttons";
 
 // Settings for this Anvil, stored with the data rather than in a cookie, so the
 // web app, background agent runs and the MCP server agree on them. Relative
 // imports only: the MCP server loads the db layer outside Vite.
 
-type Key = "timezone" | "timezone_detected" | "language" | "estimate_numbers" | "target_role";
+type Key = "timezone" | "timezone_detected" | "language" | "estimate_numbers" | "target_role" | "chat_buttons" | "chat_bubble";
 
 function read(key: Key): string | null {
   const row = getDb().prepare("SELECT value FROM app_settings WHERE key = ?").get(key) as { value: string } | undefined;
@@ -77,6 +78,25 @@ export function setAllowEstimates(allow: boolean) {
   write("estimate_numbers", allow ? "1" : null);
 }
 
+/** Which "Chat with Claude" buttons show: the header one, the corner one, or both (the default). */
+export function getChatButtons(): ChatButtons {
+  const value = read("chat_buttons");
+  return isChatButtons(value) ? value : DEFAULT_CHAT_BUTTONS;
+}
+
+export function setChatButtons(buttons: ChatButtons) {
+  write("chat_buttons", buttons === DEFAULT_CHAT_BUTTONS ? null : buttons);
+}
+
+/** When the corner chat button shows; null when never picked (see chatBubbleRule). */
+export function getChatBubble(): ChatBubble | null {
+  const value = read("chat_bubble");
+  return isChatBubble(value) ? value : null;
+}
+
+export function setChatBubble(bubble: ChatBubble) {
+  write("chat_bubble", bubble);
+}
 
 /** The role or job the user is looking for, from onboarding; null when they haven't said. */
 export function getTargetRole(): string | null {

@@ -1,11 +1,14 @@
 import { useId, useMemo } from "react"
-import { useFetcher } from "react-router"
+import { useFetcher, useRouteLoaderData } from "react-router"
 
 import { PREFERENCES_ACTION } from "~/components/app-shell/sidebar/sidebar-preferences"
 import { Label } from "~/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "~/components/ui/select"
 import { Switch } from "~/components/ui/switch"
+import { useClaudeChatAvailable } from "~/components/app-shell/claude-chat"
+import { CHAT_BUBBLE, CHAT_BUTTONS, chatBubbleRule, DEFAULT_CHAT_BUTTONS, isChatBubble, isChatButtons } from "~/lib/chat-buttons"
 import { useT } from "~/lib/i18n"
+import type { loader as rootLoader } from "~/root"
 import { timeZoneLabel, timeZoneOptions, type TimeZoneSetting } from "~/lib/locale"
 import { SettingsCard, SettingsSection } from "./settings-card"
 import { SETTINGS_IDS } from "./settings-nav"
@@ -19,6 +22,7 @@ export function GeneralSection({ timeZone, allowEstimates }: { timeZone: TimeZon
     <SettingsSection id={SETTINGS_IDS.general} title={t("general.title")} description={t("general.description")}>
       <TimeZoneCard setting={timeZone} />
       <EstimatesCard allow={allowEstimates} />
+      <ChatButtonsCard />
     </SettingsSection>
   )
 }
@@ -103,6 +107,82 @@ function EstimatesCard({ allow }: { allow: boolean }) {
       }
     >
       <p className="text-xs text-muted-foreground">{checked ? t("estimates.onHint") : t("estimates.offHint")}</p>
+    </SettingsCard>
+  )
+}
+
+/**
+ * Which "Chat with Claude" buttons show: the one in the header, the round one
+ * in the bottom-right corner, or both; and, with both, when the corner one
+ * shows (alone, it always does). Only with Claude Code available, as the buttons are.
+ */
+function ChatButtonsCard() {
+  const t = useT()
+  const buttonsId = useId()
+  const bubbleId = useId()
+  const fetcher = useFetcher()
+  const claude = useClaudeChatAvailable()
+  const root = useRouteLoaderData<typeof rootLoader>("root")
+  // Show a choice at once, before the server confirms it.
+  const pendingButtons = fetcher.formData?.get("buttons")
+  const pendingBubble = fetcher.formData?.get("bubble")
+  const buttons = isChatButtons(pendingButtons) ? pendingButtons : (root?.chatButtons ?? DEFAULT_CHAT_BUTTONS)
+  const bubble = isChatBubble(pendingBubble) ? pendingBubble : chatBubbleRule(root?.chatBubble ?? null, buttons)
+  const buttonItems = Object.fromEntries(CHAT_BUTTONS.map((b) => [b, t(`chatButtons.${b}`)]))
+  const bubbleItems = Object.fromEntries(CHAT_BUBBLE.map((b) => [b, t(`chatButtons.bubble.${b}`)]))
+  const save = (fields: Record<string, string>) =>
+    fetcher.submit(fields, { method: "post", action: PREFERENCES_ACTION })
+
+  if (!claude) return null
+  return (
+    <SettingsCard id={SETTINGS_IDS.chatButtons} title={t("chatButtons.title")} description={t("chatButtons.description")}>
+      <div className="flex flex-col gap-4">
+        <Select
+          value={buttons}
+          items={buttonItems}
+          onValueChange={(value) => {
+            if (value) save({ intent: "chat-buttons", buttons: value })
+          }}
+        >
+          <SelectTrigger id={buttonsId} aria-label={t("chatButtons.title")} className="w-full max-w-sm">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {CHAT_BUTTONS.map((b) => (
+              <SelectItem key={b} value={b}>
+                {buttonItems[b]}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+
+        {buttons === "both" && (
+          <div className="flex flex-col gap-2">
+            <Label htmlFor={bubbleId}>{t("chatButtons.bubble.title")}</Label>
+            <Select
+              value={bubble}
+              items={bubbleItems}
+              onValueChange={(value) => {
+                if (value) save({ intent: "chat-bubble", bubble: value })
+              }}
+            >
+              <SelectTrigger id={bubbleId} className="w-full max-w-sm">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {CHAT_BUBBLE.map((b) => (
+                  <SelectItem key={b} value={b}>
+                    {bubbleItems[b]}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <p className="text-xs text-muted-foreground">
+              {t(`chatButtons.bubble.${bubble}Hint`)}
+            </p>
+          </div>
+        )}
+      </div>
     </SettingsCard>
   )
 }

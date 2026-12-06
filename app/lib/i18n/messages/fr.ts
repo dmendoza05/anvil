@@ -36,6 +36,8 @@ export const fr: Messages = {
     darkMode: "Mode sombre",
     chat: "Discuter avec Claude",
     chatShort: "Discussion",
+    chatWorking: "Claude est en train de répondre",
+    chatFinished: "Claude a fini de répondre",
   },
 
   menu: {
@@ -87,6 +89,7 @@ export const fr: Messages = {
     general: "Général",
     timezone: "Fuseau horaire",
     estimates: "Chiffres estimés",
+    chatButtons: "Boutons de discussion",
     agents: "Agents IA",
     providers: "Fournisseurs d'API",
     apiKeys: "Clés d'API",
@@ -110,6 +113,23 @@ export const fr: Messages = {
     auto: "Automatique ({zone})",
     autoPlain: "Automatique",
     hint: "Le mode automatique suit le fuseau horaire de ce navigateur et change avec lui lorsque vous voyagez.",
+  },
+
+  chatButtons: {
+    title: "Boutons de discussion avec Claude",
+    description: "Où s'affichent les boutons qui ouvrent la discussion avec Claude.",
+    both: "Les deux boutons",
+    header: "Seulement le bouton du haut",
+    corner: "Seulement le bouton du bas",
+    bubble: {
+      title: "Quand le bouton du bas s'affiche",
+      always: "Toujours",
+      chat: "Quand il y a une discussion",
+      activity: "Seulement quand Claude travaille ou a une nouvelle réponse",
+      alwaysHint: "Affiché dès que la discussion est fermée.",
+      chatHint: "Affiché une fois que vous avez discuté, pour revenir à la conversation.",
+      activityHint: "Affiché pendant que Claude répond, et jusqu'à ce que vous ayez lu sa réponse. Ensuite il se masque.",
+    },
   },
 
   estimates: {

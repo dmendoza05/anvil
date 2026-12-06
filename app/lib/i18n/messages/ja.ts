@@ -36,6 +36,8 @@ export const ja: Messages = {
     darkMode: "ダークモード",
     chat: "Claude とチャット",
     chatShort: "チャット",
+    chatWorking: "Claude が回答中です",
+    chatFinished: "Claude の回答が完了しました",
   },
 
   menu: {
@@ -87,6 +89,7 @@ export const ja: Messages = {
     general: "一般",
     timezone: "タイムゾーン",
     estimates: "数値の推定",
+    chatButtons: "チャットボタン",
     agents: "AI エージェント",
     providers: "API プロバイダー",
     apiKeys: "API キー",
@@ -109,6 +112,23 @@ export const ja: Messages = {
     auto: "自動（{zone}）",
     autoPlain: "自動",
     hint: "「自動」はこのブラウザーのタイムゾーンに従い、旅行先でもそれに合わせて変わります。",
+  },
+
+  chatButtons: {
+    title: "Claude とのチャットボタン",
+    description: "Claude とのチャットを開くボタンの表示場所。",
+    both: "両方のボタン",
+    header: "上のボタンのみ",
+    corner: "下のボタンのみ",
+    bubble: {
+      title: "下のボタンを表示するタイミング",
+      always: "常に表示",
+      chat: "会話があるとき",
+      activity: "Claude の作業中または新しい返信があるときのみ",
+      alwaysHint: "チャットを閉じているときは常に表示します。",
+      chatHint: "一度チャットすると表示され、会話に戻れます。",
+      activityHint: "Claude の回答中と、その返信を読むまで表示し、その後は非表示になります。",
+    },
   },
 
   estimates: {
