@@ -457,7 +457,7 @@ function OverviewSection({
       {count === 0 ? (
         <div className="flex flex-col items-start gap-3">
           <p className="text-sm text-muted-foreground">Nothing here yet.</p>
-          {add}
+          {add && <div className="flex flex-wrap gap-2">{add}</div>}
         </div>
       ) : (
         children

@@ -1,4 +1,4 @@
-import { useId, useState } from "react"
+import { useEffect, useId, useState } from "react"
 
 import { MonthPicker } from "~/components/month-picker"
 import { Checkbox } from "~/components/ui/checkbox"
@@ -15,15 +15,21 @@ export function RoleDatesFields({
   initialStart,
   initialEnd,
   disabled,
+  onChange,
 }: {
   initialStart?: string
   initialEnd?: string
   disabled?: boolean
+  /** Told the dates as they're picked: the start, and the end or "Present" (null while not picked). */
+  onChange?: (dates: { start: YearMonth | null; end: YearMonth | typeof PRESENT | null }) => void
 }) {
   const id = useId()
   const [start, setStart] = useState<YearMonth | null>(() => parseMonth(initialStart))
   const [current, setCurrent] = useState(() => isPresent(initialEnd))
   const [end, setEnd] = useState<YearMonth | null>(() => parseMonth(initialEnd))
+  useEffect(() => {
+    onChange?.({ start, end: current ? PRESENT : end })
+  }, [start, end, current])
   const oldStart = initialStart && !start ? initialStart : null
   const oldEnd = initialEnd && !end && !isPresent(initialEnd) ? initialEnd : null
 

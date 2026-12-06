@@ -12,26 +12,36 @@ import { useScrollEdges } from "~/hooks/use-scroll-edges"
 /**
  * The popup layout from .claude/rules/dialog-layout.md: the popup is never
  * taller than the window, its header (title and description) stays at the top,
- * its footer (the call to action) stays at the bottom, and the body scrolls
- * behind them. A divider under the header shows once the body is scrolled,
- * and one above the footer while there's more below.
+ * its footer (the call to action) stays at the bottom, and only the body
+ * scrolls between them, so its scrollbar stays clear of the header and
+ * footer. A divider under the header shows once the body is scrolled, and
+ * one above the footer while there's more below.
  *
  * Use PinnedDialogContent (or PinnedAlertDialogContent) in place of the
  * stock content, and put PinnedDialogHeader, PinnedDialogBody and
  * PinnedDialogFooter in it, in that order. Each is optional, and they can
- * sit inside a <form> or <Tabs>: the header and footer stick to the scroll
- * area's edges, whatever wraps them. `pin` says which of them stay put
- * ("none" lets the whole popup scroll as one). `note` is a muted bar under
+ * sit inside a <form> or <Tabs> (give it `flex flex-1 flex-col`): whatever
+ * wraps the body is allowed to shrink, so the body is the part that scrolls.
+ * `pin` says which of them stay put: with only one pinned, or "none", the
+ * whole area scrolls instead and the pinned part sticks to its edge. `note` is a muted bar under
  * everything, always in view (a link to the page where the rest is managed).
  */
 
 type Pin = "both" | "header" | "footer" | "none"
 
-const PinnedContext = createContext<{ kind: "dialog" | "alert"; pin: Pin; top: boolean; bottom: boolean }>({
+const PinnedContext = createContext<{
+  kind: "dialog" | "alert"
+  pin: Pin
+  top: boolean
+  bottom: boolean
+  /** With both pinned, the body is what scrolls, and takes this ref. */
+  bodyRef: ((el: HTMLDivElement | null) => void) | null
+}>({
   kind: "dialog",
   pin: "both",
   top: false,
   bottom: false,
+  bodyRef: null,
 })
 
 type LayoutProps = {
@@ -94,12 +104,24 @@ function Scroller({
   children: React.ReactNode
 }) {
   const scroll = useScrollEdges<HTMLDivElement>()
+  // With both pinned, only the body scrolls, so its scrollbar stays clear of the header and footer.
+  // Otherwise the whole area scrolls and the pinned part sticks to its edge.
+  const bodyScrolls = pin === "both"
   return (
-    <PinnedContext.Provider value={{ kind, pin, top: scroll.top, bottom: scroll.bottom }}>
-      {/* Scroll padding, so a field focused by Tab isn't left under the header or footer. */}
-      <div ref={scroll.ref} className="flex min-h-0 flex-1 scroll-py-24 flex-col overflow-y-auto">
-        {children}
-      </div>
+    <PinnedContext.Provider
+      value={{ kind, pin, top: scroll.top, bottom: scroll.bottom, bodyRef: bodyScrolls ? scroll.ref : null }}
+    >
+      {bodyScrolls ? (
+        // Whatever wraps the body (a <form>, <Tabs>) may shrink, so the body is the part that gives way and scrolls.
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden [&_:has([data-pinned-body])]:min-h-0">
+          {children}
+        </div>
+      ) : (
+        // Scroll padding, so a field focused by Tab isn't left under the pinned header or footer.
+        <div ref={scroll.ref} className="flex min-h-0 flex-1 scroll-py-24 flex-col overflow-y-auto">
+          {children}
+        </div>
+      )}
       {note && (
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t bg-muted/40 px-6 py-3 text-xs text-muted-foreground">
           {note}
@@ -120,7 +142,7 @@ export function PinnedDialogHeader({ className, ...props }: React.ComponentProps
         // pe-14 keeps the title clear of the close button.
         "shrink-0 border-b border-transparent bg-popover px-6 pt-6 pb-4 transition-colors",
         kind === "dialog" && "pe-14",
-        pinned && "sticky top-0 z-10",
+        pinned && pin !== "both" && "sticky top-0 z-10",
         pinned && top && "border-border",
         className,
       )}
@@ -131,7 +153,15 @@ export function PinnedDialogHeader({ className, ...props }: React.ComponentProps
 
 /** What scrolls: fields, lists, text. Stacked with a gap, like the stock popup. */
 export function PinnedDialogBody({ className, ...props }: React.ComponentProps<"div">) {
-  return <div className={cn("flex flex-1 flex-col gap-4 px-6 py-5", className)} {...props} />
+  const { bodyRef } = useContext(PinnedContext)
+  return (
+    <div
+      ref={bodyRef ?? undefined}
+      data-pinned-body=""
+      className={cn("flex flex-1 flex-col gap-4 px-6 py-5", bodyRef && "min-h-0 overflow-y-auto", className)}
+      {...props}
+    />
+  )
 }
 
 /**
@@ -151,7 +181,7 @@ export function PinnedDialogFooter({
     <div
       className={cn(
         "mt-auto flex shrink-0 flex-col gap-3 border-t border-transparent bg-popover px-6 py-4 transition-colors",
-        pinned && "sticky bottom-0 z-10",
+        pinned && pin !== "both" && "sticky bottom-0 z-10",
         pinned && bottom && "border-border",
       )}
     >

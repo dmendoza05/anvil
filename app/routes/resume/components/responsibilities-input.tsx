@@ -1,10 +1,5 @@
-import { useRef, useState } from "react"
-import {
-  IconClipboardText,
-  IconGripVertical,
-  IconListDetails,
-  IconPlus,
-} from "@tabler/icons-react"
+import { useImperativeHandle, useRef, useState } from "react"
+import { IconClipboardText, IconGripVertical, IconListDetails, IconPlus } from "@tabler/icons-react"
 import { cn } from "cn"
 
 import { ItemMenu } from "~/components/item-menu"
@@ -37,8 +32,28 @@ const lines = (text: string) =>
  * again. Switching tabs carries what's written over. Posted as one "bullet"
  * field per responsibility, which is what the Experience action reads.
  */
-export function ResponsibilitiesInput({ id, disabled }: { id: string; disabled?: boolean }) {
-  const [mode, setMode] = useState<Mode>("paste")
+/** What a parent can do with the input: add bullets to the end (from a helper, say), and read them. */
+export type ResponsibilitiesHandle = {
+  add: (bullets: string[]) => void
+  bullets: () => string[]
+}
+
+export function ResponsibilitiesInput({
+  id,
+  disabled,
+  defaultMode = "paste",
+  switchable = true,
+  ref,
+}: {
+  id: string
+  disabled?: boolean
+  /** The tab it opens on. */
+  defaultMode?: Mode
+  /** Whether to show the Paste all / One by one tabs. Without them it stays on `defaultMode`. */
+  switchable?: boolean
+  ref?: React.Ref<ResponsibilitiesHandle>
+}) {
+  const [mode, setMode] = useState<Mode>(defaultMode)
   const [text, setText] = useState("")
   const nextId = useRef(1)
   const [items, setItems] = useState<Item[]>([])
@@ -51,6 +66,16 @@ export function ResponsibilitiesInput({ id, disabled }: { id: string; disabled?:
   // A draft not added yet still counts, so saving with ⌘Enter from the last row keeps it.
   const bullets =
     mode === "paste" ? lines(text) : [...items.map((item) => item.text.trim()), draft.trim()].filter(Boolean)
+
+  useImperativeHandle(ref, () => ({
+    add: (added) => {
+      const clean = added.map((b) => b.trim()).filter(Boolean)
+      if (clean.length === 0) return
+      if (mode === "paste") setText((t) => [t.trimEnd(), ...clean].filter(Boolean).join("\n"))
+      else setItems((list) => [...list, ...clean.map((line) => ({ id: nextId.current++, text: line }))])
+    },
+    bullets: () => bullets,
+  }))
 
   const switchTo = (next: Mode) => {
     if (next === mode) return
@@ -96,18 +121,20 @@ export function ResponsibilitiesInput({ id, disabled }: { id: string; disabled?:
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Label htmlFor={mode === "paste" ? id : `${id}-new`}>What you did</Label>
-        <Tabs value={mode} onValueChange={(value) => switchTo(value as Mode)}>
-          <TabsList aria-label="How to add what you did">
-            <TabsTrigger value="paste" disabled={disabled}>
-              <IconClipboardText />
-              Paste all
-            </TabsTrigger>
-            <TabsTrigger value="list" disabled={disabled}>
-              <IconListDetails />
-              One by one
-            </TabsTrigger>
-          </TabsList>
-        </Tabs>
+        {switchable && (
+          <Tabs value={mode} onValueChange={(value) => switchTo(value as Mode)}>
+            <TabsList aria-label="How to add what you did">
+              <TabsTrigger value="paste" disabled={disabled}>
+                <IconClipboardText />
+                Paste all
+              </TabsTrigger>
+              <TabsTrigger value="list" disabled={disabled}>
+                <IconListDetails />
+                One by one
+              </TabsTrigger>
+            </TabsList>
+          </Tabs>
+        )}
       </div>
 
       {bullets.map((bullet, i) => (
@@ -165,8 +192,12 @@ export function ResponsibilitiesInput({ id, disabled }: { id: string; disabled?:
                       "hover:bg-transparent",
                       dragging === item.id && "opacity-50",
                       // Where the dragged one would land: above this row when moving up, below when moving down.
-                      over === i && dragFrom !== -1 && dragFrom !== i &&
-                        (dragFrom > i ? "shadow-[inset_0_2px_0_var(--color-primary)]" : "shadow-[inset_0_-2px_0_var(--color-primary)]"),
+                      over === i &&
+                        dragFrom !== -1 &&
+                        dragFrom !== i &&
+                        (dragFrom > i
+                          ? "shadow-[inset_0_2px_0_var(--color-primary)]"
+                          : "shadow-[inset_0_-2px_0_var(--color-primary)]"),
                     )}
                   >
                     <TableCell className="w-0 px-2 py-2 align-middle">
@@ -186,49 +217,49 @@ export function ResponsibilitiesInput({ id, disabled }: { id: string; disabled?:
                       </div>
                     </TableCell>
                     <TableCell className="w-full px-2 py-2 whitespace-normal">
-                    <Textarea
-                      id={`${id}-${i}`}
-                      rows={1}
-                      // Grows with its wrapped text: ui/textarea's min-h-16 would hold it at three lines' height.
-                      className="min-h-0"
-                      ref={(el) => {
-                        if (el && focusNext.current === item.id) {
-                          focusNext.current = null
-                          el.focus()
-                        }
-                      }}
-                      value={item.text}
-                      maxLength={MAX_BULLET}
-                      // A bullet is one paragraph: a line break that gets in (pasted, say) becomes a space.
-                      onChange={(e) => update(i, e.target.value.replace(/\s*\n\s*/g, " "))}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter" && !e.metaKey && !e.ctrlKey && !e.nativeEvent.isComposing) {
-                          // Enter goes on to the last row, to add the next; Cmd/Ctrl+Enter still saves the form.
+                      <Textarea
+                        id={`${id}-${i}`}
+                        rows={1}
+                        // Grows with its wrapped text: ui/textarea's min-h-16 would hold it at three lines' height.
+                        className="min-h-0"
+                        ref={(el) => {
+                          if (el && focusNext.current === item.id) {
+                            focusNext.current = null
+                            el.focus()
+                          }
+                        }}
+                        value={item.text}
+                        maxLength={MAX_BULLET}
+                        // A bullet is one paragraph: a line break that gets in (pasted, say) becomes a space.
+                        onChange={(e) => update(i, e.target.value.replace(/\s*\n\s*/g, " "))}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" && !e.metaKey && !e.ctrlKey && !e.nativeEvent.isComposing) {
+                            // Enter goes on to the last row, to add the next; Cmd/Ctrl+Enter still saves the form.
+                            e.preventDefault()
+                            draftRef.current?.focus()
+                          } else if (e.key === "Backspace" && item.text === "") {
+                            e.preventDefault()
+                            remove(i, true)
+                          }
+                        }}
+                        onPaste={(e) => {
+                          // Pasting several lines into one field splits them into their own.
+                          const pasted = lines(e.clipboardData.getData("text"))
+                          if (pasted.length < 2) return
                           e.preventDefault()
-                          draftRef.current?.focus()
-                        } else if (e.key === "Backspace" && item.text === "") {
-                          e.preventDefault()
-                          remove(i, true)
-                        }
-                      }}
-                      onPaste={(e) => {
-                        // Pasting several lines into one field splits them into their own.
-                        const pasted = lines(e.clipboardData.getData("text"))
-                        if (pasted.length < 2) return
-                        e.preventDefault()
-                        const added = pasted.map((line) => ({ id: nextId.current++, text: line }))
-                        focusNext.current = added.at(-1)!.id
-                        setItems((list) => [
-                          ...list.slice(0, i),
-                          ...(item.text.trim() ? [item] : []),
-                          ...added,
-                          ...list.slice(i + 1),
-                        ])
-                      }}
-                      aria-label={`Responsibility ${i + 1}`}
-                      autoComplete="off"
-                      readOnly={disabled}
-                    />
+                          const added = pasted.map((line) => ({ id: nextId.current++, text: line }))
+                          focusNext.current = added.at(-1)!.id
+                          setItems((list) => [
+                            ...list.slice(0, i),
+                            ...(item.text.trim() ? [item] : []),
+                            ...added,
+                            ...list.slice(i + 1),
+                          ])
+                        }}
+                        aria-label={`Responsibility ${i + 1}`}
+                        autoComplete="off"
+                        readOnly={disabled}
+                      />
                     </TableCell>
                     <TableCell className="w-0 px-1 py-2 text-center align-middle">
                       <ItemMenu
@@ -244,7 +275,10 @@ export function ResponsibilitiesInput({ id, disabled }: { id: string; disabled?:
                 ))}
                 <TableRow className="hover:bg-transparent">
                   <TableCell className="w-0 px-2 py-2 align-middle">
-                    <span aria-hidden className="mx-auto flex size-6 items-center justify-center text-muted-foreground/60">
+                    <span
+                      aria-hidden
+                      className="mx-auto flex size-6 items-center justify-center text-muted-foreground/60"
+                    >
                       <IconPlus className="size-4" />
                     </span>
                   </TableCell>

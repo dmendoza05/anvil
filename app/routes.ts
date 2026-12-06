@@ -30,6 +30,8 @@ export default [
   route("api/claude/login", "routes/api/claude/login/route.ts"),
   route("api/chat", "routes/api/chat/route.ts"),
   route("api/models/:provider", "routes/api/models/route.ts"),
+  route("api/reword-bullet", "routes/api/reword-bullet/route.ts"),
+  route("api/role-chat", "routes/api/role-chat/route.ts"),
   route("api/preferences", "routes/api/preferences/route.ts"),
   route("api/profiles", "routes/api/profiles/route.ts"),
 ] satisfies RouteConfig;

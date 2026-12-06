@@ -109,15 +109,44 @@ function checkLanguage(languages: string[], language: string, except?: number) {
 }
 
 /**
+ * Where a new role goes when the form has position=date: before the first role
+ * that ended earlier (or ended the same month and started earlier), so the
+ * list stays most recent first. Current roles ("Present") count as ending
+ * now. Roles whose dates can't be read are passed over. At the end when none
+ * is older.
+ */
+function placeByDate(roles: Experience[], role: Experience): number {
+  const key = (r: Experience) => {
+    const start = parseMonth(r.start);
+    const end = isPresent(r.end) ? null : parseMonth(r.end);
+    if (start === null || (end === null && !isPresent(r.end))) return null;
+    return { end: end === null ? Infinity : monthIndex(end), start: monthIndex(start) };
+  };
+  const mine = key(role);
+  if (!mine) return roles.length;
+  const at = roles.findIndex((r) => {
+    const theirs = key(r);
+    return theirs !== null && (theirs.end < mine.end || (theirs.end === mine.end && theirs.start < mine.start));
+  });
+  return at === -1 ? roles.length : at;
+}
+
+/**
  * Replace the entry at `index`, or add one when `index` is "new": at the end,
- * or at the top when the form has position=first.
+ * at the top when the form has position=first, or (roles only) by its dates
+ * with position=date.
  */
 export function saveEntry(section: ResumeSection, index: unknown, form: FormData): void {
   const entry = parsers[section](form);
   editSection(section, (entries) => {
     const at = index === "new" ? undefined : parseIndex(index, entries.length);
     if (section === "languages") checkLanguage(entries as string[], entry as string, at);
-    if (at === undefined && form.get("position") === "first") entries.unshift(entry);
+    const position = form.get("position");
+    if (at === undefined && position === "first") entries.unshift(entry);
+    else if (at === undefined && position === "date" && section === "experience") {
+      const roles = entries as Experience[];
+      roles.splice(placeByDate(roles, entry as Experience), 0, entry as Experience);
+    }
     else if (at === undefined) entries.push(entry);
     else entries[at] = entry;
   });
