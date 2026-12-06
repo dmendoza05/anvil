@@ -1,5 +1,6 @@
 import type { Experience, Profile, Project } from "~/lib/db/profile.server"
 import { cn } from "~/lib/utils"
+import { skillsLabel } from "~/lib/resume-limits"
 
 /**
  * A resume drawn as a page, the way recruiters see it.
@@ -99,7 +100,7 @@ export function ResumePreview({
                   )}
                   {exp.technologies && exp.technologies.length > 0 && (
                     <p className="mt-0.5 text-xs text-neutral-600 italic">
-                      <span className="font-semibold">Technologies:</span>{" "}
+                      <span className="font-semibold">{skillsLabel(exp)}:</span>{" "}
                       {exp.technologies.map((t, j) => (
                         <span key={j}>
                           {j > 0 && ", "}

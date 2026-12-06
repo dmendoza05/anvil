@@ -7,6 +7,7 @@ import {
   stringArray,
   ValidationError,
 } from "./validate.server";
+import { MAX_SKILLS_LABEL } from "../resume-limits";
 
 export type SkillGroup = { label: string; items: string[] };
 export type Experience = {
@@ -17,8 +18,10 @@ export type Experience = {
   start?: string;
   end?: string;
   bullets: string[];
-  /** The "Technologies:" line under the role. */
+  /** The role's highlighted skills: the "Technologies:" line under the role. */
   technologies?: string[];
+  /** That line's heading, "Technologies" when unset (see skillsLabel in resume-limits.ts). */
+  skillsLabel?: string;
 };
 export type Project = { name: string; description?: string; url?: string; technologies?: string[] };
 export type Education = {
@@ -88,6 +91,7 @@ export function parseProfile(input: unknown): Profile {
         end: opt(e.end, `${f}.end`),
         bullets: stringArray(e.bullets, `${f}.bullets`),
         technologies: stringArray(e.technologies, `${f}.technologies`),
+        skillsLabel: opt(e.skillsLabel, `${f}.skillsLabel`, MAX_SKILLS_LABEL),
       };
     }),
     languages: stringArray(p.languages, "languages"),

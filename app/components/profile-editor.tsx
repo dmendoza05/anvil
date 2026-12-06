@@ -6,6 +6,7 @@ import { Button } from "~/components/ui/button"
 import { Input } from "~/components/ui/input"
 import { Textarea } from "~/components/ui/textarea"
 import type { Profile } from "~/lib/db/profile.server"
+import { DEFAULT_SKILLS_LABEL, MAX_SKILLS_LABEL } from "~/lib/resume-limits"
 
 /*
  * Editing works on a "draft": the profile with lists that people type as text
@@ -20,6 +21,7 @@ type ExperienceDraft = {
   end: string
   bullets: string
   technologies: string
+  skillsLabel: string
 }
 type SkillDraft = { label: string; items: string }
 type ProjectDraft = { name: string; description: string; url: string; technologies: string }
@@ -41,7 +43,7 @@ type Draft = {
   education: EducationDraft[]
 }
 
-const emptyExperience: ExperienceDraft = { company: "", title: "", location: "", start: "", end: "", bullets: "", technologies: "" }
+const emptyExperience: ExperienceDraft = { company: "", title: "", location: "", start: "", end: "", bullets: "", technologies: "", skillsLabel: "" }
 const emptySkill: SkillDraft = { label: "", items: "" }
 const emptyProject: ProjectDraft = { name: "", description: "", url: "", technologies: "" }
 const emptyEducation: EducationDraft = { institution: "", degree: "", location: "", date: "" }
@@ -65,6 +67,7 @@ function toDraft(p: Partial<Profile>): Draft {
           end: e.end ?? "",
           bullets: e.bullets.join("\n"),
           technologies: (e.technologies ?? []).join(", "),
+          skillsLabel: e.skillsLabel ?? "",
         }))
       : [emptyExperience],
     skills: p.skills?.length
@@ -113,6 +116,7 @@ function fromDraft(d: Draft): Profile {
       end: opt(e.end),
       bullets: list(e.bullets.replace(/^[•\-*]\s*/gm, ""), "\n"),
       technologies: list(e.technologies, ","),
+      skillsLabel: opt(e.skillsLabel),
     })),
     skills: d.skills.filter((s) => !isBlank(s)).map((s) => ({ label: s.label.trim(), items: list(s.items, ",") })),
     languages: list(d.languages, ","),
@@ -260,9 +264,14 @@ export function ProfileEditor({
             <Field label="What you did" hint="One accomplishment per line, most impressive first">
               <Textarea rows={5} value={exp.bullets} onChange={(e) => updateRow("experience", i, { bullets: e.target.value })} />
             </Field>
-            <Field label="Technologies" hint="Separate with commas">
-              <Input value={exp.technologies} onChange={(e) => updateRow("experience", i, { technologies: e.target.value })} placeholder="React, Node.js, PostgreSQL" />
-            </Field>
+            <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+              <Field label="Highlighted skill group name" hint="The heading printed on the resume">
+                <Input value={exp.skillsLabel} onChange={(e) => updateRow("experience", i, { skillsLabel: e.target.value })} placeholder={DEFAULT_SKILLS_LABEL} maxLength={MAX_SKILLS_LABEL} />
+              </Field>
+              <Field label="Highlighted skills" hint="Separate with commas">
+                <Input value={exp.technologies} onChange={(e) => updateRow("experience", i, { technologies: e.target.value })} placeholder="React, Node.js, PostgreSQL" />
+              </Field>
+            </div>
           </Row>
         ))}
         <AddButton onClick={() => addRow("experience", emptyExperience)}>Add position</AddButton>

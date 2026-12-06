@@ -1,7 +1,8 @@
 import { transaction } from "./client.server";
 import { getProfile, saveProfile, type Education, type Experience, type Profile, type Project } from "./profile.server";
 import { optionalString, requireString, ValidationError } from "./validate.server";
-import { MAX_BULLET } from "../resume-limits";
+import { MAX_BULLET, MAX_SKILLS_LABEL } from "../resume-limits";
+import { formatMonth, isPresent, monthIndex, parseMonth, PRESENT } from "../resume-dates";
 
 // The Experience, Projects, Education and Languages pages each edit one list of
 // the resume, an entry at a time. Entries have no ids: they're found by
@@ -31,20 +32,35 @@ function commaList(value: FormDataEntryValue | null): string[] {
     .filter(Boolean);
 }
 
+/**
+ * A role's start and end as the resume skill writes them: "Mar 2021", and
+ * "Present" for a current role. The forms pick months from a grid, so this
+ * mostly turns away hand-made requests; it also tidies near misses ("March 2021").
+ */
+function roleDates(startValue: FormDataEntryValue | null, endValue: FormDataEntryValue | null) {
+  const start = parseMonth(typeof startValue === "string" ? startValue : null);
+  if (!start) throw new ValidationError('Pick the month you started, like "Mar 2021".');
+  if (isPresent(typeof endValue === "string" ? endValue : null)) return { start: formatMonth(start), end: PRESENT };
+  const end = parseMonth(typeof endValue === "string" ? endValue : null);
+  if (!end) throw new ValidationError('Pick the month you left, like "June 2024", or tick "I work here now".');
+  if (monthIndex(end) < monthIndex(start)) throw new ValidationError("The end month is before the start month.");
+  return { start: formatMonth(start), end: formatMonth(end) };
+}
+
 /** Read one entry of a section from the page's form. */
 const parsers: { [S in ResumeSection]: (form: FormData) => Entries[S] } = {
   experience: (form) => ({
     title: req(form.get("title"), "Title", 200),
     company: req(form.get("company"), "Company", 200),
     location: opt(form.get("location"), "Location", 200),
-    start: opt(form.get("start"), "Start date", 100),
-    end: opt(form.get("end"), "End date", 100),
+    ...roleDates(form.get("start"), form.get("end")),
     bullets: form
       .getAll("bullet")
       .map((b) => String(b).replace(/^[•\-*]\s*/, "").trim())
       .filter(Boolean)
       .map((b, i) => requireString(b, `Bullet ${i + 1}`, MAX_BULLET)),
     technologies: commaList(form.get("technologies")),
+    skillsLabel: opt(form.get("skillsLabel"), "Highlighted skill group name", MAX_SKILLS_LABEL),
   }),
   projects: (form) => ({
     name: req(form.get("name"), "Name", 200),
@@ -92,13 +108,17 @@ function checkLanguage(languages: string[], language: string, except?: number) {
   }
 }
 
-/** Replace the entry at `index`, or add one at the end when `index` is "new". */
+/**
+ * Replace the entry at `index`, or add one when `index` is "new": at the end,
+ * or at the top when the form has position=first.
+ */
 export function saveEntry(section: ResumeSection, index: unknown, form: FormData): void {
   const entry = parsers[section](form);
   editSection(section, (entries) => {
     const at = index === "new" ? undefined : parseIndex(index, entries.length);
     if (section === "languages") checkLanguage(entries as string[], entry as string, at);
-    if (at === undefined) entries.push(entry);
+    if (at === undefined && form.get("position") === "first") entries.unshift(entry);
+    else if (at === undefined) entries.push(entry);
     else entries[at] = entry;
   });
 }

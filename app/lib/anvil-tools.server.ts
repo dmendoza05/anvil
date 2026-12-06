@@ -70,7 +70,11 @@ export const profileSchema = z.object({
           .describe(
             "Accomplishments, most relevant first. Each starts with a past-tense action verb, names the domain, and has a number where the facts support one. No pronouns, no trailing period, digits not words",
           ),
-        technologies: z.array(z.string()).optional().describe("Technologies used in this role"),
+        technologies: z.array(z.string()).optional().describe("The role's highlighted skills: technologies used in this role"),
+        skillsLabel: z
+          .string()
+          .optional()
+          .describe('Heading the resume prints before this role\'s highlighted skills, e.g. "Tools". Omitted means "Technologies". Keep the user\'s own'),
       }),
     )
     .describe("Reverse chronological: most recent first"),

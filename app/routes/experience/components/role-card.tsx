@@ -2,9 +2,11 @@ import { useRef } from "react"
 
 import { ClaudeText } from "~/components/claude-text"
 import { EntryCard, EntryForm, Field, type EntryIndex } from "~/components/resume-section/entry-card"
+import { RoleDatesFields } from "~/components/role-dates-fields"
+import { SkillSuggestionsInput } from "~/components/skill-suggestions-input"
 import { Input } from "~/components/ui/input"
 import type { Experience } from "~/lib/db/profile.server"
-import { MAX_BULLET } from "~/lib/resume-limits"
+import { DEFAULT_SKILLS_LABEL, MAX_BULLET, MAX_SKILLS_LABEL, skillsLabel } from "~/lib/resume-limits"
 import { BulletsEditor } from "./bullets-editor"
 
 const roleName = (role: Pick<Experience, "title" | "company">) =>
@@ -14,7 +16,18 @@ const roleName = (role: Pick<Experience, "title" | "company">) =>
  * One role: its title, company, place and dates, then its bullets, each of
  * which suggests rewriting it with Claude. Edit opens the role's form.
  */
-export function RoleCard({ role, index, count }: { role: Experience; index: number; count: number }) {
+export function RoleCard({
+  role,
+  index,
+  count,
+  skills,
+}: {
+  role: Experience
+  index: number
+  count: number
+  /** The user's skills, suggested for the role's highlighted skills. */
+  skills: string[]
+}) {
   const name = roleName(role)
   const dates = [role.start, role.end].filter(Boolean).join(" – ")
 
@@ -35,7 +48,7 @@ export function RoleCard({ role, index, count }: { role: Experience; index: numb
           )}
         </>
       }
-      editor={(onDone) => <RoleForm index={index} role={role} onDone={onDone} />}
+      editor={(onDone) => <RoleForm index={index} role={role} skills={skills} onDone={onDone} />}
     >
       {role.bullets.length > 0 ? (
         <ul className="list-disc space-y-1.5 ps-5 text-sm leading-relaxed">
@@ -50,7 +63,7 @@ export function RoleCard({ role, index, count }: { role: Experience; index: numb
       )}
       {role.technologies && role.technologies.length > 0 && (
         <p className="mt-3 text-xs text-muted-foreground italic">
-          <span className="font-semibold">Technologies:</span> {role.technologies.join(", ")}
+          <span className="font-semibold">{skillsLabel(role)}:</span> {role.technologies.join(", ")}
         </p>
       )}
     </EntryCard>
@@ -58,7 +71,17 @@ export function RoleCard({ role, index, count }: { role: Experience; index: numb
 }
 
 /** The form for a role: its details and bullets. Also used to add one (`index` "new"). */
-export function RoleForm({ index, role, onDone }: { index: EntryIndex; role?: Experience; onDone: () => void }) {
+export function RoleForm({
+  index,
+  role,
+  skills,
+  onDone,
+}: {
+  index: EntryIndex
+  role?: Experience
+  skills: string[]
+  onDone: () => void
+}) {
   const form = useRef<HTMLDivElement>(null)
   // The role as typed so far, for the request to Claude.
   const currentRole = () => {
@@ -82,26 +105,36 @@ export function RoleForm({ index, role, onDone }: { index: EntryIndex; role?: Ex
               <Input id={id} name="location" maxLength={200} defaultValue={role?.location} placeholder="Los Angeles, CA (Remote)" />
             )}
           </Field>
-          <div className="grid grid-cols-2 gap-3">
-            <Field label="Start">
-              {(id) => <Input id={id} name="start" maxLength={100} defaultValue={role?.start} placeholder="Mar 2021" />}
-            </Field>
-            <Field label="End">
-              {(id) => <Input id={id} name="end" maxLength={100} defaultValue={role?.end} placeholder="Present" />}
-            </Field>
-          </div>
+          <RoleDatesFields initialStart={role?.start} initialEnd={role?.end} />
         </div>
         <BulletsEditor initial={role?.bullets ?? []} role={currentRole} maxLength={MAX_BULLET} />
-        <Field label="Technologies" hint="Separated by commas. Shown on a line under the bullets.">
-          {(id) => (
-            <Input
-              id={id}
-              name="technologies"
-              defaultValue={role?.technologies?.join(", ")}
-              placeholder="React, Node.js, PostgreSQL"
-            />
-          )}
-        </Field>
+        <fieldset className="flex flex-col gap-2">
+          <legend className="mb-1.5 text-sm font-medium">Highlighted skills</legend>
+          <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+            <Field label="Group name" hint="The heading printed on your resume.">
+              {(id) => (
+                <Input
+                  id={id}
+                  name="skillsLabel"
+                  maxLength={MAX_SKILLS_LABEL}
+                  defaultValue={skillsLabel(role ?? {})}
+                  placeholder={DEFAULT_SKILLS_LABEL}
+                />
+              )}
+            </Field>
+            <Field label="Skills" hint="Separated by commas. Shown on a line under the bullets.">
+              {(id) => (
+                <SkillSuggestionsInput
+                  id={id}
+                  name="technologies"
+                  suggestions={skills}
+                  defaultValue={role?.technologies?.join(", ")}
+                  placeholder="React, Node.js, PostgreSQL"
+                />
+              )}
+            </Field>
+          </div>
+        </fieldset>
       </div>
     </EntryForm>
   )

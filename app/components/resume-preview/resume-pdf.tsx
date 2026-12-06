@@ -6,6 +6,7 @@
 import { Document, Page, StyleSheet, Text, View, pdf } from "@react-pdf/renderer"
 
 import type { Profile } from "~/lib/db/profile.server"
+import { skillsLabel } from "~/lib/resume-limits"
 
 const s = StyleSheet.create({
   page: { paddingVertical: 40, paddingHorizontal: 48, fontFamily: "Helvetica", fontSize: 10, lineHeight: 1.4, color: "#171717" },
@@ -91,7 +92,7 @@ function ResumeDocument({ profile }: { profile: Profile }) {
                   </View>
                 ))}
                 {exp.technologies && exp.technologies.length > 0 && (
-                  <Text style={s.tech}>Technologies: {exp.technologies.join(", ")}</Text>
+                  <Text style={s.tech}>{skillsLabel(exp)}: {exp.technologies.join(", ")}</Text>
                 )}
               </View>
             ))}

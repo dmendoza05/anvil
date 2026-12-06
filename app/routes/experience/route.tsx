@@ -12,7 +12,12 @@ export function meta({}: Route.MetaArgs) {
 
 export function loader() {
   const profile = getProfile()
-  return { hasProfile: profile !== null, roles: profile?.experience ?? [] }
+  return {
+    hasProfile: profile !== null,
+    roles: profile?.experience ?? [],
+    // Suggested for each role's highlighted skills.
+    skills: (profile?.skills ?? []).flatMap((group) => group.items),
+  }
 }
 
 export async function action({ request }: Route.ActionArgs) {
@@ -20,7 +25,7 @@ export async function action({ request }: Route.ActionArgs) {
 }
 
 export default function ExperiencePage({ loaderData }: Route.ComponentProps) {
-  const { hasProfile, roles } = loaderData
+  const { hasProfile, roles, skills } = loaderData
   const keys = entryKeys(roles)
   const bullets = roles.reduce((n, role) => n + role.bullets.length, 0)
 
@@ -36,9 +41,9 @@ export default function ExperiencePage({ loaderData }: Route.ComponentProps) {
         <p className="rounded-xl border p-6 text-center text-sm text-muted-foreground">No roles yet. Add your most recent one.</p>
       )}
       {roles.map((role, i) => (
-        <RoleCard key={keys[i]} role={role} index={i} count={roles.length} />
+        <RoleCard key={keys[i]} role={role} index={i} count={roles.length} skills={skills} />
       ))}
-      <AddEntry label="Add role" editor={(onDone) => <RoleForm index="new" onDone={onDone} />} />
+      <AddEntry label="Add role" editor={(onDone) => <RoleForm index="new" skills={skills} onDone={onDone} />} />
     </SectionPage>
   )
 }

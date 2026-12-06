@@ -10,6 +10,7 @@ import { SummarySection } from "~/routes/resume/components/summary-section"
 import { ContactForm, ContactSection } from "~/routes/resume/components/contact-section"
 import { CollapsibleSection } from "~/routes/resume/components/collapsible-section"
 import { ManageButton } from "~/routes/resume/components/manage-button"
+import { AddExperienceDialog } from "~/routes/resume/components/add-experience-dialog"
 import { count as plural } from "~/components/resume-section/section-page"
 import { Diagnostics, RerunDiagnosticsButton } from "~/routes/resume/components/diagnostics"
 import { ResumePreviewPanel } from "~/components/resume-preview/resume-preview-panel"
@@ -32,6 +33,7 @@ import { extractTextFromFile, extractTextFromUrl } from "~/lib/import/extract.se
 import { checkResume, type Finding } from "~/lib/resume-check"
 import { detectBasics } from "~/lib/import/detect"
 import { ACCEPTED_FILE_TYPES, MAX_UPLOAD_BYTES } from "~/lib/import/limits"
+import { skillsLabel } from "~/lib/resume-limits"
 
 export function meta({}: Route.MetaArgs) {
   return [{ title: "Resume · Anvil" }]
@@ -332,7 +334,18 @@ function ProfileOverview({ profile, skills, findings }: { profile: Profile; skil
 
         <SkillsTable groups={skills} />
 
-        <OverviewSection id="experience" title="Experience" count={profile.experience.length} noun="role">
+        <OverviewSection
+          id="experience"
+          title="Experience"
+          count={profile.experience.length}
+          noun="role"
+          add={
+            <AddExperienceDialog
+              hasRoles={profile.experience.length > 0}
+              skills={profile.skills.flatMap((group) => group.items)}
+            />
+          }
+        >
           <ul className="flex flex-col gap-6">
             {profile.experience.map((exp, i) => (
               <li key={i}>
@@ -354,7 +367,7 @@ function ProfileOverview({ profile, skills, findings }: { profile: Profile; skil
                 )}
                 {exp.technologies && exp.technologies.length > 0 && (
                   <p className="mt-1.5 text-xs text-muted-foreground italic">
-                    <span className="font-semibold">Technologies:</span> {exp.technologies.join(", ")}
+                    <span className="font-semibold">{skillsLabel(exp)}:</span> {exp.technologies.join(", ")}
                   </p>
                 )}
               </li>
@@ -415,6 +428,7 @@ function OverviewSection({
   title,
   count,
   noun,
+  add,
   children,
 }: {
   id: string
@@ -423,6 +437,8 @@ function OverviewSection({
   count: number
   /** What one entry is called: "role". */
   noun: string
+  /** A button that adds an entry in place: shown in the heading, or in the section while it's empty. */
+  add?: React.ReactNode
   children: React.ReactNode
 }) {
   return (
@@ -430,9 +446,22 @@ function OverviewSection({
       id={id}
       title={title}
       meta={count > 0 && plural(count, noun)}
-      actions={<ManageButton to={`/${id}`} section={title} />}
+      actions={
+        <>
+          {/* With no entries yet, the add button sits in the empty section instead. */}
+          {count > 0 && add}
+          <ManageButton to={`/${id}`} section={title} />
+        </>
+      }
     >
-      {count === 0 ? <p className="text-sm text-muted-foreground">Nothing here yet.</p> : children}
+      {count === 0 ? (
+        <div className="flex flex-col items-start gap-3">
+          <p className="text-sm text-muted-foreground">Nothing here yet.</p>
+          {add}
+        </div>
+      ) : (
+        children
+      )}
     </CollapsibleSection>
   )
 }
