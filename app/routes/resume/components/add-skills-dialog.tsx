@@ -5,16 +5,13 @@ import { cn } from "cn"
 
 import { Button } from "~/components/ui/button"
 import { Checkbox } from "~/components/ui/checkbox"
+import { Dialog, DialogClose, DialogDescription, DialogTitle, DialogTrigger } from "~/components/ui/dialog"
 import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "~/components/ui/dialog"
+  PinnedDialogBody,
+  PinnedDialogContent,
+  PinnedDialogFooter,
+  PinnedDialogHeader,
+} from "~/components/pinned-dialog"
 import { Input } from "~/components/ui/input"
 import { Label } from "~/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "~/components/ui/select"
@@ -96,8 +93,22 @@ export function AddSkillsDialog({ groups }: { groups: string[] }) {
           </Button>
         }
       />
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
+      <PinnedDialogContent
+        className="sm:max-w-md"
+        note={
+          <>
+            <span>Rate your skills and add context about them on the Skills page.</span>
+            <Link
+              to="/skills"
+              className="inline-flex items-center gap-1 font-medium text-foreground underline-offset-4 hover:underline"
+            >
+              Manage skills
+              <IconArrowRight className="size-3.5" />
+            </Link>
+          </>
+        }
+      >
+        <PinnedDialogHeader>
           <DialogTitle>
             {step === "choose" ? "Add to your skills" : step === "group" ? "New skill group" : "New skill"}
           </DialogTitle>
@@ -108,57 +119,40 @@ export function AddSkillsDialog({ groups }: { groups: string[] }) {
                 ? "Name the group, and add its first skill if you like."
                 : "Pick its group and name the skill."}
           </DialogDescription>
-        </DialogHeader>
-
-        {saved && step === "choose" && (
-          <p role="status" className="flex items-center gap-2 rounded-xl bg-primary/10 px-3 py-2 text-sm">
-            <IconCheck className="size-4 shrink-0 text-primary" />
-            <span>
-              {saved.kind === "group" ? (
-                <>
-                  Added the group <span className="font-medium">{saved.name}</span>
-                  {saved.skill && (
-                    <>
-                      {" "}
-                      with <span className="font-medium">{saved.skill}</span>
-                    </>
-                  )}
-                  .
-                </>
-              ) : (
-                <>
-                  Added <span className="font-medium">{saved.name}</span> to{" "}
-                  <span className="font-medium">{saved.group}</span>.
-                </>
-              )}
-            </span>
-          </p>
-        )}
+        </PinnedDialogHeader>
 
         {step === "choose" ? (
-          <div className="grid gap-2">
-            <ChoiceButton
-              icon={<IconTag />}
-              title="Skill"
-              description={
-                groups.length > 0 ? "Add one skill to a group." : "Create a group first: every skill goes in one."
-              }
-              disabled={groups.length === 0}
-              onClick={() => choose("skill")}
-            />
-            <ChoiceButton
-              icon={<IconFolderPlus />}
-              title="Skill group"
-              description="Start a new group of skills."
-              onClick={() => choose("group")}
-            />
-          </div>
+          <>
+            <PinnedDialogBody>
+              {saved && <SavedNote saved={saved} />}
+              <div className="grid gap-2">
+                <ChoiceButton
+                  icon={<IconTag />}
+                  title="Skill"
+                  description={
+                    groups.length > 0 ? "Add one skill to a group." : "Create a group first: every skill goes in one."
+                  }
+                  disabled={groups.length === 0}
+                  onClick={() => choose("skill")}
+                />
+                <ChoiceButton
+                  icon={<IconFolderPlus />}
+                  title="Skill group"
+                  description="Start a new group of skills."
+                  onClick={() => choose("group")}
+                />
+              </div>
+            </PinnedDialogBody>
+            <PinnedDialogFooter>
+              <DialogClose render={<Button type="button" variant="ghost" />}>{saved ? "Done" : "Cancel"}</DialogClose>
+            </PinnedDialogFooter>
+          </>
         ) : (
           <fetcher.Form
             key={`${round}-${step}`}
             method="post"
             action="/resume"
-            className="flex flex-col gap-4"
+            className="flex flex-1 flex-col"
             onSubmit={(e) => {
               const form = new FormData(e.currentTarget)
               const name = String(form.get("group") ?? "").trim()
@@ -172,106 +166,108 @@ export function AddSkillsDialog({ groups }: { groups: string[] }) {
           >
             <input type="hidden" name="intent" value={INTENTS[step]} />
 
-            {step === "group" ? (
-              <>
-                <div className="flex flex-col gap-1.5">
-                  <Label htmlFor={nameId}>Group name</Label>
-                  <Input
-                    id={nameId}
-                    name="group"
-                    required
-                    maxLength={200}
-                    placeholder="Cloud"
-                    autoComplete="off"
-                    autoFocus
-                    readOnly={saving}
-                  />
-                </div>
-                {withSkill ? (
+            <PinnedDialogBody>
+              {step === "group" ? (
+                <>
                   <div className="flex flex-col gap-1.5">
-                    <Label htmlFor={skillId}>First skill</Label>
-                    <div className="flex items-center gap-2">
-                      <Input
-                        id={skillId}
-                        name="skill"
-                        required
-                        maxLength={200}
-                        placeholder="AWS"
-                        autoComplete="off"
-                        autoFocus
-                        readOnly={saving}
-                      />
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon-sm"
-                        aria-label="Don't add a skill"
-                        disabled={saving}
-                        onClick={() => setWithSkill(false)}
-                      >
-                        <IconX />
-                      </Button>
-                    </div>
+                    <Label htmlFor={nameId}>Group name</Label>
+                    <Input
+                      id={nameId}
+                      name="group"
+                      required
+                      maxLength={200}
+                      placeholder="Cloud"
+                      autoComplete="off"
+                      autoFocus
+                      readOnly={saving}
+                    />
                   </div>
-                ) : (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    className="self-start"
-                    disabled={saving}
-                    onClick={() => setWithSkill(true)}
-                  >
-                    <IconPlus />
-                    Add a skill to it
-                  </Button>
-                )}
-              </>
-            ) : (
-              <>
-                <div className="flex flex-col gap-1.5">
-                  <Label id={groupId}>Group</Label>
-                  <Select
-                    name="group"
-                    value={selectedGroup}
-                    onValueChange={(value) => setGroup(String(value))}
-                    disabled={saving}
-                  >
-                    <SelectTrigger aria-labelledby={groupId} className="w-full">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {groups.map((g) => (
-                        <SelectItem key={g} value={g}>
-                          {g}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="flex flex-col gap-1.5">
-                  <Label htmlFor={nameId}>Skill</Label>
-                  <Input
-                    id={nameId}
-                    name="skill"
-                    required
-                    maxLength={200}
-                    placeholder="AWS"
-                    autoComplete="off"
-                    autoFocus
-                    readOnly={saving}
-                  />
-                </div>
-              </>
-            )}
+                  {withSkill ? (
+                    <div className="flex flex-col gap-1.5">
+                      <Label htmlFor={skillId}>First skill</Label>
+                      <div className="flex items-center gap-2">
+                        <Input
+                          id={skillId}
+                          name="skill"
+                          required
+                          maxLength={200}
+                          placeholder="AWS"
+                          autoComplete="off"
+                          autoFocus
+                          readOnly={saving}
+                        />
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-sm"
+                          aria-label="Don't add a skill"
+                          disabled={saving}
+                          onClick={() => setWithSkill(false)}
+                        >
+                          <IconX />
+                        </Button>
+                      </div>
+                    </div>
+                  ) : (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="self-start"
+                      disabled={saving}
+                      onClick={() => setWithSkill(true)}
+                    >
+                      <IconPlus />
+                      Add a skill to it
+                    </Button>
+                  )}
+                </>
+              ) : (
+                <>
+                  <div className="flex flex-col gap-1.5">
+                    <Label id={groupId}>Group</Label>
+                    <Select
+                      name="group"
+                      value={selectedGroup}
+                      onValueChange={(value) => setGroup(String(value))}
+                      disabled={saving}
+                    >
+                      <SelectTrigger aria-labelledby={groupId} className="w-full">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {groups.map((g) => (
+                          <SelectItem key={g} value={g}>
+                            {g}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <Label htmlFor={nameId}>Skill</Label>
+                    <Input
+                      id={nameId}
+                      name="skill"
+                      required
+                      maxLength={200}
+                      placeholder="AWS"
+                      autoComplete="off"
+                      autoFocus
+                      readOnly={saving}
+                    />
+                  </div>
+                </>
+              )}
 
-            {error && (
-              <p role="alert" className="text-sm text-destructive">
-                {error}
-              </p>
-            )}
+              {error && (
+                <p role="alert" className="text-sm text-destructive">
+                  {error}
+                </p>
+              )}
+            </PinnedDialogBody>
 
-            <DialogFooter className="items-center sm:justify-between">
+            <PinnedDialogFooter className="items-center sm:justify-between">
               <Label className="flex items-center gap-2 text-sm font-normal">
                 <Checkbox checked={addAnother} onCheckedChange={(checked) => setAddAnother(checked === true)} />
                 Add another
@@ -285,28 +281,39 @@ export function AddSkillsDialog({ groups }: { groups: string[] }) {
                   {saving ? "Saving…" : step === "group" ? "Add group" : "Add skill"}
                 </Button>
               </div>
-            </DialogFooter>
+            </PinnedDialogFooter>
           </fetcher.Form>
         )}
-
-        {step === "choose" && (
-          <DialogFooter>
-            <DialogClose render={<Button type="button" variant="ghost" />}>{saved ? "Done" : "Cancel"}</DialogClose>
-          </DialogFooter>
-        )}
-
-        <p className="-mx-6 -mb-6 flex flex-wrap items-center justify-between gap-2 rounded-b-[inherit] border-t bg-muted/40 px-6 py-3 text-xs text-muted-foreground">
-          <span>Rate your skills and add context about them on the Skills page.</span>
-          <Link
-            to="/skills"
-            className="inline-flex items-center gap-1 font-medium text-foreground underline-offset-4 hover:underline"
-          >
-            Manage skills
-            <IconArrowRight className="size-3.5" />
-          </Link>
-        </p>
-      </DialogContent>
+      </PinnedDialogContent>
     </Dialog>
+  )
+}
+
+/** What the last save added, shown when the popup starts over for another. */
+function SavedNote({ saved }: { saved: Saved }) {
+  return (
+    <p role="status" className="flex items-center gap-2 rounded-xl bg-primary/10 px-3 py-2 text-sm">
+      <IconCheck className="size-4 shrink-0 text-primary" />
+      <span>
+        {saved.kind === "group" ? (
+          <>
+            Added the group <span className="font-medium">{saved.name}</span>
+            {saved.skill && (
+              <>
+                {" "}
+                with <span className="font-medium">{saved.skill}</span>
+              </>
+            )}
+            .
+          </>
+        ) : (
+          <>
+            Added <span className="font-medium">{saved.name}</span> to{" "}
+            <span className="font-medium">{saved.group}</span>.
+          </>
+        )}
+      </span>
+    </p>
   )
 }
 

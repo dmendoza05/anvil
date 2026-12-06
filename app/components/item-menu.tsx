@@ -3,12 +3,10 @@ import { IconArrowDown, IconArrowUp, IconDots, IconPencil, IconTrash } from "@ta
 import {
   AlertDialog,
   AlertDialogCancel,
-  AlertDialogContent,
   AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
   AlertDialogTitle,
 } from "~/components/ui/alert-dialog"
+import { PinnedAlertDialogContent, PinnedDialogFooter, PinnedDialogHeader } from "~/components/pinned-dialog"
 import { Button } from "~/components/ui/button"
 import {
   DropdownMenu,
@@ -86,12 +84,12 @@ export function ConfirmRemove({
 }) {
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
+      <PinnedAlertDialogContent>
+        <PinnedDialogHeader>
           <AlertDialogTitle>{title}</AlertDialogTitle>
           <AlertDialogDescription>{description}</AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
+        </PinnedDialogHeader>
+        <PinnedDialogFooter>
           <AlertDialogCancel>Cancel</AlertDialogCancel>
           <Button
             variant="destructive"
@@ -102,8 +100,8 @@ export function ConfirmRemove({
           >
             {confirmText}
           </Button>
-        </AlertDialogFooter>
-      </AlertDialogContent>
+        </PinnedDialogFooter>
+      </PinnedAlertDialogContent>
     </AlertDialog>
   )
 }

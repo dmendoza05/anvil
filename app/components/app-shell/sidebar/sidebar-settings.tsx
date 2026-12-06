@@ -12,12 +12,10 @@ import {
 import {
   AlertDialog,
   AlertDialogCancel,
-  AlertDialogContent,
   AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
   AlertDialogTitle,
 } from "~/components/ui/alert-dialog"
+import { PinnedAlertDialogContent, PinnedDialogBody, PinnedDialogFooter, PinnedDialogHeader } from "~/components/pinned-dialog"
 import { Button } from "~/components/ui/button"
 import { Popover, PopoverContent, PopoverTrigger } from "~/components/ui/popover"
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from "~/components/ui/sidebar"
@@ -155,9 +153,12 @@ function SetupClaudeDialog({ open, local, onClose }: { open: boolean; local: boo
         }
       }}
     >
-      <AlertDialogContent>
-        <AlertDialogHeader>
+      <PinnedAlertDialogContent>
+        <PinnedDialogHeader>
           <AlertDialogTitle>{t("claudeSetup.title")}</AlertDialogTitle>
+        </PinnedDialogHeader>
+        {/* The setup steps are long, so they scroll here rather than sitting in the pinned header. */}
+        <PinnedDialogBody>
           <AlertDialogDescription render={<div />}>
             {!local ? (
               <p>{t("claudeSetup.notLocal")}</p>
@@ -176,13 +177,13 @@ function SetupClaudeDialog({ open, local, onClose }: { open: boolean; local: boo
               </div>
             )}
           </AlertDialogDescription>
-        </AlertDialogHeader>
-        {result && (
-          <p role="status" className="text-sm text-destructive">
-            {result}
-          </p>
-        )}
-        <AlertDialogFooter>
+          {result && (
+            <p role="status" className="text-sm text-destructive">
+              {result}
+            </p>
+          )}
+        </PinnedDialogBody>
+        <PinnedDialogFooter>
           <AlertDialogCancel>{t("common.close")}</AlertDialogCancel>
           <Button
             variant="outline"
@@ -198,8 +199,8 @@ function SetupClaudeDialog({ open, local, onClose }: { open: boolean; local: boo
               {t("common.checkAgain")}
             </Button>
           )}
-        </AlertDialogFooter>
-      </AlertDialogContent>
+        </PinnedDialogFooter>
+      </PinnedAlertDialogContent>
     </AlertDialog>
   )
 }

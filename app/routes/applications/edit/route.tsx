@@ -14,13 +14,11 @@ import { ClaudeCodeTailor, KeywordMatchCard } from "~/routes/applications/edit/c
 import {
   AlertDialog,
   AlertDialogCancel,
-  AlertDialogContent,
   AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "~/components/ui/alert-dialog"
+import { PinnedAlertDialogContent, PinnedDialogFooter, PinnedDialogHeader } from "~/components/pinned-dialog"
 import { Button } from "~/components/ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "~/components/ui/tabs"
 import { findRunningJob, isLocalUser } from "~/lib/agents/jobs.server"
@@ -350,8 +348,8 @@ function ApplicationActions({ role, company, archived }: { role: string; company
           <IconTrash />
           Delete
         </AlertDialogTrigger>
-        <AlertDialogContent>
-          <AlertDialogHeader>
+        <PinnedAlertDialogContent>
+          <PinnedDialogHeader>
             <AlertDialogTitle>
               Delete {role} at {company}?
             </AlertDialogTitle>
@@ -359,8 +357,8 @@ function ApplicationActions({ role, company, archived }: { role: string; company
               This deletes the application, its job details and its tailored resume for good. Your resume stays
               as it is.{!archived && " To hide it without losing anything, archive it instead."}
             </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
+          </PinnedDialogHeader>
+          <PinnedDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <Form method="post">
               <input type="hidden" name="intent" value="delete" />
@@ -369,8 +367,8 @@ function ApplicationActions({ role, company, archived }: { role: string; company
                 Delete application
               </Button>
             </Form>
-          </AlertDialogFooter>
-        </AlertDialogContent>
+          </PinnedDialogFooter>
+        </PinnedAlertDialogContent>
       </AlertDialog>
     </div>
   )

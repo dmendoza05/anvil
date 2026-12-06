@@ -6,12 +6,10 @@ import { ConfirmRemove } from "~/components/item-menu"
 import {
   AlertDialog,
   AlertDialogCancel,
-  AlertDialogContent,
   AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
   AlertDialogTitle,
 } from "~/components/ui/alert-dialog"
+import { PinnedAlertDialogContent, PinnedDialogBody, PinnedDialogFooter, PinnedDialogHeader } from "~/components/pinned-dialog"
 import { Button } from "~/components/ui/button"
 import { Input } from "~/components/ui/input"
 import { Label } from "~/components/ui/label"
@@ -290,41 +288,43 @@ function DeleteEverythingCard({ fetcher }: { fetcher: Fetcher }) {
           if (!next) setTyped("")
         }}
       >
-        <AlertDialogContent>
-          <AlertDialogHeader>
+        <PinnedAlertDialogContent>
+          <PinnedDialogHeader>
             <AlertDialogTitle>{t("deleteAll.confirmTitle")}</AlertDialogTitle>
             <AlertDialogDescription>{t("deleteAll.confirm")}</AlertDialogDescription>
-          </AlertDialogHeader>
-          <form
-            id="delete-everything"
-            className="flex flex-col gap-2"
-            onSubmit={(e) => {
-              e.preventDefault()
-              if (typed !== "DELETE") return
-              fetcher.submit({ intent: "delete-everything", confirm: typed }, { method: "post" })
-              setOpen(false)
-              setTyped("")
-            }}
-          >
-            <Label htmlFor="delete-confirm">
-              {t.rich("deleteAll.typeToConfirm", {
-                b: (text) => <span className="font-mono font-semibold">{text}</span>,
-              })}
-            </Label>
-            <Input
-              id="delete-confirm"
-              autoComplete="off"
-              value={typed}
-              onChange={(e) => setTyped(e.target.value)}
-            />
-          </form>
-          <AlertDialogFooter>
+          </PinnedDialogHeader>
+          <PinnedDialogBody>
+            <form
+              id="delete-everything"
+              className="flex flex-col gap-2"
+              onSubmit={(e) => {
+                e.preventDefault()
+                if (typed !== "DELETE") return
+                fetcher.submit({ intent: "delete-everything", confirm: typed }, { method: "post" })
+                setOpen(false)
+                setTyped("")
+              }}
+            >
+              <Label htmlFor="delete-confirm">
+                {t.rich("deleteAll.typeToConfirm", {
+                  b: (text) => <span className="font-mono font-semibold">{text}</span>,
+                })}
+              </Label>
+              <Input
+                id="delete-confirm"
+                autoComplete="off"
+                value={typed}
+                onChange={(e) => setTyped(e.target.value)}
+              />
+            </form>
+          </PinnedDialogBody>
+          <PinnedDialogFooter>
             <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
             <Button type="submit" form="delete-everything" variant="destructive" disabled={typed !== "DELETE"}>
               {t("deleteAll.button")}
             </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
+          </PinnedDialogFooter>
+        </PinnedAlertDialogContent>
       </AlertDialog>
     </SettingsCard>
   )

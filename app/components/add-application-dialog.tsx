@@ -6,16 +6,13 @@ import { AlreadyAppliedFields, ApplicationFields } from "~/components/applicatio
 import { AgentPicker, agentName, useAgentChoice, useCanRunAgent } from "~/components/claude-run"
 import { Button } from "~/components/ui/button"
 import { ButtonGroup } from "~/components/ui/button-group"
+import { Dialog, DialogClose, DialogDescription, DialogTitle, DialogTrigger } from "~/components/ui/dialog"
 import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "~/components/ui/dialog"
+  PinnedDialogBody,
+  PinnedDialogContent,
+  PinnedDialogFooter,
+  PinnedDialogHeader,
+} from "~/components/pinned-dialog"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -55,14 +52,6 @@ const NEXT: Record<Next, { label: string; menu: string; hint: string; icon: Reac
     icon: <IconSparkles />,
   },
 }
-
-/*
- * The dialog is a column no taller than the window: the header, the tab bar and
- * the buttons stay put, and only the tab's fields scroll, so a long pasted
- * posting grows its text box without pushing the buttons away.
- */
-/** Full width (past the dialog's padding), so the scrollbar sits at the edge; padded so focus rings aren't cut off. */
-const SCROLLER = "-mx-6 min-h-0 flex-1 overflow-y-auto px-6 py-1"
 
 /**
  * "Add application" as a popup, over whatever page it's on. Three ways in: a
@@ -144,29 +133,35 @@ export function AddApplicationDialog({ trigger }: { trigger: React.ReactElement 
       }}
     >
       <DialogTrigger render={trigger} />
-      <DialogContent className="flex max-h-[calc(100dvh-2rem)] flex-col gap-4 sm:max-w-2xl">
-        <DialogHeader>
-          <DialogTitle>Add an application</DialogTitle>
-          <DialogDescription>
-            Add the job you're applying to, then let Anvil score your resume against it and tailor it.
-          </DialogDescription>
-        </DialogHeader>
-
-        <Tabs value={tab} onValueChange={(value) => setTab(value as Tab)} className="min-h-0 flex-1 gap-4">
-          <TabsList className="w-full shrink-0">
-            <TabsTrigger value="url" disabled={busy}>
-              URL
-            </TabsTrigger>
-            <TabsTrigger value="text" disabled={busy}>
-              Text
-            </TabsTrigger>
-            <TabsTrigger value="manual" disabled={busy}>
-              Manual
-            </TabsTrigger>
-          </TabsList>
+      {/*
+        A pinned popup: the header with the tab bar, and the buttons with their hint, stay put; only the tab's
+        fields scroll, so a long pasted posting grows its text box without pushing the buttons away.
+      */}
+      <PinnedDialogContent className="sm:max-w-2xl">
+        <Tabs value={tab} onValueChange={(value) => setTab(value as Tab)} className="flex-1 gap-0">
+          <PinnedDialogHeader className="gap-4 pe-6">
+            {/* pe-8 (with the header's pe-6) keeps the title clear of the close button; the tab bar runs full width. */}
+            <div className="flex flex-col gap-1.5 pe-8">
+              <DialogTitle>Add an application</DialogTitle>
+              <DialogDescription>
+                Add the job you're applying to, then let Anvil score your resume against it and tailor it.
+              </DialogDescription>
+            </div>
+            <TabsList className="w-full">
+              <TabsTrigger value="url" disabled={busy}>
+                URL
+              </TabsTrigger>
+              <TabsTrigger value="text" disabled={busy}>
+                Text
+              </TabsTrigger>
+              <TabsTrigger value="manual" disabled={busy}>
+                Manual
+              </TabsTrigger>
+            </TabsList>
+          </PinnedDialogHeader>
 
           {/* All three stay mounted, so what's typed in one survives a look at another. */}
-          <div className={`${SCROLLER} flex flex-col gap-5`}>
+          <PinnedDialogBody className="gap-5">
             <TabsContent value="url" keepMounted className="flex-none">
               {canUseAi ? (
                 tabForm(
@@ -221,27 +216,31 @@ export function AddApplicationDialog({ trigger }: { trigger: React.ReactElement 
             {canSave && (
               <AlreadyAppliedFields key={opening} form={formIds[tab]} onChange={setApplied} />
             )}
-          </div>
-        </Tabs>
+          </PinnedDialogBody>
 
-        <div className="-mx-6 flex shrink-0 flex-col gap-3 border-t px-6 pt-4">
-          {canSave && !applied && (
-            <p className="text-xs text-muted-foreground">
-              {!hasProfile
-                ? "To match and tailor your resume for jobs, set up your resume first."
-                : nextAction === "tailor"
-                  ? `"Save & tailor resume" then has ${who} tailor your resume for this job in the background, using only facts from your resume, which stays as it is.`
-                  : nextAction === "match"
-                    ? `"Save & match keywords" then shows how well your resume's keywords match the posting, without changing it.`
-                    : `"Save job" adds it to your list. Its page can match and tailor your resume later.`}
-            </p>
-          )}
-          {error && (
-            <p role="alert" className="text-sm text-destructive">
-              {error}
-            </p>
-          )}
-          <DialogFooter className="sm:items-end">
+          <PinnedDialogFooter
+            className="sm:items-end"
+            notice={
+              <>
+                {canSave && !applied && (
+                  <p className="text-xs text-muted-foreground">
+                    {!hasProfile
+                      ? "To match and tailor your resume for jobs, set up your resume first."
+                      : nextAction === "tailor"
+                        ? `"Save & tailor resume" then has ${who} tailor your resume for this job in the background, using only facts from your resume, which stays as it is.`
+                        : nextAction === "match"
+                          ? `"Save & match keywords" then shows how well your resume's keywords match the posting, without changing it.`
+                          : `"Save job" adds it to your list. Its page can match and tailor your resume later.`}
+                  </p>
+                )}
+                {error && (
+                  <p role="alert" className="text-sm text-destructive">
+                    {error}
+                  </p>
+                )}
+              </>
+            }
+          >
             {canUseAi && (needsAi || nextAction === "tailor") && (
               <div className="flex flex-wrap items-end gap-2 sm:me-auto">
                 <AgentPicker choice={choice} disabled={busy} />
@@ -301,9 +300,9 @@ export function AddApplicationDialog({ trigger }: { trigger: React.ReactElement 
                 </DropdownMenu>
               </ButtonGroup>
             )}
-          </DialogFooter>
-        </div>
-      </DialogContent>
+          </PinnedDialogFooter>
+        </Tabs>
+      </PinnedDialogContent>
     </Dialog>
   )
 }

@@ -5,17 +5,13 @@ import { cn } from "cn"
 
 import { Button } from "~/components/ui/button"
 import { Checkbox } from "~/components/ui/checkbox"
+import { Dialog, DialogClose, DialogDescription, DialogTitle, DialogTrigger } from "~/components/ui/dialog"
 import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "~/components/ui/dialog"
-import { useScrollEdges } from "~/hooks/use-scroll-edges"
+  PinnedDialogBody,
+  PinnedDialogContent,
+  PinnedDialogFooter,
+  PinnedDialogHeader,
+} from "~/components/pinned-dialog"
 import { RoleDatesFields } from "~/components/role-dates-fields"
 import { SkillSuggestionsInput } from "~/components/skill-suggestions-input"
 import { Input } from "~/components/ui/input"
@@ -51,8 +47,6 @@ export function AddExperienceDialog({
   const saving = fetcher.state !== "idle"
   const error = fetcher.data?.ok === false ? fetcher.data.error : null
   const id = useId()
-  // The header's divider shows when fields are scrolled out of sight above, the footer's when there are more below.
-  const scroll = useScrollEdges<HTMLDivElement>()
 
   const reset = () => {
     setRound((n) => n + 1)
@@ -90,22 +84,31 @@ export function AddExperienceDialog({
         }
       />
       {/* The header, the footer and the link under it stay put; the fields between them scroll. */}
-      <DialogContent className="flex max-h-[calc(100dvh-2rem)] flex-col gap-0 overflow-hidden p-0 sm:max-w-xl">
-        <DialogHeader
-          className={cn(
-            "shrink-0 border-b px-6 pt-6 pb-4 pe-14 transition-colors",
-            !scroll.top && "border-transparent",
-          )}
-        >
+      <PinnedDialogContent
+        className="sm:max-w-xl"
+        note={
+          <>
+            <span>Reorder roles and have Claude help with bullets on the Experience page.</span>
+            <Link
+              to="/experience"
+              className="inline-flex items-center gap-1 font-medium text-foreground underline-offset-4 hover:underline"
+            >
+              Manage experience
+              <IconArrowRight className="size-3.5" />
+            </Link>
+          </>
+        }
+      >
+        <PinnedDialogHeader>
           <DialogTitle>Add a role</DialogTitle>
           <DialogDescription>A job, internship or other position you held.</DialogDescription>
-        </DialogHeader>
+        </PinnedDialogHeader>
 
         <fetcher.Form
           key={round}
           method="post"
           action="/experience"
-          className="flex min-h-0 flex-1 flex-col"
+          className="flex flex-1 flex-col"
           onKeyDown={(e) => {
             if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) e.currentTarget.requestSubmit()
           }}
@@ -125,7 +128,7 @@ export function AddExperienceDialog({
           <input type="hidden" name="index" value="new" />
           {first && <input type="hidden" name="position" value="first" />}
 
-          <div ref={scroll.ref} className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-6 py-5">
+          <PinnedDialogBody>
             {saved.length > 0 && (
               <p role="status" className="flex items-center gap-2 rounded-xl bg-primary/10 px-3 py-2 text-sm">
                 <IconCheck className="size-4 shrink-0 text-primary" />
@@ -214,14 +217,9 @@ export function AddExperienceDialog({
                 {error}
               </p>
             )}
-          </div>
+          </PinnedDialogBody>
 
-          <DialogFooter
-            className={cn(
-              "shrink-0 items-center border-t px-6 py-4 transition-colors sm:justify-between",
-              !scroll.bottom && "border-transparent",
-            )}
-          >
+          <PinnedDialogFooter className="items-center sm:justify-between">
             <Label className="flex items-center gap-2 text-sm font-normal">
               <Checkbox checked={addAnother} onCheckedChange={(checked) => setAddAnother(checked === true)} />
               Add another
@@ -234,20 +232,9 @@ export function AddExperienceDialog({
                 {saving ? "Saving…" : "Add role"}
               </Button>
             </div>
-          </DialogFooter>
+          </PinnedDialogFooter>
         </fetcher.Form>
-
-        <p className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t bg-muted/40 px-6 py-3 text-xs text-muted-foreground">
-          <span>Reorder roles and have Claude help with bullets on the Experience page.</span>
-          <Link
-            to="/experience"
-            className="inline-flex items-center gap-1 font-medium text-foreground underline-offset-4 hover:underline"
-          >
-            Manage experience
-            <IconArrowRight className="size-3.5" />
-          </Link>
-        </p>
-      </DialogContent>
+      </PinnedDialogContent>
     </Dialog>
   )
 }

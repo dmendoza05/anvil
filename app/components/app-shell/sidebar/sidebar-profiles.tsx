@@ -4,15 +4,13 @@ import { IconLoader2, IconPencil, IconPlus, IconSelector } from "@tabler/icons-r
 
 import { AppLogo } from "~/components/app-logo"
 import { Button } from "~/components/ui/button"
+import { Dialog, DialogClose, DialogDescription, DialogTitle } from "~/components/ui/dialog"
 import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "~/components/ui/dialog"
+  PinnedDialogBody,
+  PinnedDialogContent,
+  PinnedDialogFooter,
+  PinnedDialogHeader,
+} from "~/components/pinned-dialog"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -182,19 +180,20 @@ function ProfileNameDialog({
 
   return (
     <Dialog open={mode !== null} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-md">
+      <PinnedDialogContent className="sm:max-w-md">
         <fetcher.Form
           method="post"
           action="/api/profiles"
-          className="flex flex-col gap-4"
+          className="flex flex-1 flex-col"
           onSubmit={() => setSubmitted(true)}
         >
-          <DialogHeader>
+          <PinnedDialogHeader>
             <DialogTitle>{mode === "rename" ? t("profiles.rename") : t("profiles.new")}</DialogTitle>
             {mode === "create" && <DialogDescription>{t("profiles.newHint")}</DialogDescription>}
-          </DialogHeader>
+          </PinnedDialogHeader>
           <input type="hidden" name="intent" value={mode ?? "create"} />
           {mode === "rename" && <input type="hidden" name="id" value={profileId} />}
+          <PinnedDialogBody>
           <div className="flex flex-col gap-2">
             <Label htmlFor={fieldId}>{t("profiles.name")}</Label>
             <Input
@@ -226,15 +225,16 @@ function ProfileNameDialog({
               {error === "busy" ? t("profiles.busy") : error}
             </p>
           )}
-          <DialogFooter>
+          </PinnedDialogBody>
+          <PinnedDialogFooter>
             <DialogClose render={<Button type="button" variant="outline" />}>{t("common.cancel")}</DialogClose>
             <Button type="submit" disabled={busy || !name.trim()}>
               {busy && <IconLoader2 className="animate-spin" />}
               {mode === "rename" ? t("common.save") : t("profiles.create")}
             </Button>
-          </DialogFooter>
+          </PinnedDialogFooter>
         </fetcher.Form>
-      </DialogContent>
+      </PinnedDialogContent>
     </Dialog>
   )
 }
