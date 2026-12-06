@@ -44,7 +44,7 @@ export function ResumeStep({
       <div className="text-center">
         <h1 className="text-3xl font-semibold tracking-tight">Add your resume</h1>
         <p className="mt-2 text-muted-foreground">
-          Anvil tailors it to every job you apply for. Choose how to start; you can change anything later.
+          Anvil tailors your resume to every job you apply for. Choose how to start; you can change anything later.
         </p>
       </div>
 

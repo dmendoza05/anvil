@@ -4,7 +4,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "~/component
 import { usePersistentOpen } from "~/lib/open-state"
 
 /**
- * A Resume section whose heading opens and closes it. Starts open, and
+ * A Resume section, in its own bordered card, whose heading opens and closes it. Starts open, and
  * remembers being opened or closed (see open-state.ts).
  * `meta` sits next to the title inside the toggle (a count, say); `actions`
  * sit at the end of the heading row, outside it, so they work while closed.
@@ -24,8 +24,8 @@ export function CollapsibleSection({
 }) {
   const [open, setOpen] = usePersistentOpen(`resume:${id}`)
   return (
-    <Collapsible open={open} onOpenChange={setOpen} render={<section id={id} className="scroll-mt-4 border-t pt-6" />}>
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+    <Collapsible open={open} onOpenChange={setOpen} render={<section id={id} className="scroll-mt-4 rounded-xl border bg-card p-5" />}>
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <CollapsibleTrigger className="group/trigger -ms-1 flex items-center gap-1.5 rounded-md px-1 text-start outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
           <IconChevronRight className="size-4 shrink-0 text-muted-foreground transition-transform group-data-[panel-open]/trigger:rotate-90" />
           <h2 className="text-lg font-semibold">{title}</h2>
@@ -35,7 +35,8 @@ export function CollapsibleSection({
       </div>
       {/* overflow-hidden is for the height animation; the gutter keeps hover highlights and focus rings unclipped. */}
       <CollapsibleContent className="-mx-2 -my-1 h-(--collapsible-panel-height) overflow-hidden px-2 py-1 transition-[height] duration-200 ease-out data-ending-style:h-0 data-starting-style:h-0">
-        {children}
+        {/* The gap under the heading is inside the panel, so a closed card has none. */}
+        <div className="pt-4">{children}</div>
       </CollapsibleContent>
     </Collapsible>
   )

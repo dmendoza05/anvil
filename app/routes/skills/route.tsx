@@ -10,6 +10,7 @@ import {
   listRatedSkills,
   moveSkill,
   moveSkillGroup,
+  moveSkillTo,
   removeSkill,
   removeSkillGroup,
   renameSkill,
@@ -62,6 +63,9 @@ export async function action({ request }: Route.ActionArgs) {
         break
       case "move-skill":
         moveSkill(form.get("group"), form.get("skill"), form.get("direction"))
+        break
+      case "move-skill-to":
+        moveSkillTo(form.get("group"), form.get("skill"), form.get("position"))
         break
       default:
         return data<SkillsAction>({ ok: false, error: "Unknown action." }, { status: 400 })

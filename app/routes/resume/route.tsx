@@ -16,6 +16,9 @@ import { ResumePreviewPanel } from "~/components/resume-preview/resume-preview-p
 import { Button } from "~/components/ui/button"
 import { Input } from "~/components/ui/input"
 import {
+  addSkillGroup,
+  addSkillToGroup,
+  moveSkillTo,
   clearResumeImport,
   getProfile,
   getResumeImport,
@@ -52,7 +55,7 @@ export function loader() {
   }
 }
 
-type Intent = "upload" | "url" | "discard-import" | "diagnose" | "contact" | "summary"
+type Intent = "upload" | "url" | "discard-import" | "diagnose" | "contact" | "summary" | "add-skill-group" | "add-skill" | "move-skill-to"
 
 export async function action({ request }: Route.ActionArgs) {
   // Reject oversized uploads before reading the body.
@@ -84,6 +87,22 @@ export async function action({ request }: Route.ActionArgs) {
         return { intent, error: null }
       case "summary":
         saveSummary(form)
+        return { intent, error: null }
+      case "add-skill-group": {
+        // The popup can add the group's first skill along with it. Check the
+        // skill first, so a bad one doesn't leave the group added without it.
+        const skill = form.get("skill")
+        if (skill !== null && (typeof skill !== "string" || !skill.trim() || skill.trim().length > 200))
+          throw new ValidationError("Give the skill a name of up to 200 characters.")
+        addSkillGroup(form.get("group"))
+        if (skill !== null) addSkillToGroup(form.get("group"), skill)
+        return { intent, error: null }
+      }
+      case "add-skill":
+        addSkillToGroup(form.get("group"), form.get("skill"))
+        return { intent, error: null }
+      case "move-skill-to":
+        moveSkillTo(form.get("group"), form.get("skill"), form.get("position"))
         return { intent, error: null }
       case "diagnose":
         // Nothing to change: the reload after an action runs the diagnostics again.
@@ -302,7 +321,7 @@ function ProfileOverview({ profile, skills, findings }: { profile: Profile; skil
         </div>
       )}
 
-      <div className="flex flex-col gap-8">
+      <div className="flex flex-col gap-4">
         <ContactSection
           profile={profile}
           // With nothing found there's no Diagnostics panel, so its button lives here.

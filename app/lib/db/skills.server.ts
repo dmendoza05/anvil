@@ -206,6 +206,19 @@ export function moveSkillGroup(label: unknown, direction: unknown): void {
   editSkills((groups) => move(groups, groups.indexOf(findGroup(groups, name)), dir));
 }
 
+/** Move a skill to a position (0-based) in its group, as dragging it there does. */
+export function moveSkillTo(groupLabel: unknown, skill: unknown, position: unknown): void {
+  const label = requireString(groupLabel, "Group", 200);
+  const name = requireString(skill, "Skill", 200);
+  const to = Number(position);
+  if (!Number.isInteger(to) || to < 0) throw new ValidationError("Position must be a whole number from 0.");
+  editSkills((groups) => {
+    const group = findGroup(groups, label);
+    const [moved] = group.items.splice(findSkill(group, name), 1);
+    group.items.splice(Math.min(to, group.items.length), 0, moved);
+  });
+}
+
 export function addSkillToGroup(groupLabel: unknown, skill: unknown): void {
   const label = requireString(groupLabel, "Group", 200);
   const name = requireString(skill, "Skill", 200);
