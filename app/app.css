@@ -40,17 +40,42 @@ html[data-booted] .boot-screen {
 }
 
 /*
- * Home → Dashboard ("Let's customize your resume" is the only link with
- * viewTransition): the hero fades out and swells slightly, the dashboard rises
- * in, and the hero logo glides into the sidebar's logo (both are named
- * anvil-logo). Browsers without view transitions just navigate.
+ * View transitions (only links and forms with viewTransition: home → welcome →
+ * dashboard). The page leaving fades out and swells slightly, the new one rises
+ * in, and the Anvil logo glides from one page's logo to the next (all are named
+ * anvil-logo).
+ *
+ * Into the dashboard, the whole page (root) cross-fades.
  */
 ::view-transition-old(root) {
-  animation: home-exit 350ms cubic-bezier(0.4, 0, 1, 1) both;
+  animation: page-exit 350ms cubic-bezier(0.4, 0, 1, 1) both;
 }
 
 ::view-transition-new(root) {
-  animation: dashboard-enter 450ms cubic-bezier(0.2, 0.8, 0.2, 1) 120ms both;
+  animation: page-enter 450ms cubic-bezier(0.2, 0.8, 0.2, 1) 120ms both;
+}
+
+/*
+ * Between the landing page and onboarding (the new page is in
+ * routes/landing/layout.tsx, so data-landing is there), the shader background
+ * they share keeps running untouched: the live page stays as it is, and only
+ * the content above the background (landing-page) animates. The same goes for
+ * the content leaving when onboarding ends.
+ */
+html:has([data-landing])::view-transition-old(root) {
+  display: none;
+}
+
+html:has([data-landing])::view-transition-new(root) {
+  animation: none;
+}
+
+::view-transition-old(landing-page) {
+  animation: page-exit 300ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+
+::view-transition-new(landing-page) {
+  animation: page-enter 450ms cubic-bezier(0.2, 0.8, 0.2, 1) 100ms both;
 }
 
 ::view-transition-group(anvil-logo) {
@@ -58,14 +83,14 @@ html[data-booted] .boot-screen {
   animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-@keyframes home-exit {
+@keyframes page-exit {
   to {
     opacity: 0;
     transform: scale(1.03);
   }
 }
 
-@keyframes dashboard-enter {
+@keyframes page-enter {
   from {
     opacity: 0;
     transform: translateY(12px);

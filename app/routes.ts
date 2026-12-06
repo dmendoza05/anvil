@@ -1,4 +1,4 @@
-import { type RouteConfig, index, route } from "@react-router/dev/routes";
+import { type RouteConfig, index, layout, route } from "@react-router/dev/routes";
 
 /**
  * Each route lives in its own folder under routes/, shaped like its URL: the
@@ -7,8 +7,11 @@ import { type RouteConfig, index, route } from "@react-router/dev/routes";
  * across pages stay in app/components/.
  */
 export default [
-  index("routes/home/route.tsx"),
-  route("welcome", "routes/welcome/route.tsx"),
+  // The landing page and onboarding share one shader background (it doesn't reload between them).
+  layout("routes/landing/layout.tsx", [
+    index("routes/home/route.tsx"),
+    route("welcome", "routes/welcome/route.tsx"),
+  ]),
   route("dashboard", "routes/dashboard/route.tsx"),
   route("applications/new", "routes/applications/new/route.tsx"),
   route("applications/:id/edit", "routes/applications/edit/route.tsx"),

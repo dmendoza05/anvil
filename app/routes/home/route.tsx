@@ -3,9 +3,8 @@ import { IconBrandGithub } from "@tabler/icons-react";
 import type { Route } from "./+types/route";
 import { AppLogo } from "~/components/app-logo";
 import { Button } from "~/components/ui/button";
-import { HeroBackground } from "~/routes/home/components/hero-background";
 import { GITHUB_URL } from "~/lib/links";
-import { getProfile } from "~/lib/db/index.server";
+import { hasAnyUserData } from "~/lib/db/index.server";
 
 export function meta({}: Route.MetaArgs) {
   return [
@@ -18,14 +17,13 @@ export function meta({}: Route.MetaArgs) {
 }
 
 export function loader() {
-  // With no resume yet, the button starts onboarding; otherwise it goes straight to the dashboard.
-  return { onboarded: getProfile() !== null };
+  // On a fresh (or just reset) Anvil the button starts onboarding; otherwise it goes straight to the dashboard.
+  return { onboarded: hasAnyUserData() };
 }
 
 export default function Home({ loaderData }: Route.ComponentProps) {
   return (
-    <main className="relative isolate flex min-h-svh flex-col overflow-x-hidden">
-      <HeroBackground className="absolute inset-0 -z-10" />
+    <main className="flex min-h-svh flex-col overflow-x-hidden">
       <div className="flex flex-1 flex-col items-center justify-center gap-8 px-6 pt-12 text-center text-white">
         <div className="flex flex-col items-center gap-5">
           <AppLogo className="size-20 drop-shadow-lg [view-transition-name:anvil-logo] sm:size-24" decorative />

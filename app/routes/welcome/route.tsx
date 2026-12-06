@@ -1,10 +1,11 @@
 import { data, redirect } from "react-router"
 import type { Route } from "./+types/route"
 
+import { cn } from "cn"
 import { AppLogo } from "~/components/app-logo"
 import {
-  getProfile,
   getTargetRole,
+  hasAnyUserData,
   saveContact,
   saveResumeImport,
   setTargetRole,
@@ -17,8 +18,9 @@ import { RoleStep } from "./components/role-step"
 import { ResumeStep } from "./components/resume-step"
 
 /**
- * /welcome: onboarding, between the home page and the dashboard, for someone
- * with no resume yet.
+ * /welcome: onboarding, between the home page and the dashboard. Only for an
+ * Anvil with no user data in it (a first run, or after Delete everything): it
+ * redirects to the dashboard otherwise (see hasAnyUserData).
  * 1. The role or job they're looking for (?step=role, the default)
  * 2. Their resume (?step=resume): upload a file or import a link, which an AI
  *    agent turns into the resume in the background, or type the basics in.
@@ -32,8 +34,8 @@ export function meta({}: Route.MetaArgs) {
 export type Step = "role" | "resume"
 
 export function loader({ request }: Route.LoaderArgs) {
-  // Already set up: nothing to onboard.
-  if (getProfile()) throw redirect("/dashboard")
+  // Only for an Anvil with nothing in it yet (first run, or just reset).
+  if (hasAnyUserData()) throw redirect("/dashboard")
   const step: Step = new URL(request.url).searchParams.get("step") === "resume" ? "resume" : "role"
   return { step, role: getTargetRole() }
 }
@@ -45,6 +47,8 @@ export async function action({ request }: Route.ActionArgs) {
   if (Number(request.headers.get("content-length") ?? 0) > MAX_UPLOAD_BYTES + 64 * 1024) {
     return data({ intent: "upload" as Intent, error: "Files can be at most 5 MB." }, { status: 413 })
   }
+  // Same rule as the loader: the steps can't be posted to once there's data.
+  if (hasAnyUserData()) throw redirect("/dashboard")
   const form = await request.formData()
   const intent = form.get("intent") as Intent
 
@@ -93,13 +97,21 @@ export default function Welcome({ loaderData, actionData }: Route.ComponentProps
   const errorFor = actionData?.intent ?? null
 
   return (
-    <main className="flex min-h-svh flex-col items-center bg-muted/30 px-6 py-10 sm:py-16">
-      <div className="flex w-full max-w-4xl flex-col gap-8">
-        <header className="flex flex-col items-center gap-4 text-center">
-          {/* Named like the home page's and the sidebar's logo, so it glides between them (see app.css). */}
-          <AppLogo className="size-14 [view-transition-name:anvil-logo]" decorative />
-          <p className="text-sm font-medium text-muted-foreground">Step {step === "role" ? 1 : 2} of 2</p>
-        </header>
+    <main className="flex min-h-svh flex-col items-center px-4 py-10 sm:px-6 sm:py-16">
+      <header className="mb-8 flex flex-col items-center gap-4 text-center text-white">
+        {/* Named like the home page's and the sidebar's logo, so it glides between them (see app.css). */}
+        <AppLogo className="size-14 drop-shadow-lg [view-transition-name:anvil-logo]" decorative />
+        <p className="rounded-full bg-black/20 px-3 py-1 text-sm font-medium ring-1 ring-white/20 backdrop-blur-sm">
+          Step {step === "role" ? 1 : 2} of 2
+        </p>
+      </header>
+      {/* A frosted card keeps the step readable over the moving background. */}
+      <div
+        className={cn(
+          "w-full rounded-3xl bg-background/90 p-6 shadow-2xl ring-1 ring-black/5 backdrop-blur-xl sm:p-8",
+          step === "role" ? "max-w-2xl" : "max-w-5xl",
+        )}
+      >
         {step === "role" ? (
           <RoleStep role={role} error={errorFor === "role" ? error : null} />
         ) : (

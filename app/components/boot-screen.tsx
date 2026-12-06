@@ -27,7 +27,7 @@ import type { ClaudeStatus } from "~/routes/api/claude/status/route"
  * The startup screen, shown on the first page load of a browser session while
  * Anvil gets ready:
  *
- * 1. the landing page's background (the WebGPU shader, or its gradient fallback),
+ * 1. the background of the landing page and onboarding (the WebGPU shader, or its gradient fallback),
  * 2. preferences saved in this browser (localStorage),
  * 3. whether Claude Code can run here (GET /api/claude/status). If it isn't
  *    installed, the screen waits on how to install it, until the user checks
@@ -67,8 +67,8 @@ export function BootScreen() {
   const { pathname } = useLocation()
   const root = useRouteLoaderData<typeof rootLoader>("root")
   const { revalidate } = useRevalidator()
-  // Only the landing page has the shader background.
-  const [withBackground] = useState(pathname === "/")
+  // Only the landing page and onboarding have the shader background.
+  const [withBackground] = useState(pathname === "/" || pathname === "/welcome")
   const [steps, setSteps] = useState<Partial<Record<StepId, Step>>>(() => ({
     ...(withBackground && { background: { state: "pending", label: LABELS.background } }),
     preferences: { state: "pending", label: LABELS.preferences },

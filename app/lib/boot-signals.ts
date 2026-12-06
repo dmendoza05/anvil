@@ -1,6 +1,6 @@
 /**
- * Lets the page tell the startup screen (BootScreen) when the hero background is
- * ready. "fallback" means the shader can't run here (no WebGPU, GPU failure, or
+ * Lets the page tell the startup screen (BootScreen) when the hero background
+ * (the landing page's and onboarding's) is ready. "fallback" means the shader can't run here (no WebGPU, GPU failure, or
  * its code didn't load) and the static gradient stays instead.
  */
 export type BackgroundState = "pending" | "ready" | "fallback"

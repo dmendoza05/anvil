@@ -2,7 +2,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { closeProfileDb, getDb, getDbPath, getProfileDb } from "./client.server";
-import { MAIN_PROFILE_ID, profileDbPath, resetProfiles } from "./profiles.server";
+import { listProfiles, MAIN_PROFILE_ID, profileDbPath, resetProfiles } from "./profiles.server";
 
 /**
  * What the Settings page's Storage section shows and does: how big the database
@@ -55,6 +55,33 @@ export function getStorageStats(): StorageStats {
     hasProfile: count("SELECT count(*) AS n FROM profile") > 0,
     hasPendingImport: count("SELECT count(*) AS n FROM resume_import") > 0,
   };
+}
+
+/**
+ * Whether the user has put anything into Anvil, in any profile: a resume,
+ * applications, chats, skill notes or a resume import waiting to be turned into
+ * the resume, or a profile of their own. False only for a fresh install or one
+ * just reset with Delete everything: the only time onboarding (/welcome) runs.
+ * The role picked in onboarding doesn't count, so onboarding can go on to its
+ * next step.
+ */
+export function hasAnyUserData(): boolean {
+  const profiles = listProfiles();
+  if (profiles.length > 1) return true;
+  return profiles.some((p) => {
+    // A profile's database is made on first use: no file, nothing in it (and don't make one just to look).
+    if (!fs.existsSync(profileDbPath(p.id))) return false;
+    const row = getProfileDb(p.id)
+      .prepare(
+        `SELECT EXISTS (SELECT 1 FROM profile)
+             OR EXISTS (SELECT 1 FROM applications)
+             OR EXISTS (SELECT 1 FROM chats)
+             OR EXISTS (SELECT 1 FROM skill_notes)
+             OR EXISTS (SELECT 1 FROM resume_import) AS has`,
+      )
+      .get() as { has: number };
+    return row.has === 1;
+  });
 }
 
 /**
