@@ -10,6 +10,7 @@ import {
   listRatedSkills,
   moveSkill,
   moveSkillGroup,
+  moveSkillGroupTo,
   moveSkillTo,
   removeSkill,
   removeSkillGroup,
@@ -18,7 +19,7 @@ import {
   saveSkillNote,
   ValidationError,
 } from "~/lib/db/index.server"
-import { AddGroupForm, SkillGroupCard } from "./components/skill-group-card"
+import { AddGroupForm, SkillGroupsTable } from "./components/skill-groups-table"
 
 export function meta({}: Route.MetaArgs) {
   return [{ title: "Skills · Anvil" }]
@@ -52,6 +53,9 @@ export async function action({ request }: Route.ActionArgs) {
       case "move-group":
         moveSkillGroup(form.get("group"), form.get("direction"))
         break
+      case "move-group-to":
+        moveSkillGroupTo(form.get("group"), form.get("position"))
+        break
       case "add-skill":
         addSkillToGroup(form.get("group"), form.get("skill"))
         break
@@ -81,9 +85,6 @@ export async function action({ request }: Route.ActionArgs) {
 
 export default function Skills({ loaderData }: Route.ComponentProps) {
   const { hasProfile, groups } = loaderData
-  const skills = groups.flatMap((g) => g.items)
-  const rated = skills.filter((s) => s.rating !== null).length
-  const explained = skills.filter((s) => s.explanation !== null).length
 
   return (
     <AppShell crumbs={[{ label: "Skills" }]}>
@@ -97,11 +98,6 @@ export default function Skills({ loaderData }: Route.ComponentProps) {
             print on a resume.
           </p>
         </div>
-        {skills.length > 0 && (
-          <p className="text-sm text-muted-foreground tabular-nums">
-            {rated} of {skills.length} rated · {explained} explained
-          </p>
-        )}
       </header>
 
       {!hasProfile ? (
@@ -115,14 +111,13 @@ export default function Skills({ loaderData }: Route.ComponentProps) {
         </section>
       ) : (
         <div className="flex flex-col gap-3">
-          {groups.length === 0 && (
+          {groups.length === 0 ? (
             <p className="rounded-xl border p-6 text-center text-sm text-muted-foreground">
               No skills yet. Add a group, like "Languages" or "Cloud", then the skills in it.
             </p>
+          ) : (
+            <SkillGroupsTable groups={groups} />
           )}
-          {groups.map((group, i) => (
-            <SkillGroupCard key={group.label} group={group} first={i === 0} last={i === groups.length - 1} />
-          ))}
           <AddGroupForm />
         </div>
       )}
