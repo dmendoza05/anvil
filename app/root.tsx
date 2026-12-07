@@ -59,6 +59,18 @@ export async function loader({ request }: Route.LoaderArgs) {
     version: APP_VERSION,
     /** Whether there's a resume yet: tailoring needs one. */
     hasProfile: profile !== null,
+    /**
+     * The sections the user added to their resume, for the sidebar's links to
+     * their pages. A hidden one keeps its link while it has entries.
+     */
+    customSections: (profile?.customSections ?? [])
+      .filter((s) => !s.hidden || s.entries.length > 0)
+      .map(({ id, title }) => ({ id, title })),
+    /** Whether the sidebar links to Projects: not once the section is removed, or hidden with nothing in it. */
+    projectsLink: !(
+      profile?.projectsSection === "removed" ||
+      (profile?.projectsSection === "hidden" && profile.projects.length === 0)
+    ),
     /** The resume's diagnostics, counted by the page that fixes them, for the sidebar. Rerun after every action. */
     diagnostics: profile ? countFindingsByPage(checkResume(profile)) : {},
   };

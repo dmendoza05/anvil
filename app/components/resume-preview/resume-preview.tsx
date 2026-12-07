@@ -1,4 +1,4 @@
-import type { Experience, Profile, Project } from "~/lib/db/profile.server"
+import type { CustomSection, Experience, Profile, Project } from "~/lib/db/profile.server"
 import { cn } from "~/lib/utils"
 import { skillsLabel } from "~/lib/resume-limits"
 
@@ -116,7 +116,7 @@ export function ResumePreview({
         </Section>
       )}
 
-      {profile.projects.length > 0 && (
+      {profile.projects.length > 0 && !profile.projectsSection && (
         <Section title="Projects">
           <div className="space-y-2">
             {profile.projects.map((project, i) => {
@@ -151,6 +151,36 @@ export function ResumePreview({
           </div>
         </Section>
       )}
+
+      {(profile.customSections ?? [])
+        .filter((section) => section.entries.length > 0 && !section.hidden)
+        .map((section) => {
+          const c = diff?.custom(section)
+          return (
+            <Section key={section.id} title={section.title}>
+              <div className="space-y-2">
+                {section.entries.map((entry, i) => (
+                  <div key={i}>
+                    <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+                      <p>
+                        <Mark kind={c?.entry(entry.title)}>
+                          <span className="font-semibold">{entry.title}</span>
+                        </Mark>
+                        {entry.subtitle && <span className="text-neutral-600"> – {entry.subtitle}</span>}
+                      </p>
+                      {entry.date && <p className="text-xs text-neutral-600">{entry.date}</p>}
+                    </div>
+                    {entry.description && (
+                      <p>
+                        <Mark kind={c?.description(entry.description)}>{entry.description}</Mark>
+                      </p>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </Section>
+          )
+        })}
 
       {education.length > 0 && (
         <Section title="Education">
@@ -257,6 +287,7 @@ function makeDiff(other: Profile, side: "before" | "after") {
   const roleKey = (e: Experience) => norm(`${e.company}|${e.title}`)
   const roles = new Map(other.experience.map((e) => [roleKey(e), e]))
   const projects = new Map(other.projects.map((p) => [norm(p.name), p]))
+  const sections = new Map((other.customSections ?? []).map((s) => [norm(s.title), s]))
 
   return {
     kind,
@@ -278,6 +309,14 @@ function makeDiff(other: Profile, side: "before" | "after") {
         missing: match ? undefined : kind,
         description: match ? has(match.description ? [match.description] : []) : () => kind,
         tech: match ? has(match.technologies ?? []) : () => kind,
+      }
+    },
+    /** A section the user added, matched by its heading; its entries by title. */
+    custom(section: CustomSection) {
+      const entries = sections.get(norm(section.title))?.entries ?? []
+      return {
+        entry: has(entries.map((e) => e.title)),
+        description: has(entries.flatMap((e) => (e.description ? [e.description] : []))),
       }
     },
   }

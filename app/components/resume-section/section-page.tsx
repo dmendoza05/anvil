@@ -6,13 +6,14 @@ import { Button } from "~/components/ui/button"
 
 /**
  * The frame of a page that edits one section of the resume
- * (Experience, Projects, Education, Languages): its heading, and a prompt to
- * set up the profile first when there isn't one.
+ * (Experience, Projects, Education, Languages, and the user's own sections):
+ * its heading, and a prompt to set up the profile first when there isn't one.
  */
 export function SectionPage({
   title,
   description,
   meta,
+  actions,
   hasProfile,
   fullWidth = false,
   children,
@@ -21,6 +22,8 @@ export function SectionPage({
   description: string
   /** A short count at the end of the heading row: "4 roles". */
   meta?: React.ReactNode
+  /** Buttons for the section itself, at the end of the heading row (a custom section's Rename and Delete). */
+  actions?: React.ReactNode
   hasProfile: boolean
   /** Let the entries use the page's whole width, instead of a readable column. */
   fullWidth?: boolean
@@ -33,7 +36,12 @@ export function SectionPage({
           <h1 className="text-2xl font-semibold">{title}</h1>
           <p className="text-sm text-muted-foreground">{description}</p>
         </div>
-        {hasProfile && meta && <p className="text-sm text-muted-foreground tabular-nums">{meta}</p>}
+        {hasProfile && (meta || actions) && (
+          <div className="flex flex-wrap items-center gap-3">
+            {meta && <p className="text-sm text-muted-foreground tabular-nums">{meta}</p>}
+            {actions}
+          </div>
+        )}
       </header>
 
       {hasProfile ? (

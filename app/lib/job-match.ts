@@ -353,8 +353,12 @@ function resumeText(resume: Profile) {
     resume.headline,
     resume.summary,
     ...(resume.experience ?? []).flatMap((e) => [e.title, ...e.bullets, (e.technologies ?? []).join(", ")]),
-    ...(resume.projects ?? []).flatMap((p) => [p.name, p.description, (p.technologies ?? []).join(", ")]),
+    // Hidden sections don't print, so they don't count.
+    ...(resume.projectsSection ? [] : (resume.projects ?? [])).flatMap((p) => [p.name, p.description, (p.technologies ?? []).join(", ")]),
     ...(resume.education ?? []).map((e) => e.degree),
+    ...(resume.customSections ?? [])
+      .filter((s) => !s.hidden)
+      .flatMap((s) => s.entries.flatMap((e) => [e.title, e.subtitle, e.description])),
   ]
   const skills = (resume.skills ?? []).flatMap((g) => [g.label, ...g.items])
   return { body: body.filter(Boolean).join("\n"), skills: skills.join("\n") }

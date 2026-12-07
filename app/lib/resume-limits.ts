@@ -3,6 +3,9 @@
 /** The longest a single experience bullet can be. */
 export const MAX_BULLET = 1000
 
+/** A one-line description (a project's, a custom section entry's). Matches what a saved profile allows. */
+export const MAX_PROJECT_DESCRIPTION = 2000
+
 /** The longest a role's highlighted skills heading can be ("Technologies"). */
 export const MAX_SKILLS_LABEL = 50
 
@@ -11,3 +14,12 @@ export const DEFAULT_SKILLS_LABEL = "Technologies"
 
 /** The heading of a role's highlighted skills line on the resume: "Technologies". */
 export const skillsLabel = (role: { skillsLabel?: string }) => role.skillsLabel?.trim() || DEFAULT_SKILLS_LABEL
+
+/** How many sections of their own (Certifications, Volunteering...) a resume can have. */
+export const MAX_CUSTOM_SECTIONS = 10
+
+/** A custom section's heading, e.g. "Certifications". */
+export const MAX_SECTION_TITLE = 50
+
+/** Headings the resume already has: a custom section can't take one. */
+export const BUILT_IN_SECTIONS = ["Summary", "Skills", "Work History", "Experience", "Projects", "Education", "Languages"]

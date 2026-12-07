@@ -97,7 +97,41 @@ export const profileSchema = z.object({
       }),
     )
     .optional(),
+  customSections: z
+    .array(
+      z.object({
+        id: z.string().optional().describe("Keep the id get_profile gave; leave it out for a new section"),
+        title: z.string().describe('The section\'s heading, e.g. "Certifications", "Volunteering", "Awards"'),
+        entries: z.array(
+          z.object({
+            title: z.string().describe('e.g. "AWS Certified Solutions Architect"'),
+            subtitle: z.string().optional().describe('The issuer, organization or role, e.g. "Amazon Web Services"'),
+            date: z.string().optional().describe('e.g. "May 2024" or "2022 – 2024"'),
+            description: z.string().optional().describe("One line, no bullets"),
+          }),
+        ),
+        hidden: z.boolean().optional().describe("The user hid it from their resume: keep it as it is, and leave it out of what you write"),
+      }),
+    )
+    .optional()
+    .describe("Sections the user added to their resume, printed after Projects. Left out, the user's own are kept as they are; [] removes them all"),
 });
+
+/**
+ * Claude may leave out the custom sections: then they stay as the user's
+ * resume has them. Whether Projects is hidden isn't Claude's to change: it's
+ * always the user's setting.
+ */
+function withCustomSections<T extends { customSections?: unknown }>(resume: T): T & { projectsSection?: "hidden" | "removed" } {
+  const own = db.getProfile();
+  const { projectsSection: _, ...sent } = resume as T & { projectsSection?: unknown };
+  return {
+    ...(sent as T),
+    ...(resume.customSections === undefined && own?.customSections && { customSections: own.customSections }),
+    ...(own?.projectsSection && { projectsSection: own.projectsSection }),
+  };
+}
+
 
 // ---------- tools ----------
 
@@ -204,7 +238,7 @@ function resumeFor(resume: unknown, applicationId: number | undefined): unknown 
 export const ANVIL_TOOLS = {
   get_profile: tool({
     title: "Get profile",
-    description: "Read the user's resume: contact details, summary, skills, experience, languages and projects.",
+    description: "Read the user's resume: contact details, summary, skills, experience, languages, projects, education and the sections the user added (customSections). projectsSection set to hidden or removed, or a custom section's hidden: true, means the user took it off their resume: keep its data, but don't use it in what you write.",
     annotations: { readOnlyHint: true },
     run: () => db.getProfile() ?? { message: "No profile saved yet." },
   }),
@@ -239,7 +273,8 @@ export const ANVIL_TOOLS = {
       "Replace the user's resume with the given profile. Send the complete profile (call get_profile first and change only what the user asked for); anything left out is removed. The user manages the skills on Anvil's Skills page: send them back unchanged unless the user asked you to change their skill list.",
     input: { profile: profileSchema, newNumbers: newNumbersSchema },
     annotations: { destructiveHint: true, idempotentHint: true },
-    run: ({ profile, newNumbers }) => {
+    run: ({ profile: sent, newNumbers }) => {
+      const profile = withCustomSections(sent);
       const estimated = guardNumbers(profile, newNumbers);
       const saved = db.saveProfile(profile);
       return estimated.length ? { ...saved, estimatedNumbers: estimated, note: "Tell the user which numbers you estimated, so they can check them." } : saved;
@@ -313,8 +348,9 @@ export const ANVIL_TOOLS = {
       "Save the resume tailored for one application. It has the same shape as the profile. Use only facts from the profile; never invent experience, skills or numbers. Replaces any earlier tailored resume for this application.",
     input: { id, resume: profileSchema, newNumbers: newNumbersSchema },
     annotations: { destructiveHint: true, idempotentHint: true },
-    run: ({ id, resume, newNumbers }) => {
+    run: ({ id, resume: sent, newNumbers }) => {
       if (!db.getApplication(id)) notFound(id);
+      const resume = withCustomSections(sent);
       const estimated = guardNumbers(resume, newNumbers);
       if (!db.saveTailoredResume(id, resume)) notFound(id);
       return {

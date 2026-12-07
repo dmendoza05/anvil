@@ -32,7 +32,7 @@ function normalize(value: string): string {
   return Number.isFinite(n) ? String(n) : value
 }
 
-/** The parts of a resume where an agent writes numbers in: headline, summary, bullets, project descriptions. */
+/** The parts of a resume where an agent writes numbers in: headline, summary, bullets, project and custom entry descriptions. */
 function writtenText(resume: Profile): { where: string; text: string }[] {
   return [
     { where: "Headline", text: resume.headline ?? "" },
@@ -41,6 +41,9 @@ function writtenText(resume: Profile): { where: string; text: string }[] {
       role.bullets.map((text, i) => ({ where: `Experience · ${role.title}, ${role.company} · bullet ${i + 1}`, text })),
     ),
     ...(resume.projects ?? []).map((p) => ({ where: `Projects · ${p.name}`, text: p.description ?? "" })),
+    ...(resume.customSections ?? []).flatMap((s) =>
+      s.entries.map((e) => ({ where: `${s.title} · ${e.title}`, text: e.description ?? "" })),
+    ),
   ]
 }
 
@@ -53,6 +56,7 @@ function allText(profile: Profile): string {
     ...(profile.experience ?? []).flatMap((e) => [e.title, e.company, e.location, e.start, e.end, ...e.bullets, ...(e.technologies ?? [])]),
     ...(profile.projects ?? []).flatMap((p) => [p.name, p.description, ...(p.technologies ?? [])]),
     ...(profile.education ?? []).flatMap((e) => [e.institution, e.degree, e.date]),
+    ...(profile.customSections ?? []).flatMap((s) => [s.title, ...s.entries.flatMap((e) => [e.title, e.subtitle, e.date, e.description])]),
   ]
     .filter(Boolean)
     .join("\n")

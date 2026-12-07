@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { data, Form, useNavigation } from "react-router"
+import { data, Form, redirect, useNavigation } from "react-router"
 import type { Route } from "./+types/route"
 import { IconFileUpload, IconPencil, IconWorld } from "@tabler/icons-react"
 
@@ -11,12 +11,18 @@ import { ContactForm, ContactSection } from "~/routes/resume/components/contact-
 import { CollapsibleSection } from "~/routes/resume/components/collapsible-section"
 import { ManageButton } from "~/routes/resume/components/manage-button"
 import { AddExperienceDialog } from "~/routes/resume/components/add-experience-dialog"
+import { AddSectionDialog } from "~/routes/resume/components/add-section-dialog"
+import { HiddenBadge, HideSectionButton } from "~/components/resume-section/section-visibility"
 import { count as plural } from "~/components/resume-section/section-page"
 import { Diagnostics, RerunDiagnosticsButton } from "~/routes/resume/components/diagnostics"
 import { ResumePreviewPanel } from "~/components/resume-preview/resume-preview-panel"
 import { Button } from "~/components/ui/button"
 import { Input } from "~/components/ui/input"
 import {
+  addCustomSection,
+  restoreProjectsSection,
+  setCustomSectionHidden,
+  setProjectsHidden,
   addSkillGroup,
   addSkillToGroup,
   moveSkillTo,
@@ -57,7 +63,19 @@ export function loader() {
   }
 }
 
-type Intent = "upload" | "url" | "discard-import" | "diagnose" | "contact" | "summary" | "add-skill-group" | "add-skill" | "move-skill-to"
+type Intent =
+  | "upload"
+  | "url"
+  | "discard-import"
+  | "diagnose"
+  | "contact"
+  | "summary"
+  | "add-skill-group"
+  | "add-skill"
+  | "move-skill-to"
+  | "add-section"
+  | "hide-section"
+  | "show-section"
 
 export async function action({ request }: Route.ActionArgs) {
   // Reject oversized uploads before reading the body.
@@ -106,6 +124,25 @@ export async function action({ request }: Route.ActionArgs) {
       case "move-skill-to":
         moveSkillTo(form.get("group"), form.get("skill"), form.get("position"))
         return { intent, error: null }
+      case "add-section": {
+        // A removed Projects section comes back by name.
+        const title = form.get("title")
+        if (typeof title === "string" && title.trim().toLowerCase() === "projects" && getProfile()?.projectsSection === "removed") {
+          restoreProjectsSection()
+          return redirect("/projects")
+        }
+        // Added empty: its page is where its entries go.
+        return redirect(`/sections/${addCustomSection(title)}`)
+      }
+      case "hide-section":
+      case "show-section": {
+        // section: "projects", or a custom section's id. Hiding an empty one removes it.
+        const section = form.get("section")
+        const hidden = intent === "hide-section"
+        if (section === "projects") setProjectsHidden(hidden)
+        else setCustomSectionHidden(section, hidden)
+        return { intent, error: null }
+      }
       case "diagnose":
         // Nothing to change: the reload after an action runs the diagnostics again.
         return { intent, error: null }
@@ -375,24 +412,78 @@ function ProfileOverview({ profile, skills, findings }: { profile: Profile; skil
           </ul>
         </OverviewSection>
 
-        <OverviewSection id="projects" title="Projects" count={profile.projects.length} noun="project">
-          <ul className="flex flex-col gap-3 text-sm">
-            {profile.projects.map((project, i) => (
-              <li key={i}>
-                <p className="font-medium break-words">
-                  {project.name}
-                  {project.url && <span className="font-normal text-muted-foreground"> | {project.url}</span>}
-                </p>
-                {project.description && <p className="text-muted-foreground">{project.description}</p>}
-                {project.technologies && project.technologies.length > 0 && (
-                  <p className="text-xs text-muted-foreground italic">
-                    <span className="font-semibold">Technologies:</span> {project.technologies.join(", ")}
+        {/* Removed: off this page and the sidebar until it's added back from Add section. */}
+        {profile.projectsSection !== "removed" && (
+          <OverviewSection
+            id="projects"
+            title="Projects"
+            count={profile.projects.length}
+            noun="project"
+            hidden={profile.projectsSection === "hidden"}
+            visibility={
+              <HideSectionButton
+                title="Projects"
+                hidden={profile.projectsSection === "hidden"}
+                empty={profile.projects.length === 0}
+                fields={{ section: "projects" }}
+              />
+            }
+          >
+            <ul className="flex flex-col gap-3 text-sm">
+              {profile.projects.map((project, i) => (
+                <li key={i}>
+                  <p className="font-medium break-words">
+                    {project.name}
+                    {project.url && <span className="font-normal text-muted-foreground"> | {project.url}</span>}
                   </p>
-                )}
-              </li>
-            ))}
-          </ul>
-        </OverviewSection>
+                  {project.description && <p className="text-muted-foreground">{project.description}</p>}
+                  {project.technologies && project.technologies.length > 0 && (
+                    <p className="text-xs text-muted-foreground italic">
+                      <span className="font-semibold">Technologies:</span> {project.technologies.join(", ")}
+                    </p>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </OverviewSection>
+        )}
+
+        {(profile.customSections ?? []).map((section) => (
+          <OverviewSection
+            key={section.id}
+            id={`section-${section.id}`}
+            to={`/sections/${section.id}`}
+            title={section.title}
+            count={section.entries.length}
+            noun="entry"
+            nouns="entries"
+            empty="No entries yet. With none, this section is left off your resume."
+            hidden={Boolean(section.hidden)}
+            visibility={
+              <HideSectionButton
+                title={section.title}
+                hidden={Boolean(section.hidden)}
+                empty={section.entries.length === 0}
+                fields={{ section: section.id }}
+              />
+            }
+          >
+            <ul className="flex flex-col gap-3 text-sm">
+              {section.entries.map((entry, i) => (
+                <li key={i}>
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+                    <p className="font-medium break-words">
+                      {entry.title}
+                      {entry.subtitle && <span className="font-normal text-muted-foreground"> – {entry.subtitle}</span>}
+                    </p>
+                    {entry.date && <p className="text-muted-foreground">{entry.date}</p>}
+                  </div>
+                  {entry.description && <p className="text-muted-foreground">{entry.description}</p>}
+                </li>
+              ))}
+            </ul>
+          </OverviewSection>
+        ))}
 
         <OverviewSection id="education" title="Education" count={education.length} noun="school">
           <ul className="flex flex-col gap-2 text-sm">
@@ -412,6 +503,14 @@ function ProfileOverview({ profile, skills, findings }: { profile: Profile; skil
         <OverviewSection id="languages" title="Languages" count={profile.languages.length} noun="language">
           <p className="text-sm">{profile.languages.join(", ")}</p>
         </OverviewSection>
+
+        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-dashed p-3">
+          <AddSectionDialog
+            taken={(profile.customSections ?? []).map((s) => s.title)}
+            projectsRemoved={profile.projectsSection === "removed"}
+          />
+          <p className="text-sm text-muted-foreground">Certifications, awards, volunteering: add a section of your own.</p>
+        </div>
       </div>
 
       <ResumePreviewPanel
@@ -425,10 +524,15 @@ function ProfileOverview({ profile, skills, findings }: { profile: Profile; skil
 
 function OverviewSection({
   id,
+  to = `/${id}`,
   title,
   count,
   noun,
+  nouns,
   add,
+  empty = "Nothing here yet.",
+  hidden = false,
+  visibility,
   children,
 }: {
   id: string
@@ -437,28 +541,48 @@ function OverviewSection({
   count: number
   /** What one entry is called: "role". */
   noun: string
+  /** What more than one are called, when it isn't `noun` + "s": "entries". */
+  nouns?: string
+  /** The page that edits the section, for its Manage button: `/${id}` unless given. */
+  to?: string
   /** A button that adds an entry in place: shown in the heading, or in the section while it's empty. */
   add?: React.ReactNode
+  /** What the section says while it's empty: "Nothing here yet." unless given. */
+  empty?: string
+  /** Left off the resume: marked, and its entries dimmed. */
+  hidden?: boolean
+  /** Its Hide / Show button, for the sections that can be hidden. */
+  visibility?: React.ReactNode
   children: React.ReactNode
 }) {
   return (
     <CollapsibleSection
       id={id}
       title={title}
-      meta={count > 0 && plural(count, noun)}
+      meta={
+        (count > 0 || hidden) && (
+          <span className="inline-flex items-center gap-2">
+            {count > 0 && plural(count, noun, nouns)}
+            {hidden && <HiddenBadge />}
+          </span>
+        )
+      }
       actions={
         <>
           {/* With no entries yet, the add button sits in the empty section instead. */}
           {count > 0 && add}
-          <ManageButton to={`/${id}`} section={title} />
+          {visibility}
+          <ManageButton to={to} section={title} />
         </>
       }
     >
       {count === 0 ? (
         <div className="flex flex-col items-start gap-3">
-          <p className="text-sm text-muted-foreground">Nothing here yet.</p>
+          <p className="text-sm text-muted-foreground">{empty}</p>
           {add && <div className="flex flex-wrap gap-2">{add}</div>}
         </div>
+      ) : hidden ? (
+        <div className="opacity-60">{children}</div>
       ) : (
         children
       )}

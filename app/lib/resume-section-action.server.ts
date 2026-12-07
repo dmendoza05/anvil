@@ -1,13 +1,32 @@
-import { data } from "react-router";
+import { data, redirect } from "react-router";
 
-import { moveEntry, removeEntry, saveEntry, ValidationError, type ResumeSection } from "~/lib/db/index.server";
+import {
+  moveCustomEntry,
+  moveEntry,
+  removeCustomEntry,
+  removeCustomSection,
+  removeEntry,
+  removeProjectsSection,
+  renameCustomSection,
+  restoreProjectsSection,
+  saveCustomEntry,
+  saveEntry,
+  setCustomSectionHidden,
+  setProjectsHidden,
+  ValidationError,
+  type ResumeSection,
+} from "~/lib/db/index.server";
 
 export type SectionAction = { ok: true } | { ok: false; error: string };
 
 /**
  * The action behind the Experience, Projects, Education and Languages pages.
  * Takes intent=save (index, or "new" to add, and the entry's fields),
- * intent=remove (index) or intent=move (index, direction).
+ * intent=remove (index) or intent=move (index, direction). Projects also
+ * changes the section itself: intent=hide-section and show-section (whether
+ * it prints on the resume; hiding it with no projects removes it) and
+ * delete-section (every project, and the section from the Resume page and
+ * sidebar). The last two go back to the Resume page when the section is gone.
  */
 export async function sectionAction(section: ResumeSection, request: Request) {
   const form = await request.formData();
@@ -15,6 +34,8 @@ export async function sectionAction(section: ResumeSection, request: Request) {
     switch (form.get("intent")) {
       case "save":
         saveEntry(section, form.get("index"), form);
+        // Adding a project to a removed Projects section brings the section back.
+        if (section === "projects" && form.get("index") === "new") restoreProjectsSection();
         break;
       case "remove":
         removeEntry(section, form.get("index"));
@@ -22,6 +43,55 @@ export async function sectionAction(section: ResumeSection, request: Request) {
       case "move":
         moveEntry(section, form.get("index"), form.get("direction"));
         break;
+      case "hide-section":
+      case "show-section":
+        if (section !== "projects") return data<SectionAction>({ ok: false, error: "Unknown action." }, { status: 400 });
+        if (setProjectsHidden(form.get("intent") === "hide-section") === "removed") return redirect("/resume");
+        break;
+      case "delete-section":
+        if (section !== "projects") return data<SectionAction>({ ok: false, error: "Unknown action." }, { status: 400 });
+        removeProjectsSection();
+        return redirect("/resume");
+      default:
+        return data<SectionAction>({ ok: false, error: "Unknown action." }, { status: 400 });
+    }
+    return { ok: true } satisfies SectionAction;
+  } catch (error) {
+    if (error instanceof ValidationError) return data<SectionAction>({ ok: false, error: error.message }, { status: 400 });
+    throw error;
+  }
+}
+
+/**
+ * The action behind a custom section's page (/sections/<id>): the same
+ * intent=save, remove and move for its entries as the other sections, plus
+ * intent=rename (title), hide-section and show-section (whether it prints
+ * on the resume; hiding it with no entries removes it) and delete-section.
+ * Once the section is gone, it goes back to the Resume page.
+ */
+export async function customSectionAction(id: string, request: Request) {
+  const form = await request.formData();
+  try {
+    switch (form.get("intent")) {
+      case "save":
+        saveCustomEntry(id, form.get("index"), form);
+        break;
+      case "remove":
+        removeCustomEntry(id, form.get("index"));
+        break;
+      case "move":
+        moveCustomEntry(id, form.get("index"), form.get("direction"));
+        break;
+      case "rename":
+        renameCustomSection(id, form.get("title"));
+        break;
+      case "hide-section":
+      case "show-section":
+        if (setCustomSectionHidden(id, form.get("intent") === "hide-section") === "removed") return redirect("/resume");
+        break;
+      case "delete-section":
+        removeCustomSection(id);
+        return redirect("/resume");
       default:
         return data<SectionAction>({ ok: false, error: "Unknown action." }, { status: 400 });
     }

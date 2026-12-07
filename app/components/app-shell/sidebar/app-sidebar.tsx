@@ -21,13 +21,14 @@ import {
   IconFileCv,
   IconLanguage,
   IconLayoutDashboard,
+  IconLayoutList,
   IconSchool,
   IconTimeline,
   IconTools,
 } from "@tabler/icons-react";
 
 /** The sidebar's links, with their text in the interface language. */
-function navigation(t: Translator) {
+function navigation(t: Translator, customSections: { id: string; title: string }[], projectsLink: boolean) {
   return {
     navMain: [{ title: t("nav.dashboard"), url: "/dashboard", icon: <IconLayoutDashboard /> }],
     applications: [
@@ -50,19 +51,23 @@ function navigation(t: Translator) {
     forge: [
       { title: t("nav.skills"), url: "/skills", icon: <IconTools /> },
       { title: t("nav.experience"), url: "/experience", icon: <IconTimeline /> },
-      { title: t("nav.projects"), url: "/projects", icon: <IconCode /> },
       { title: t("nav.education"), url: "/education", icon: <IconSchool /> },
+      // Gone once the user removes the Projects section.
+      ...(projectsLink ? [{ title: t("nav.projects"), url: "/projects", icon: <IconCode /> }] : []),
       { title: t("nav.languages"), url: "/languages", icon: <IconLanguage /> },
+      // The sections the user added, named as they named them.
+      ...customSections.map((s) => ({ title: s.title, url: `/sections/${s.id}`, icon: <IconLayoutList /> })),
     ],
   };
 }
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const t = useT();
-  const data = navigation(t);
+  const root = useRouteLoaderData<typeof rootLoader>("root");
+  const data = navigation(t, root?.customSections ?? [], root?.projectsLink ?? true);
   // Each part of the resume shows how many diagnostics it has (issues and recommendations
   // together), marked as needing a fix when any is an issue.
-  const diagnostics = useRouteLoaderData<typeof rootLoader>("root")?.diagnostics ?? {};
+  const diagnostics = root?.diagnostics ?? {};
   const withBadge = <T extends { url: string }>(item: T) => {
     const counts = diagnostics[item.url];
     const total = counts ? counts.issues + counts.recommendations : 0;

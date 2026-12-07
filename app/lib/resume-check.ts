@@ -161,7 +161,8 @@ export function checkResume(profile: Profile): Finding[] {
   })
 
   // Projects (references/common-mistakes.md, "Project Section Mistakes")
-  for (const project of profile.projects ?? []) {
+  // Hidden projects don't print, so they aren't checked.
+  for (const project of profile.projectsSection ? [] : (profile.projects ?? [])) {
     if (!project.technologies?.length) {
       out.push({ rule: "technologies", severity: "suggestion", where: `Projects · ${project.name}`, message: "Mention the technologies the project uses." })
     }

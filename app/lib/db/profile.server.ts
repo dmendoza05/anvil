@@ -7,7 +7,13 @@ import {
   stringArray,
   ValidationError,
 } from "./validate.server";
-import { MAX_SKILLS_LABEL } from "../resume-limits";
+import {
+  BUILT_IN_SECTIONS,
+  MAX_CUSTOM_SECTIONS,
+  MAX_PROJECT_DESCRIPTION,
+  MAX_SECTION_TITLE,
+  MAX_SKILLS_LABEL,
+} from "../resume-limits";
 
 export type SkillGroup = { label: string; items: string[] };
 export type Experience = {
@@ -24,6 +30,24 @@ export type Experience = {
   skillsLabel?: string;
 };
 export type Project = { name: string; description?: string; url?: string; technologies?: string[] };
+/**
+ * One entry of a section the user added (Certifications, Awards,
+ * Volunteering...): a title, and optionally a subtitle (the issuer or
+ * organization), a date and a one-line description.
+ */
+export type CustomEntry = { title: string; subtitle?: string; date?: string; description?: string };
+/**
+ * A section of the user's own, printed after Projects. `id` is made from its
+ * first title ("certifications") and stays when it's renamed: it's the
+ * section's page, /sections/<id>.
+ */
+export type CustomSection = {
+  id: string;
+  title: string;
+  entries: CustomEntry[];
+  /** Left off the resume, its entries kept. Left out when shown. */
+  hidden?: boolean;
+};
 export type Education = {
   institution: string;
   degree?: string;
@@ -48,6 +72,14 @@ export type Profile = {
   projects: Project[];
   /** Optional because profiles saved before it existed don't have it. */
   education?: Education[];
+  /** Sections the user added. Optional because profiles saved before they existed don't have them. */
+  customSections?: CustomSection[];
+  /**
+   * The Projects section, when it isn't shown: "hidden" leaves it off the
+   * resume and keeps the projects; "removed" takes it off the Resume page and
+   * the sidebar too (it has no projects then), until it's added back.
+   */
+  projectsSection?: "hidden" | "removed";
 };
 
 function list<T>(value: unknown, field: string, parse: (item: unknown, field: string) => T): T[] {
@@ -63,6 +95,78 @@ function record(value: unknown, field: string): Record<string, unknown> {
 
 function opt(value: unknown, field: string, max?: number): string | undefined {
   return optionalString(value, field, max) ?? undefined;
+}
+
+/** A custom section's heading: required, short, and not one the resume already has. */
+export function customSectionTitle(value: unknown, field = "Section name"): string {
+  const title = requireString(value, field, MAX_SECTION_TITLE);
+  if (BUILT_IN_SECTIONS.some((b) => b.toLowerCase() === title.toLowerCase())) {
+    throw new ValidationError(`Your resume already has a ${title} section.`);
+  }
+  return title;
+}
+
+/** One line: a description's line breaks become spaces. */
+export function oneLine(value: unknown): unknown {
+  return typeof value === "string" ? value.replace(/\s*\n\s*/g, " ") : value;
+}
+
+/** A section id made from its title, not in `used`: "Certifications" → "certifications", then "certifications-2". */
+export function newSectionId(title: string, used: Iterable<string>): string {
+  const taken = new Set(used);
+  const base =
+    title
+      .normalize("NFKD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 40) || "section";
+  let id = base;
+  for (let n = 2; taken.has(id); n++) id = `${base}-${n}`;
+  return id;
+}
+
+const SECTION_ID = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+
+/**
+ * The custom sections, checked. Each keeps its id when it has a valid one
+ * that isn't taken (Claude may leave ids out); the rest get one from their title.
+ */
+function customSections(value: unknown): CustomSection[] | undefined {
+  if (value === undefined) return undefined;
+  const sections = list(value, "customSections", (item, f) => {
+    const s = record(item, f);
+    return {
+      id: typeof s.id === "string" ? s.id : "",
+      title: customSectionTitle(s.title, `${f}.title`),
+      entries: list(s.entries, `${f}.entries`, (entry, g) => {
+        const e = record(entry, g);
+        return {
+          title: requireString(e.title, `${g}.title`, 200),
+          subtitle: opt(e.subtitle, `${g}.subtitle`, 200),
+          date: opt(e.date, `${g}.date`, 100),
+          description: opt(oneLine(e.description), `${g}.description`, MAX_PROJECT_DESCRIPTION),
+        };
+      }),
+      ...(s.hidden === true && { hidden: true }),
+    };
+  });
+  if (sections.length > MAX_CUSTOM_SECTIONS) {
+    throw new ValidationError(`A resume can have at most ${MAX_CUSTOM_SECTIONS} sections of your own.`);
+  }
+  const titles = new Set<string>();
+  const ids = new Set<string>();
+  for (const section of sections) {
+    const lower = section.title.toLowerCase();
+    if (titles.has(lower)) throw new ValidationError(`There's already a section called ${section.title}.`);
+    titles.add(lower);
+    if (!SECTION_ID.test(section.id) || section.id.length > 60 || ids.has(section.id)) {
+      section.id = newSectionId(section.title, ids);
+    }
+    ids.add(section.id);
+  }
+  return sections;
 }
 
 /** Check that unknown input (a form post, parsed JSON) is a valid Profile. */
@@ -113,6 +217,8 @@ export function parseProfile(input: unknown): Profile {
         date: opt(ed.date, `${f}.date`),
       };
     }),
+    customSections: customSections(p.customSections),
+    ...(p.projectsSection === "hidden" || p.projectsSection === "removed" ? { projectsSection: p.projectsSection } : {}),
   };
 }
 

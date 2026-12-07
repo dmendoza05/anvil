@@ -7,6 +7,7 @@ export const RESUME_ACTIVITY_SECTIONS = [
   "projects",
   "education",
   "languages",
+  "custom",
 ] as const
 
 export type ResumeActivitySection = (typeof RESUME_ACTIVITY_SECTIONS)[number]
@@ -20,4 +21,5 @@ export const RESUME_ACTIVITY_PAGES: Record<ResumeActivitySection, { label: strin
   projects: { label: "Projects", to: "/projects" },
   education: { label: "Education", to: "/education" },
   languages: { label: "Languages", to: "/languages" },
+  custom: { label: "Your own sections", to: "/resume" },
 }

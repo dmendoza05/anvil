@@ -99,7 +99,7 @@ function ResumeDocument({ profile }: { profile: Profile }) {
           </Section>
         )}
 
-        {profile.projects.length > 0 && (
+        {profile.projects.length > 0 && !profile.projectsSection && (
           <Section title="Projects">
             {profile.projects.map((project, i) => (
               <View key={i} style={{ marginBottom: 5 }} wrap={false}>
@@ -115,6 +115,25 @@ function ResumeDocument({ profile }: { profile: Profile }) {
             ))}
           </Section>
         )}
+
+        {(profile.customSections ?? [])
+          .filter((section) => section.entries.length > 0 && !section.hidden)
+          .map((section) => (
+            <Section key={section.id} title={section.title}>
+              {section.entries.map((entry, i) => (
+                <View key={i} style={{ marginBottom: 5 }} wrap={false}>
+                  <View style={s.row}>
+                    <Text>
+                      <Text style={s.bold}>{entry.title}</Text>
+                      {entry.subtitle ? <Text style={s.muted}> – {entry.subtitle}</Text> : null}
+                    </Text>
+                    {entry.date && <Text style={s.date}>{entry.date}</Text>}
+                  </View>
+                  {entry.description && <Text>{entry.description}</Text>}
+                </View>
+              ))}
+            </Section>
+          ))}
 
         {education.length > 0 && (
           <Section title="Education">
