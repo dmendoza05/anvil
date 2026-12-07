@@ -90,6 +90,7 @@ export const ja: Messages = {
     timezone: "タイムゾーン",
     estimates: "数値の推定",
     chatButtons: "チャットボタン",
+    statusLayout: "ステータスページの表示",
     agents: "AI エージェント",
     providers: "API プロバイダー",
     apiKeys: "API キー",
@@ -129,6 +130,15 @@ export const ja: Messages = {
       chatHint: "一度チャットすると表示され、会話に戻れます。",
       activityHint: "Claude の回答中と、その返信を読むまで表示し、その後は非表示になります。",
     },
+  },
+
+  statusLayout: {
+    title: "ステータスページの表示",
+    description: "「進行中」「返答待ち」「不採用」「アーカイブ」の各ページを開いたときの応募の表示方法です。各ページの「リスト」「グリッド」ボタンで、その場だけ切り替えることもできます。",
+    list: "リスト",
+    grid: "グリッド",
+    listHint: "リスト：応募ごとに 1 行。キーワード一致の内訳も表示できます。",
+    gridHint: "グリッド：応募ごとにカードを並べて表示します。一致度はスコアで表示されます。",
   },
 
   estimates: {

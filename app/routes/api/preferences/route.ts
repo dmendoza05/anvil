@@ -2,7 +2,8 @@ import { data } from "react-router";
 import type { Route } from "./+types/route";
 
 import { isSameOrigin } from "~/lib/agents/jobs.server";
-import { setAllowEstimates, setChatBubble, setChatButtons, setDetectedTimeZone, setLanguage, setTimeZone } from "~/lib/db/index.server";
+import { setAllowEstimates, setChatBubble, setChatButtons, setDetectedTimeZone, setLanguage, setStatusLayout, setTimeZone } from "~/lib/db/index.server";
+import { isListLayout } from "~/lib/application-list";
 import { isChatBubble, isChatButtons } from "~/lib/chat-buttons";
 import { isLanguage } from "~/lib/i18n/languages";
 import { isTimeZone } from "~/lib/locale";
@@ -16,6 +17,7 @@ import { isTimeZone } from "~/lib/locale";
  * - intent=estimates, allow=on|off: whether agents may estimate numbers
  * - intent=chat-buttons, buttons=both|header|corner: which "Chat with Claude" buttons show
  * - intent=chat-bubble, bubble=always|chat|activity: when the corner chat button shows
+ * - intent=status-layout, layout=list|grid: the layout status pages open in
  */
 export async function action({ request }: Route.ActionArgs) {
   if (!isSameOrigin(request)) throw data("Forbidden", { status: 403 });
@@ -55,6 +57,12 @@ export async function action({ request }: Route.ActionArgs) {
       const bubble = form.get("bubble");
       if (!isChatBubble(bubble)) throw data("Expected always, chat or activity", { status: 400 });
       setChatBubble(bubble);
+      return { ok: true };
+    }
+    case "status-layout": {
+      const layout = form.get("layout");
+      if (!isListLayout(layout)) throw data("Expected list or grid", { status: 400 });
+      setStatusLayout(layout);
       return { ok: true };
     }
     default:

@@ -1,10 +1,12 @@
-import { data, Form, Link, redirect, useSearchParams } from "react-router"
+import { useEffect, useState, type ReactNode } from "react"
+import { data, Link, redirect, useLoaderData, useSearchParams } from "react-router"
 import type { Route } from "./+types/route"
 import {
   IconArchive,
-  IconLayoutKanban,
+  IconLayoutGrid,
   IconList,
   IconPlus,
+  IconSearch,
   IconSortAscending,
   IconSortDescending,
 } from "@tabler/icons-react"
@@ -12,10 +14,11 @@ import {
 import { AppShell } from "~/components/app-shell/app-shell"
 import { AddApplicationDialog } from "~/components/add-application-dialog"
 import { ApplicationCalendar, toCalendarEntry } from "~/components/application-calendar"
-import { JobMatchBadge, JobMatchDetails } from "~/routes/applications/components/job-match"
 import { ApplicationBoard } from "~/routes/applications/components/application-board"
+import { ApplicationListView } from "~/routes/applications/components/application-list-view"
 import { ButtonGroup } from "~/components/ui/button-group"
 import { Button } from "~/components/ui/button"
+import { Input } from "~/components/ui/input"
 import { Tabs, TabsList, TabsTrigger } from "~/components/ui/tabs"
 import {
   Select,
@@ -29,6 +32,7 @@ import {
   defaultDir,
   isFiltered,
   parseListOptions,
+  type ListLayout,
   type ListOptions,
   type SortField,
   type TailoredFilter,
@@ -40,6 +44,7 @@ import {
   listApplications,
   setApplicationStatus,
   ValidationError,
+  getStatusLayout,
   getTimeZone,
 } from "~/lib/db/index.server"
 import { formatDate } from "~/lib/format-date"
@@ -49,8 +54,9 @@ import { jobPostingText } from "~/lib/job-posting"
 const label = (view: View) => (view === "archived" ? "Archived" : STATUS_LABELS[view])
 
 /**
- * What the list shows: one status (a tab, ?status=wip), or the archived
- * applications, which have their own page (/applications/archived).
+ * What the page shows: one status (a tab, ?status=wip), or the archived
+ * applications, which have their own page (/applications/archived). With
+ * neither, it's the board: every status, a column each.
  */
 type View = ApplicationStatus | "archived"
 
@@ -77,13 +83,13 @@ export function meta({ loaderData }: Route.MetaArgs) {
 
 export function loader({ params, request }: Route.LoaderArgs) {
   const url = new URL(request.url)
-  const parsed = parseView(params.status, url)
-  // The board shows every status side by side (?view=board); archived ones have no board.
-  const board = parsed !== "archived" && url.searchParams.get("view") === "board"
-  const status = board ? undefined : parsed
+  const status = parseView(params.status, url)
+  const board = status === undefined
   const profile = getProfile()
   const timeZone = getTimeZone()
-  const options = parseListOptions(url.searchParams)
+  // Status pages open in the layout picked in Settings, unless the URL names one.
+  const defaultLayout = getStatusLayout()
+  const options = parseListOptions(url.searchParams, defaultLayout)
   const listed =
     status === "archived" ? listApplications(undefined, { archived: "only" }) : listApplications(status)
   // The posting's long parts stay on the server: the list only needs its score.
@@ -105,10 +111,10 @@ export function loader({ params, request }: Route.LoaderArgs) {
   const opened = Number(url.searchParams.get("match")) || null
   // Picked here, not in the page, so the server and the browser show the same one.
   const subheader =
-    board && all.length > 0
-      ? "Drag an application to another column to change its status."
-      : status === undefined
-      ? "The jobs you're applying to."
+    status === undefined
+      ? all.length > 0
+        ? "Drag an application to another column to change its status."
+        : "The jobs you're applying to."
       : status === "archived"
         ? "Applications you've put away. Their details and tailored resumes are kept."
         : statusMessage(status)
@@ -119,6 +125,7 @@ export function loader({ params, request }: Route.LoaderArgs) {
     applications,
     total: all.length,
     options,
+    defaultLayout,
     hasProfile: Boolean(profile),
     opened,
     // The calendar follows the status tab, but not the sort or the tailored filter.
@@ -149,19 +156,8 @@ export async function action({ request }: Route.ActionArgs) {
 export default function Applications({ loaderData, actionData }: Route.ComponentProps) {
   const { status, board, subheader, applications, total, options, hasProfile, opened, calendar } = loaderData
   const [, setSearchParams] = useSearchParams()
-  // Switching tabs keeps sort and filter (but not the one-off ?match=).
-  // The board has a column per status, so it drops the status tab.
-  const showView = (view: "list" | "board") =>
-    setSearchParams(
-      (params) => {
-        params.delete("match")
-        params.delete("status")
-        if (view === "board") params.set("view", "board")
-        else params.delete("view")
-        return params
-      },
-      { preventScrollReset: true },
-    )
+  // Switching tabs keeps sort, filter, search and layout (but not the one-off ?match=).
+  // "All" is the board, which has a column per status.
   const showTab = (tab: string) =>
     setSearchParams(
       (params) => {
@@ -172,6 +168,38 @@ export default function Applications({ loaderData, actionData }: Route.Component
       },
       { preventScrollReset: true },
     )
+
+  const archivedLink = (
+    <Button variant="ghost" size="sm" className="shrink-0" nativeButton={false} render={<Link to="/applications/archived" />}>
+      <IconArchive />
+      Archived
+    </Button>
+  )
+
+  const empty =
+    total === 0 ? (
+      <EmptyState
+        message={
+          status === "archived"
+            ? "No archived applications. Archive one from its page to tidy up the list without deleting it."
+            : status
+              ? `No ${label(status)} applications.`
+              : "No applications yet."
+        }
+        action={!status && <AddApplicationDialog trigger={<Button variant="outline">Add your first application</Button>} />}
+      />
+    ) : applications.length === 0 ? (
+      <EmptyState
+        message={options.q ? `No applications match “${options.q}”.` : "No applications match this filter."}
+        action={<ClearFilterButton />}
+      />
+    ) : null
+
+  const error = actionData?.error && (
+    <p role="alert" className="text-sm text-destructive">
+      {actionData.error}
+    </p>
+  )
 
   return (
     <AppShell
@@ -196,173 +224,77 @@ export default function Applications({ loaderData, actionData }: Route.Component
         />
       </header>
 
-      <ApplicationCalendar entries={calendar} />
-
-      {status !== "archived" && (
-        <div className={`flex items-center gap-4 ${board ? "justify-end" : "justify-between border-b"}`}>
-          {!board && (
-            <Tabs value={status ?? "all"} onValueChange={(tab) => showTab(String(tab))} className="min-w-0">
-              <TabsList variant="line" aria-label="Filter by status" className="max-w-full overflow-x-auto [scrollbar-width:none]">
-                <TabsTrigger value="all">All</TabsTrigger>
-                {APPLICATION_STATUSES.map((s) => (
-                  <TabsTrigger key={s} value={s}>
-                    {label(s)}
-                  </TabsTrigger>
-                ))}
-              </TabsList>
-            </Tabs>
-          )}
-          <div className="mb-1 flex shrink-0 items-center gap-2">
-            <ButtonGroup aria-label="Layout">
-              <Button
-                variant={board ? "outline" : "secondary"}
-                size="sm"
-                aria-pressed={!board}
-                onClick={() => showView("list")}
-              >
-                <IconList />
-                List
-              </Button>
-              <Button
-                variant={board ? "secondary" : "outline"}
-                size="sm"
-                aria-pressed={board}
-                onClick={() => showView("board")}
-              >
-                <IconLayoutKanban />
-                Board
-              </Button>
-            </ButtonGroup>
-            <Button variant="ghost" size="sm" className="shrink-0" nativeButton={false} render={<Link to="/applications/archived" />}>
-              <IconArchive />
-              Archived
-            </Button>
+      {board ? (
+        <>
+          <ListToolbar options={options} shown={applications.length} total={total}>
+            {archivedLink}
+          </ListToolbar>
+          {error}
+          {/* Wide screens: the board, with the calendar in a column beside it. */}
+          <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
+            {/* With no applications yet, the board is the empty state: each column has its own "Add application". */}
+            {(total === 0 ? null : empty) ?? <ApplicationBoard applications={applications} />}
+            <ApplicationCalendar entries={calendar} />
           </div>
-        </div>
-      )}
-
-      <ListToolbar options={options} shown={applications.length} total={total} />
-
-      {actionData?.error && (
-        <p role="alert" className="text-sm text-destructive">
-          {actionData.error}
-        </p>
-      )}
-
-      {board && total > 0 ? (
-        applications.length === 0 ? (
-          <section className="flex flex-col items-center gap-3 rounded-xl border p-10 text-center">
-            <p className="text-sm text-muted-foreground">No applications match this filter.</p>
-            <ClearFilterButton />
-          </section>
-        ) : (
-          <ApplicationBoard applications={applications} />
-        )
+        </>
       ) : (
-        <section className="rounded-xl border">
-          {applications.length === 0 && total > 0 ? (
-            <div className="flex flex-col items-center gap-3 p-10 text-center">
-              <p className="text-sm text-muted-foreground">No applications match this filter.</p>
-              <ClearFilterButton />
+        <>
+          {status !== "archived" && (
+            <div className="flex items-center justify-between gap-4 border-b">
+              <Tabs value={status ?? "all"} onValueChange={(tab) => showTab(String(tab))} className="min-w-0">
+                <TabsList variant="line" aria-label="Filter by status" className="max-w-full overflow-x-auto [scrollbar-width:none]">
+                  <TabsTrigger value="all">All</TabsTrigger>
+                  {APPLICATION_STATUSES.map((s) => (
+                    <TabsTrigger key={s} value={s}>
+                      {label(s)}
+                    </TabsTrigger>
+                  ))}
+                </TabsList>
+              </Tabs>
+              <div className="mb-1">{archivedLink}</div>
             </div>
-          ) : applications.length === 0 ? (
-            <div className="flex flex-col items-center gap-3 p-10 text-center">
-              <p className="text-sm text-muted-foreground">
-                {status === "archived"
-                  ? "No archived applications. Archive one from its page to tidy up the list without deleting it."
-                  : status
-                    ? `No ${label(status)} applications.`
-                    : "No applications yet."}
-              </p>
-              {!status && (
-                <AddApplicationDialog trigger={<Button variant="outline">Add your first application</Button>} />
-              )}
-            </div>
-          ) : (
-            <ul className="divide-y">
-              {applications.map((app) => (
-                <li key={app.id} className="flex flex-wrap items-center gap-3 p-4">
-                  {/* A 16rem basis: when the actions don't fit beside the title, they wrap below it instead of squeezing it. */}
-                  <div className="min-w-0 flex-[1_1_16rem]">
-                    <p className="flex flex-wrap items-center gap-x-2 gap-y-1 font-medium">
-                      <Link to={`/applications/${app.id}/edit`} className="max-w-full truncate hover:underline underline-offset-4">
-                        {app.role}
-                      </Link>
-                      {app.match && <JobMatchBadge match={app.match} />}
-                      {app.tailored && (
-                        <span className="shrink-0 rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300">
-                          Resume tailored
-                        </span>
-                      )}
-                    </p>
-                    <p className="truncate text-sm text-muted-foreground">
-                      {app.jobUrl ? (
-                        <a href={app.jobUrl} target="_blank" rel="noreferrer" className="hover:underline">
-                          {app.company}
-                        </a>
-                      ) : (
-                        app.company
-                      )}
-                      {" · "}
-                      <time dateTime={app.createdAt}>Added {app.added}</time>
-                      {app.archived && (
-                        <>
-                          {" · "}
-                          <time dateTime={app.archivedAt ?? undefined}>Archived {app.archived}</time>
-                        </>
-                      )}
-                    </p>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                  <Form method="post" className="flex items-center gap-2">
-                    <input type="hidden" name="intent" value="status" />
-                    <input type="hidden" name="id" value={app.id} />
-                    <select
-                      name="status"
-                      defaultValue={app.status}
-                      aria-label={`Status for ${app.role} at ${app.company}`}
-                      onChange={(e) => e.currentTarget.form?.requestSubmit()}
-                      className="h-9 rounded-md border border-input bg-transparent px-2 text-sm"
-                    >
-                      {APPLICATION_STATUSES.map((s) => (
-                        <option key={s} value={s}>
-                          {STATUS_LABELS[s]}
-                        </option>
-                      ))}
-                    </select>
-                  </Form>
-                  </div>
-                  {app.match ? (
-                    <JobMatchDetails match={app.match} against={app.tailored ? "tailored" : "profile"} open={app.id === opened} />
-                  ) : (
-                    <p className="basis-full text-xs text-muted-foreground">
-                      {!app.hasJobDescription
-                        ? "Add the job description to see how well your resume matches it."
-                        : !hasProfile
-                          ? "Set up your profile to see how well your resume matches this job."
-                          : "No match score: the job description doesn't name skills Anvil recognizes."}
-                    </p>
-                  )}
-                </li>
-              ))}
-            </ul>
           )}
-        </section>
+          <ListToolbar options={options} shown={applications.length} total={total}>
+            <LayoutToggle layout={options.layout} />
+          </ListToolbar>
+          {error}
+          {empty ?? (
+            <ApplicationListView
+              applications={applications}
+              layout={options.layout}
+              hasProfile={hasProfile}
+              opened={opened}
+            />
+          )}
+        </>
       )}
     </AppShell>
+  )
+}
+
+function EmptyState({ message, action }: { message: string; action?: ReactNode }) {
+  return (
+    <section className="flex flex-col items-center gap-3 rounded-xl border p-10 text-center">
+      <p className="text-sm text-muted-foreground">{message}</p>
+      {action}
+    </section>
   )
 }
 
 const SORT_LABELS: Record<SortField, string> = { added: "Date added", title: "Title", score: "Match score" }
 const TAILORED_LABELS: Record<TailoredFilter, string> = { all: "All resumes", yes: "Tailored", no: "Not tailored" }
 
-/** Puts list options in the URL, leaving out defaults so plain /applications stays plain. */
+/**
+ * Puts list options in the URL, leaving out defaults so plain /applications stays plain.
+ * The layout's default is the user's preference: picking it drops ?layout=.
+ */
 function useSetListOption() {
   const [, setSearchParams] = useSearchParams()
-  return (patch: Partial<ListOptions>) =>
+  const { defaultLayout } = useLoaderData<typeof loader>()
+  return (patch: Partial<ListOptions>, { replace = false } = {}) =>
     setSearchParams(
       (params) => {
-        const next = { ...parseListOptions(params), ...patch }
+        const next = { ...parseListOptions(params, defaultLayout), ...patch }
         // A new sort field starts in its natural direction.
         if (patch.sort && !patch.dir) next.dir = defaultDir(patch.sort)
         params.delete("match")
@@ -371,23 +303,103 @@ function useSetListOption() {
         set("sort", next.sort, "added")
         set("dir", next.dir, defaultDir(next.sort))
         set("tailored", next.tailored, "all")
+        set("q", next.q, "")
+        set("layout", next.layout, defaultLayout)
         return params
       },
-      { preventScrollReset: true },
+      { preventScrollReset: true, replace },
     )
 }
 
 function ClearFilterButton() {
   const setOption = useSetListOption()
   return (
-    <Button variant="outline" size="sm" onClick={() => setOption({ tailored: "all" })}>
-      Clear filter
+    <Button variant="outline" size="sm" onClick={() => setOption({ tailored: "all", q: "" })}>
+      Clear filters
     </Button>
   )
 }
 
-/** Sort field, direction, and the tailored filter. */
-function ListToolbar({ options, shown, total }: { options: ListOptions; shown: number; total: number }) {
+/**
+ * Searches role and company as you type. The URL catches up once typing
+ * pauses, replacing its history entry, so Back doesn't step through every letter.
+ */
+function SearchField({ value }: { value: string }) {
+  const setOption = useSetListOption()
+  const [text, setText] = useState(value)
+  // Follow the URL when it changes from elsewhere (Back, "Clear filters").
+  const [synced, setSynced] = useState(value)
+  if (value !== synced) {
+    setSynced(value)
+    if (text.trim() !== value) setText(value)
+  }
+
+  useEffect(() => {
+    if (text.trim() === value) return
+    const timer = setTimeout(() => setOption({ q: text.trim() }, { replace: true }), 250)
+    return () => clearTimeout(timer)
+  }, [text, value])
+
+  return (
+    <div className="relative w-full sm:w-64">
+      <IconSearch aria-hidden className="pointer-events-none absolute start-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+      <Input
+        type="search"
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Escape" && text) {
+            e.preventDefault()
+            setText("")
+          }
+        }}
+        placeholder="Search role or company"
+        aria-label="Search applications by role or company"
+        className="h-8 ps-8"
+      />
+    </div>
+  )
+}
+
+/** Rows or cards, for a status's applications. */
+function LayoutToggle({ layout }: { layout: ListLayout }) {
+  const setOption = useSetListOption()
+  return (
+    <ButtonGroup aria-label="Layout">
+      <Button
+        variant={layout === "list" ? "secondary" : "outline"}
+        size="sm"
+        aria-pressed={layout === "list"}
+        onClick={() => setOption({ layout: "list" })}
+      >
+        <IconList />
+        List
+      </Button>
+      <Button
+        variant={layout === "grid" ? "secondary" : "outline"}
+        size="sm"
+        aria-pressed={layout === "grid"}
+        onClick={() => setOption({ layout: "grid" })}
+      >
+        <IconLayoutGrid />
+        Grid
+      </Button>
+    </ButtonGroup>
+  )
+}
+
+/** Search, sort field and direction, and the tailored filter; `children` go at the end of the row. */
+function ListToolbar({
+  options,
+  shown,
+  total,
+  children,
+}: {
+  options: ListOptions
+  shown: number
+  total: number
+  children?: ReactNode
+}) {
   const setOption = useSetListOption()
   const asc = options.dir === "asc"
   const dirLabel =
@@ -399,6 +411,8 @@ function ListToolbar({ options, shown, total }: { options: ListOptions; shown: n
 
   return (
     <div className="flex flex-wrap items-center gap-2">
+      <SearchField value={options.q} />
+
       <Select
         value={options.sort}
         items={SORT_LABELS}
@@ -449,6 +463,8 @@ function ListToolbar({ options, shown, total }: { options: ListOptions; shown: n
           Showing {shown} of {total}
         </p>
       )}
+
+      {children && <div className="ms-auto flex shrink-0 items-center gap-2">{children}</div>}
     </div>
   )
 }

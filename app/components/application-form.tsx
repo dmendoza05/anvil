@@ -139,9 +139,18 @@ function JobFields({ initial, autoFocus }: { initial?: JobDraft; autoFocus: bool
  * `form` ties its inputs to a form it's rendered outside of (the Add dialog
  * shows it under all three tabs); `onChange` hears when it's ticked.
  */
-export function AlreadyAppliedFields({ form, onChange }: { form?: string; onChange?: (applied: boolean) => void }) {
-  const [past, setPast] = useState(false)
-  const [status, setStatus] = useState<"pending" | "rejected">("pending")
+export function AlreadyAppliedFields({
+  form,
+  onChange,
+  initialStatus,
+}: {
+  form?: string
+  onChange?: (applied: boolean) => void
+  /** Pending or Rejected starts it ticked, with that status picked (adding from a board column). */
+  initialStatus?: ApplicationStatus
+}) {
+  const [past, setPast] = useState(initialStatus !== undefined && initialStatus !== "wip")
+  const [status, setStatus] = useState<"pending" | "rejected">(initialStatus === "rejected" ? "rejected" : "pending")
   const statusLabelId = useId()
 
   return (

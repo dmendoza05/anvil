@@ -118,8 +118,10 @@ export function ApplicationCalendar({
   const selectedActivity = selectedKey ? (activityByDay.get(selectedKey) ?? []) : []
 
   return (
-    <section className="rounded-xl border">
-      <div className="flex items-center justify-between border-b p-4">
+    // A container, so the day list moves beside the month only when the calendar itself is wide
+    // (it can sit in a narrow column, beside the applications board).
+    <section className="@container rounded-xl border">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b p-4">
         <h2 className="font-medium">{activity ? "Activity calendar" : "Application calendar"}</h2>
         <p className="text-sm text-muted-foreground tabular-nums">
           {monthCount} {monthCount === 1 ? "application" : "applications"}
@@ -132,7 +134,7 @@ export function ApplicationCalendar({
           in {month.toLocaleDateString("en-US", { month: "long" })}
         </p>
       </div>
-      <div className="flex flex-col gap-4 p-4 md:flex-row">
+      <div className="flex flex-col gap-4 p-4 @xl:flex-row">
         <DayMarksContext value={marks}>
           <Calendar
             mode="single"
@@ -143,10 +145,10 @@ export function ApplicationCalendar({
             modifiers={{ applied: activeDays }}
             modifiersClassNames={{ applied: "font-semibold" }}
             components={{ DayButton }}
-            className="shrink-0 self-center rounded-lg p-0 [--cell-size:--spacing(10)] md:self-start"
+            className="shrink-0 self-center rounded-lg p-0 [--cell-size:--spacing(10)] @xl:self-start"
           />
         </DayMarksContext>
-        <div className="min-w-0 flex-1 md:border-s md:ps-4">
+        <div className="min-w-0 flex-1 border-t pt-4 @xl:border-t-0 @xl:border-s @xl:pt-0 @xl:ps-4">
           <p className="mb-2 text-sm font-medium">
             {selected
               ? selected.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })

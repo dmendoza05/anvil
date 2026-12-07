@@ -92,6 +92,7 @@ export const en = {
     timezone: "Timezone",
     estimates: "Estimated numbers",
     chatButtons: "Chat buttons",
+    statusLayout: "Status pages layout",
     agents: "AI agents",
     providers: "API providers",
     apiKeys: "API keys",
@@ -131,6 +132,15 @@ export const en = {
       chatHint: "Shown once you've chatted, so you can get back to the conversation.",
       activityHint: "Shown while Claude answers, and until you've read its reply. Then it hides.",
     },
+  },
+
+  statusLayout: {
+    title: "Status pages layout",
+    description: "How the Work In Progress, Pending, Rejected and Archived pages show applications when you open them. The List and Grid buttons on those pages still switch it for a visit.",
+    list: "List",
+    grid: "Grid",
+    listHint: "List: one row per application, with room for its keyword match breakdown.",
+    gridHint: "Grid: a card per application, several side by side. The match shows as a score.",
   },
 
   estimates: {

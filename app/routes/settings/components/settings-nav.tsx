@@ -10,6 +10,7 @@ export const SETTINGS_IDS = {
   timezone: "settings-timezone",
   estimates: "settings-estimates",
   chatButtons: "settings-chat-buttons",
+  statusLayout: "settings-status-layout",
   agents: "settings-agents",
   claudeCode: "settings-claude-code",
   providers: "settings-providers",
@@ -43,6 +44,7 @@ export function settingsNav(t: Translator, local: boolean, providers: ProviderId
         { id: SETTINGS_IDS.timezone, label: t("settingsNav.timezone") },
         { id: SETTINGS_IDS.estimates, label: t("settingsNav.estimates") },
         ...(chat ? [{ id: SETTINGS_IDS.chatButtons, label: t("settingsNav.chatButtons") }] : []),
+        { id: SETTINGS_IDS.statusLayout, label: t("settingsNav.statusLayout") },
       ],
     },
     {

@@ -90,6 +90,7 @@ export const fr: Messages = {
     timezone: "Fuseau horaire",
     estimates: "Chiffres estimés",
     chatButtons: "Boutons de discussion",
+    statusLayout: "Disposition des pages de statut",
     agents: "Agents IA",
     providers: "Fournisseurs d'API",
     apiKeys: "Clés d'API",
@@ -130,6 +131,15 @@ export const fr: Messages = {
       chatHint: "Affiché une fois que vous avez discuté, pour revenir à la conversation.",
       activityHint: "Affiché pendant que Claude répond, et jusqu'à ce que vous ayez lu sa réponse. Ensuite il se masque.",
     },
+  },
+
+  statusLayout: {
+    title: "Disposition des pages de statut",
+    description: "La façon dont les pages En cours, En attente, Refusées et Archivées affichent les candidatures à l'ouverture. Les boutons Liste et Grille de ces pages la changent toujours le temps d'une visite.",
+    list: "Liste",
+    grid: "Grille",
+    listHint: "Liste : une ligne par candidature, avec la place pour le détail de la correspondance des mots-clés.",
+    gridHint: "Grille : une carte par candidature, plusieurs côte à côte. La correspondance s'affiche sous forme de score.",
   },
 
   estimates: {

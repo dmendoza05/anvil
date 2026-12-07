@@ -24,6 +24,7 @@ import { Input } from "~/components/ui/input"
 import { Label } from "~/components/ui/label"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "~/components/ui/tabs"
 import { Textarea } from "~/components/ui/textarea"
+import type { ApplicationStatus } from "~/lib/application-status"
 import { jobUrlProblem } from "~/lib/job-posting"
 import type { loader as rootLoader } from "~/root"
 
@@ -60,9 +61,16 @@ const NEXT: Record<Next, { label: string; menu: string; hint: string; icon: Reac
  * scores the keyword match ("Save & match keywords") or also starts tailoring
  * the resume ("Save & tailor resume"). Already applied, or with no
  * resume, a plain "Save job" only saves it. All go through the /applications/new action, which opens the new
- * application's page. `trigger` is the element that opens it.
+ * application's page. `trigger` is the element that opens it; `status` is the
+ * one the new application starts in (a board column's), Work In Progress if not given.
  */
-export function AddApplicationDialog({ trigger }: { trigger: React.ReactElement }) {
+export function AddApplicationDialog({
+  trigger,
+  status = "wip",
+}: {
+  trigger: React.ReactElement
+  status?: ApplicationStatus
+}) {
   const canUseAi = useCanRunAgent()
   const hasProfile = useRouteLoaderData<typeof rootLoader>("root")?.hasProfile ?? false
   const choice = useAgentChoice()
@@ -125,7 +133,7 @@ export function AddApplicationDialog({ trigger }: { trigger: React.ReactElement 
       onOpenChange={(next) => {
         if (next) {
           setOpening((n) => n + 1)
-          setApplied(false)
+          setApplied(status !== "wip")
           setNext("tailor")
           setTab(canUseAi ? "url" : "manual")
         }
@@ -214,7 +222,7 @@ export function AddApplicationDialog({ trigger }: { trigger: React.ReactElement 
 
             {/* Under every tab, tied to the open tab's form. */}
             {canSave && (
-              <AlreadyAppliedFields key={opening} form={formIds[tab]} onChange={setApplied} />
+              <AlreadyAppliedFields key={opening} form={formIds[tab]} onChange={setApplied} initialStatus={status} />
             )}
           </PinnedDialogBody>
 

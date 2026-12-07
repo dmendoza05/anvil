@@ -90,6 +90,7 @@ export const es: Messages = {
     timezone: "Zona horaria",
     estimates: "Cifras estimadas",
     chatButtons: "Botones del chat",
+    statusLayout: "Diseño de las páginas de estado",
     agents: "Agentes de IA",
     providers: "Proveedores de API",
     apiKeys: "Claves de API",
@@ -130,6 +131,15 @@ export const es: Messages = {
       chatHint: "Se muestra cuando ya has chateado, para volver a la conversación.",
       activityHint: "Se muestra mientras Claude responde y hasta que leas su respuesta. Después se oculta.",
     },
+  },
+
+  statusLayout: {
+    title: "Diseño de las páginas de estado",
+    description: "Cómo muestran las candidaturas las páginas En curso, Pendientes, Rechazadas y Archivadas al abrirlas. Los botones Lista y Cuadrícula de esas páginas siguen cambiándolo para esa visita.",
+    list: "Lista",
+    grid: "Cuadrícula",
+    listHint: "Lista: una fila por candidatura, con espacio para el desglose de coincidencia de palabras clave.",
+    gridHint: "Cuadrícula: una tarjeta por candidatura, varias en paralelo. La coincidencia se muestra como una puntuación.",
   },
 
   estimates: {

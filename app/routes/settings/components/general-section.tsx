@@ -6,6 +6,7 @@ import { Label } from "~/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "~/components/ui/select"
 import { Switch } from "~/components/ui/switch"
 import { useClaudeChatAvailable } from "~/components/app-shell/claude-chat"
+import { isListLayout, LIST_LAYOUTS, type ListLayout } from "~/lib/application-list"
 import { CHAT_BUBBLE, CHAT_BUTTONS, chatBubbleRule, DEFAULT_CHAT_BUTTONS, isChatBubble, isChatButtons } from "~/lib/chat-buttons"
 import { useT } from "~/lib/i18n"
 import type { loader as rootLoader } from "~/root"
@@ -15,14 +16,26 @@ import { SETTINGS_IDS } from "./settings-nav"
 
 const AUTO = "auto"
 
-/** Settings for the whole app that aren't about agents or data: the timezone, and whether agents may estimate numbers. */
-export function GeneralSection({ timeZone, allowEstimates }: { timeZone: TimeZoneSetting; allowEstimates: boolean }) {
+/**
+ * Settings for the whole app that aren't about agents or data: the timezone, whether agents may
+ * estimate numbers, the chat buttons, and the layout status pages open in.
+ */
+export function GeneralSection({
+  timeZone,
+  allowEstimates,
+  statusLayout,
+}: {
+  timeZone: TimeZoneSetting
+  allowEstimates: boolean
+  statusLayout: ListLayout
+}) {
   const t = useT()
   return (
     <SettingsSection id={SETTINGS_IDS.general} title={t("general.title")} description={t("general.description")}>
       <TimeZoneCard setting={timeZone} />
       <EstimatesCard allow={allowEstimates} />
       <ChatButtonsCard />
+      <StatusLayoutCard layout={statusLayout} />
     </SettingsSection>
   )
 }
@@ -182,6 +195,46 @@ function ChatButtonsCard() {
             </p>
           </div>
         )}
+      </div>
+    </SettingsCard>
+  )
+}
+
+/**
+ * The layout the status pages (and Archived) open in: rows or a grid of cards.
+ * The toggle on those pages still switches it for a visit.
+ */
+function StatusLayoutCard({ layout: saved }: { layout: ListLayout }) {
+  const t = useT()
+  const id = useId()
+  const fetcher = useFetcher()
+  // Show the choice at once, before the server confirms it.
+  const pending = fetcher.formData?.get("layout")
+  const layout = isListLayout(pending) ? pending : saved
+  const items = Object.fromEntries(LIST_LAYOUTS.map((l) => [l, t(`statusLayout.${l}`)]))
+
+  return (
+    <SettingsCard id={SETTINGS_IDS.statusLayout} title={t("statusLayout.title")} description={t("statusLayout.description")}>
+      <div className="flex flex-col gap-2">
+        <Select
+          value={layout}
+          items={items}
+          onValueChange={(value) => {
+            if (value) fetcher.submit({ intent: "status-layout", layout: value }, { method: "post", action: PREFERENCES_ACTION })
+          }}
+        >
+          <SelectTrigger id={id} aria-label={t("statusLayout.title")} className="w-full max-w-sm">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {LIST_LAYOUTS.map((l) => (
+              <SelectItem key={l} value={l}>
+                {items[l]}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <p className="text-xs text-muted-foreground">{t(`statusLayout.${layout}Hint`)}</p>
       </div>
     </SettingsCard>
   )

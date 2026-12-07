@@ -2,13 +2,14 @@ import { getDb } from "./client.server";
 import { DEFAULT_LANGUAGE, isLanguage, type Language } from "../i18n/languages";
 import { isTimeZone, type TimeZoneSetting } from "../locale";
 import { TARGET_ROLE_MAX } from "../target-role";
+import { DEFAULT_LIST_LAYOUT, isListLayout, type ListLayout } from "../application-list";
 import { DEFAULT_CHAT_BUTTONS, isChatBubble, isChatButtons, type ChatBubble, type ChatButtons } from "../chat-buttons";
 
 // Settings for this Anvil, stored with the data rather than in a cookie, so the
 // web app, background agent runs and the MCP server agree on them. Relative
 // imports only: the MCP server loads the db layer outside Vite.
 
-type Key = "timezone" | "timezone_detected" | "language" | "estimate_numbers" | "target_role" | "chat_buttons" | "chat_bubble";
+type Key = "timezone" | "timezone_detected" | "language" | "estimate_numbers" | "target_role" | "chat_buttons" | "chat_bubble" | "status_layout";
 
 function read(key: Key): string | null {
   const row = getDb().prepare("SELECT value FROM app_settings WHERE key = ?").get(key) as { value: string } | undefined;
@@ -96,6 +97,16 @@ export function getChatBubble(): ChatBubble | null {
 
 export function setChatBubble(bubble: ChatBubble) {
   write("chat_bubble", bubble);
+}
+
+/** The layout status pages open in, list or grid (Settings → General). */
+export function getStatusLayout(): ListLayout {
+  const value = read("status_layout");
+  return isListLayout(value) ? value : DEFAULT_LIST_LAYOUT;
+}
+
+export function setStatusLayout(layout: ListLayout) {
+  write("status_layout", layout === DEFAULT_LIST_LAYOUT ? null : layout);
 }
 
 /** The role or job the user is looking for, from onboarding; null when they haven't said. */

@@ -87,6 +87,7 @@ export const zh: Messages = {
     timezone: "时区",
     estimates: "估算数字",
     chatButtons: "聊天按钮",
+    statusLayout: "状态页面布局",
     agents: "AI 智能体",
     providers: "API 提供商",
     apiKeys: "API 密钥",
@@ -126,6 +127,15 @@ export const zh: Messages = {
       chatHint: "聊天过后显示，方便回到对话。",
       activityHint: "Claude 回答时显示，直到你读完它的回复，之后隐藏。",
     },
+  },
+
+  statusLayout: {
+    title: "状态页面布局",
+    description: "打开“进行中”“待回复”“已拒绝”和“已归档”页面时申请的显示方式。这些页面上的“列表”和“网格”按钮仍可在当次浏览中切换。",
+    list: "列表",
+    grid: "网格",
+    listHint: "列表：每个申请一行，可展开查看关键词匹配详情。",
+    gridHint: "网格：每个申请一张卡片，多张并排显示。匹配度以分数显示。",
   },
 
   estimates: {

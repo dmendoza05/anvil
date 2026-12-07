@@ -1,7 +1,8 @@
 import { useState, type CSSProperties, type DragEvent } from "react"
 import { Link, useFetchers, useSubmit } from "react-router"
-import { IconArrowsMove, IconGripVertical } from "@tabler/icons-react"
+import { IconArrowsMove, IconGripVertical, IconPlus } from "@tabler/icons-react"
 
+import { AddApplicationDialog } from "~/components/add-application-dialog"
 import { JobMatchBadge } from "~/routes/applications/components/job-match"
 import { Button } from "~/components/ui/button"
 import {
@@ -34,7 +35,8 @@ const DRAG_TYPE = "application/x-anvil-application"
 /**
  * Every application in one column per status. Drag a card to another column
  * (or use its "Move" menu, from the keyboard or a touch screen) to change its
- * status. The move shows at once and is saved in the background.
+ * status. The move shows at once and is saved in the background. Every column
+ * ends with "Add application", which adds one straight into that status.
  */
 export function ApplicationBoard({ applications }: { applications: BoardApplication[] }) {
   const submit = useSubmit()
@@ -122,14 +124,31 @@ export function ApplicationBoard({ applications }: { applications: BoardApplicat
                   onMove={(to) => move(app.id, to)}
                 />
               ))}
-              {cards.length === 0 && (
+              {cards.length === 0 && dragging !== null ? (
                 <li
                   className={cn(
                     "flex flex-1 items-center justify-center rounded-lg border border-dashed p-4 text-center text-xs text-muted-foreground",
                     isTarget && "border-primary text-foreground",
                   )}
                 >
-                  {dragging !== null ? "Drop here" : `No ${STATUS_LABELS[status]} applications`}
+                  Drop here
+                </li>
+              ) : (
+                <li className={cn("flex", cards.length === 0 && "flex-1")}>
+                  <AddApplicationDialog
+                    status={status}
+                    trigger={
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        aria-label={`Add application to ${STATUS_LABELS[status]}`}
+                        className="h-auto min-h-9 w-full flex-1 rounded-lg border border-dashed text-muted-foreground hover:text-foreground"
+                      >
+                        <IconPlus />
+                        Add application
+                      </Button>
+                    }
+                  />
                 </li>
               )}
             </ul>
@@ -169,22 +188,34 @@ function BoardCard({
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
         <div className="flex items-start gap-1">
           <div className="min-w-0 flex-1">
-            {/* Not draggable itself, so dragging the title moves the card instead of the link. */}
-            <Link
-              to={`/applications/${app.id}/edit`}
-              draggable={false}
-              className="line-clamp-2 font-medium underline-offset-4 hover:underline"
-            >
-              {app.role}
-            </Link>
-            <p className="truncate text-sm text-muted-foreground">
-              {app.jobUrl ? (
-                <a href={app.jobUrl} target="_blank" rel="noreferrer" draggable={false} className="hover:underline">
-                  {app.company}
-                </a>
-              ) : (
-                app.company
-              )}
+            {/*
+              The clamp is on the line, the link is inline inside it: only the title's own text
+              is the link, not the empty space beside it. Not draggable itself, so dragging the
+              title moves the card instead of the link.
+            */}
+            <p className="line-clamp-2 font-medium">
+              <Link
+                to={`/applications/${app.id}/edit`}
+                draggable={false}
+                className="underline-offset-4 hover:underline"
+              >
+                {app.role}
+              </Link>
+            </p>
+            <p className="flex min-w-0 items-baseline gap-1 text-sm text-muted-foreground">
+              <span className="min-w-0 truncate">
+                {app.jobUrl ? (
+                  <a href={app.jobUrl} target="_blank" rel="noreferrer" draggable={false} className="hover:underline">
+                    {app.company}
+                  </a>
+                ) : (
+                  app.company
+                )}
+              </span>
+              <span aria-hidden>·</span>
+              <time dateTime={app.createdAt} className="shrink-0 text-xs">
+                Added {app.added}
+              </time>
             </p>
           </div>
           <MoveMenu app={app} status={status} onMove={onMove} />
@@ -199,9 +230,6 @@ function BoardCard({
             )}
           </div>
         )}
-        <time dateTime={app.createdAt} className="text-xs text-muted-foreground">
-          Added {app.added}
-        </time>
       </div>
     </li>
   )
