@@ -96,10 +96,10 @@ export function reviseCoverLetterParagraphPrompt(application: string, r: Paragra
   return [
     `Rewrite one paragraph of the cover letter for Anvil application ${application}: paragraph ${r.paragraph}, counted from 0 after the greeting.`,
     "",
-    `What's wrong with it: ${quote(r.issue)}`,
+    `What to fix: ${quote(r.issue)}`,
     ...(r.excerpt ? [`The phrase: "${quote(r.excerpt)}"`] : []),
     r.answer
-      ? `What I said when asked about it (my words, facts you can use): "${quote(r.answer)}"`
+      ? `What I said about it (my words: facts and directions you can use): "${quote(r.answer)}"`
       : "I didn't add anything: fix it with what my answers and resume already have.",
     "",
     `1. Read the letter, my answers and About you with get_cover_letter, the posting with get_application, my resume with get_profile, and ${COVER_LETTER_SKILL}/SKILL.md with its references letter-content.md and humanizer.md.`,

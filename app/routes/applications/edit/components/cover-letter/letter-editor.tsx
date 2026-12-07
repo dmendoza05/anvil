@@ -23,6 +23,7 @@ import {
 } from "./letter-doc"
 import { letterAsText, letterExport, letterFileName, saveBlob, type Sender } from "./letter-export"
 import { NoteCard, type AskFix, type QuickFix } from "./letter-notes"
+import { ParagraphRewrite } from "./paragraph-rewrite"
 import type { StepId } from "./steps"
 import { useAgentRun } from "./use-agent-run"
 
@@ -41,6 +42,10 @@ const QUESTIONS: Record<string, MessageKey> = {
   atYourConvenience: "coverLetter.editor.questions.nextStep",
   placeholder: "coverLetter.editor.questions.placeholder",
 }
+
+/** What a rewrite the user asked for tells the agent (in English, like the check's messages). */
+const REWRITE_ISSUE =
+  "I asked for a better version of this paragraph. If I said what should change, do that; otherwise make it more specific and clearer, with the same facts."
 
 /** Notes whose sentence can simply go. */
 const REMOVABLE = new Set([
@@ -231,6 +236,23 @@ export function LetterEditor({
     }
   }
 
+  /** A rewrite of paragraph `i` the user asked for themselves, not for a note. */
+  async function rewriteParagraph(i: number, request: string) {
+    // The agent rewrites the saved letter: save edits first.
+    if (dirty) await saveLetter()
+    const saved = indexes.indexOf(i)
+    if (saved < 0) return
+    setRevising({ doc: i, saved, note: `rewrite-${i}` })
+    run.start({
+      task: "cover-letter-revise",
+      applicationId: String(applicationId),
+      paragraph: String(saved),
+      issue: REWRITE_ISSUE,
+      excerpt: "",
+      answer: request,
+    })
+  }
+
   function showFor(f: CoverLetterFinding, place: NotePlace): (() => void) | null {
     const phrase = excerptText(f.excerpt)
     if (place.kind !== "paragraph" || !phrase) return null
@@ -334,8 +356,9 @@ export function LetterEditor({
 
             {doc.paragraphs.map((paragraph, i) => {
               const rewriting = revising?.doc === i && run.busy
+              const mine = revising?.note === `rewrite-${i}`
               return (
-                <div key={i} className="pt-2">
+                <div key={i} className="group pt-2">
                   <Textarea
                     ref={(el) => {
                       paragraphRefs.current[i] = el
@@ -355,6 +378,16 @@ export function LetterEditor({
                     }}
                     className={`${PAGE_FIELD} ${rewriting ? "animate-pulse opacity-60" : ""}`}
                   />
+                  {run.usable && paragraph.trim() && (
+                    <ParagraphRewrite
+                      n={i + 1}
+                      agentName={run.agentName}
+                      disabled={run.busy || saving}
+                      busy={mine && run.busy}
+                      error={mine && run.status === "failed" ? (run.job?.result ?? "") : null}
+                      onRun={(request) => rewriteParagraph(i, request)}
+                    />
+                  )}
                 </div>
               )
             })}

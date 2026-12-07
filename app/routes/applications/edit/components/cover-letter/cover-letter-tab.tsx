@@ -15,7 +15,7 @@ import { LetterOutline } from "./letter-outline"
 import { SuggestionsRun } from "./suggestions-run"
 import { unaddressedGaps } from "~/lib/cover-letter-check"
 
-import { firstStep, proofAnswered, stepsFor, whyAnswered, type StepId } from "./steps"
+import { firstStep, proofAnswered, stepAnswered, stepsFor, thinParts, whyAnswered, type StepId } from "./steps"
 import { BringStep, GapsStep, ProofStep, WhyStep, WordsStep } from "./wizard-steps"
 
 /** What the page's loader prepares for the Cover letter tab. */
@@ -68,6 +68,14 @@ export function CoverLetterTab({
   const [step, setStep] = useState<StepId>(() => firstStep(setup.aboutYou, answers))
   const [furthest, setFurthest] = useState(() => steps.findIndex((s) => s.id === step))
   const [showLetter, setShowLetter] = useState(Boolean(setup.saved?.letter))
+  // After moving to another step, scroll back to the step bar.
+  const navRef = useRef<HTMLElement>(null)
+  const [scrollUp, setScrollUp] = useState(false)
+  useEffect(() => {
+    if (!scrollUp) return
+    scrollToTop(navRef.current)
+    setScrollUp(false)
+  }, [scrollUp, step, showLetter])
 
   const answersFetcher = useFetcher<SaveResult>({
     key: `cover-letter-answers-${applicationId}`,
@@ -128,7 +136,7 @@ export function CoverLetterTab({
     const i = steps.findIndex((s) => s.id === next)
     setStep(next)
     setFurthest((f) => Math.max(f, i))
-    window.scrollTo?.({ top: 0 })
+    setScrollUp(true)
   }
 
   // Start over deleted the letter and the answers: start afresh.
@@ -160,7 +168,7 @@ export function CoverLetterTab({
           setStep(at ?? steps[steps.length - 1].id)
           setFurthest(steps.length - 1)
           setShowLetter(false)
-          window.scrollTo?.({ top: 0 })
+          setScrollUp(true)
         }}
       />
     )
@@ -172,7 +180,7 @@ export function CoverLetterTab({
   return (
     <div className="flex flex-col gap-4">
       <p className="text-xs text-muted-foreground lg:text-end">{t("coverLetter.intro")}</p>
-      <nav aria-label={t("coverLetter.stepsLabel")}>
+      <nav ref={navRef} aria-label={t("coverLetter.stepsLabel")}>
         <ol
           className="grid gap-2"
           style={{
@@ -182,6 +190,18 @@ export function CoverLetterTab({
           {steps.map((s, i) => {
             const reachable = i <= furthest
             const here = s.id === step
+            const answered =
+              s.id === "about-you"
+                ? !aboutIsEmpty(about)
+                : stepAnswered(s.id, answers, (setup.hints?.gaps ?? []).length > 0)
+            // Solid once answered; hollow for a step passed without answers, so skipped ones stand out.
+            const bar = answered
+              ? "bg-primary"
+              : here
+                ? "bg-primary/30"
+                : i <= furthest
+                  ? "border border-dashed border-primary/60"
+                  : "bg-muted"
             return (
               <li key={s.id} className="min-w-0">
                 <button
@@ -194,11 +214,11 @@ export function CoverLetterTab({
                   <span className="truncate">
                     <span className="tabular-nums">{i + 1}</span>
                     <span className="hidden sm:inline"> · {t(s.label)}</span>
+                    {!answered && i <= furthest && !here && (
+                      <span className="sr-only"> ({t("coverLetter.skipped")})</span>
+                    )}
                   </span>
-                  <span
-                    aria-hidden
-                    className={`block h-1.5 w-full rounded-full ${i <= index ? "bg-primary" : i <= furthest ? "bg-primary/30" : "bg-muted"}`}
-                  />
+                  <span aria-hidden className={`block h-1.5 w-full rounded-full ${bar}`} />
                 </button>
               </li>
             )
@@ -250,7 +270,8 @@ export function CoverLetterTab({
               activeJobId={setup.agentJobId}
               saveAnswers={save}
               missingGaps={unaddressedGaps(checkContext.gaps)}
-              onAddressGaps={() => goTo("gaps")}
+              thin={thinParts(answers)}
+              onGoTo={goTo}
             />
           )}
 
@@ -316,4 +337,15 @@ function aboutIsEmpty(about: AboutYou): boolean {
     !about.whyNowNote &&
     !about.story
   )
+}
+
+/** Scrolls the area `el` scrolls in back to its top: the app shell's content area, not the window. */
+function scrollToTop(el: HTMLElement | null) {
+  for (let node = el?.parentElement; node; node = node.parentElement) {
+    if (node.scrollHeight > node.clientHeight && /auto|scroll/.test(getComputedStyle(node).overflowY)) {
+      node.scrollTo({ top: 0 })
+      return
+    }
+  }
+  window.scrollTo({ top: 0 })
 }

@@ -7,6 +7,8 @@ import { PROVIDERS } from "~/lib/agents/providers"
 import { Button } from "~/components/ui/button"
 import { useT } from "~/lib/i18n"
 
+import type { StepId, ThinPart } from "./steps"
+
 type SaveResult = { intent: string; error: string | null }
 
 /**
@@ -22,7 +24,8 @@ export function GenerateLetter({
   activeJobId,
   saveAnswers,
   missingGaps,
-  onAddressGaps,
+  thin,
+  onGoTo,
 }: {
   applicationId: number
   applicationPath: string
@@ -36,7 +39,9 @@ export function GenerateLetter({
   saveAnswers: () => Promise<unknown>
   /** The posting's required skills the resume doesn't show, while Gaps is skipped. */
   missingGaps: string[]
-  onAddressGaps: () => void
+  /** Blank answers the letter will fill from the resume alone. */
+  thin: ThinPart[]
+  onGoTo: (step: StepId) => void
 }) {
   const t = useT()
   const canRun = useCanRunAgent()
@@ -46,7 +51,10 @@ export function GenerateLetter({
 
   const draft = () => {
     if (hasLetter && !confirm(t("coverLetter.write.replaceConfirm"))) return
-    template.submit({ intent: "cover-letter-template", answers: answersJson }, { method: "post", action: applicationPath })
+    template.submit(
+      { intent: "cover-letter-template", answers: answersJson },
+      { method: "post", action: applicationPath },
+    )
   }
 
   const replaces = hasLetter ? ` ${t("coverLetter.write.replaces")}` : ""
@@ -97,9 +105,27 @@ export function GenerateLetter({
               <li key={g}>{g}</li>
             ))}
           </ul>
-          <Button variant="outline" size="sm" onClick={onAddressGaps}>
+          <Button variant="outline" size="sm" onClick={() => onGoTo("gaps")}>
             {t("coverLetter.write.addressGaps")}
           </Button>
+        </div>
+      )}
+      {ready && thin.length > 0 && (
+        <div className="flex flex-col gap-1.5">
+          <p className="text-muted-foreground">{t("coverLetter.write.thinIntro")}</p>
+          <ul className="flex flex-col gap-1 ps-1">
+            {thin.map((part) => (
+              <li key={part.id}>
+                <button
+                  type="button"
+                  onClick={() => onGoTo(part.step)}
+                  className="text-start font-medium text-primary underline-offset-4 hover:underline dark:text-emerald-400"
+                >
+                  {t(`coverLetter.write.thin.${part.id}`)}
+                </button>
+              </li>
+            ))}
+          </ul>
         </div>
       )}
 
