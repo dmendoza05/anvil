@@ -246,7 +246,8 @@ function resumeFor(resume: unknown, applicationId: number | undefined): unknown 
  */
 function letterContext(app: ReturnType<typeof db.getApplication>): LetterContext {
   if (!app) return {};
-  return { company: app.company };
+  const required = (db.getCoverLetterHints(app.id)?.gaps ?? []).filter((g) => g.level === "required").map((g) => g.label);
+  return { company: app.company, gaps: { required, picked: app.coverLetter?.answers.gaps ?? [] } };
 }
 
 export const ANVIL_TOOLS = {
@@ -561,7 +562,7 @@ export const ANVIL_TOOLS = {
   check_cover_letter: tool({
     title: "Check cover letter",
     description:
-      "Check a cover letter against the cover-letter-generator skill's quality checklist: 250-400 words in 3-4 paragraphs, no \"I am writing to apply\" or other cliché openers and closers, doesn't start with \"I\", names the company, has at least one number and a clear call to action, a greeting (never \"To Whom It May Concern\") and a signed sign-off, and no leftover [placeholders]. It also checks the template's shape: each paragraph's sentence count (opening 2-3, body 3-4, closing 2-3) and anything said in two paragraphs. Each finding has the paragraph it's in (`paragraph`, counted from 0 after the greeting) and the phrase. Pass a draft as `letter` to check it before saving (with `applicationId`, so it knows the company), or only `applicationId` to check the saved letter. It can't judge how the letter reads: still go through SKILL.md's Quality Checklist.",
+      "Check a cover letter against the cover-letter-generator skill's quality checklist: 250-400 words in 3-4 paragraphs, no \"I am writing to apply\" or other cliché openers and closers, doesn't start with \"I\", names the company, has at least one number and a clear call to action, a greeting (never \"To Whom It May Concern\") and a signed sign-off, and no leftover [placeholders]. It also checks the template's shape: each paragraph's sentence count (opening 2-3, body 3-4, closing 2-3), anything said in two paragraphs, and, with `applicationId`, the posting's required skills the resume doesn't show that neither the user's answers nor the letter address. Each finding has the paragraph it's in (`paragraph`, counted from 0 after the greeting) and the phrase. Pass a draft as `letter` to check it before saving (with `applicationId` for the full check), or only `applicationId` to check the saved letter. It can't judge how the letter reads: still go through SKILL.md's Quality Checklist.",
     input: { letter: z.string().optional(), applicationId: id.optional() },
     annotations: { readOnlyHint: true },
     run: ({ letter, applicationId }) => {

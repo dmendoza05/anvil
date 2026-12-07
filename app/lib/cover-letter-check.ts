@@ -14,8 +14,33 @@ import { COVER_LETTER_LIMITS } from "./cover-letter";
 import { templateFindings } from "./cover-letter-template-check";
 import type { Finding, Severity } from "./resume-check";
 
-/** What the check needs besides the letter: the company, to see that it's named. */
-export type LetterContext = { company?: string | null };
+/**
+ * What the check needs besides the letter: the company, to see that it's named,
+ * and the posting's requirements the resume doesn't show (with the ones the
+ * user chose to address), to see that they aren't left unsaid.
+ */
+export type LetterContext = {
+  company?: string | null;
+  gaps?: { required: string[]; picked: string[] };
+};
+
+// Capitalized words in a requirement that aren't the tool or field itself.
+const GAP_FILLER = new Set(["a", "an", "the", "building", "degree", "experience", "strong", "with", "in", "or", "and"]);
+
+/** The names a requirement turns on: "React or Next.js" → React, Next.js; "Degree in CS…" → CS. */
+function gapTerms(label: string): string[] {
+  return (label.match(/[A-Z][\w.+#-]*/g) ?? []).map((w) => w.replace(/[.,]+$/, "")).filter((w) => !GAP_FILLER.has(w.toLowerCase()));
+}
+
+/**
+ * The posting's required skills the resume doesn't show that nothing addresses:
+ * none until the user has skipped Gaps (picking some means they chose which to
+ * raise), and, with a letter, only those the letter doesn't name either.
+ */
+export function unaddressedGaps(gaps: LetterContext["gaps"], letter?: string): string[] {
+  if (!gaps || gaps.picked.length > 0) return [];
+  return gaps.required.filter((g) => !letter || !gapTerms(g).some((term) => hasWords(letter, term)));
+}
 
 /**
  * A finding, with the paragraph it's in (an index into the letter's paragraphs)
@@ -211,6 +236,17 @@ export function checkCoverLetter(letter: string, context: LetterContext = {}): C
     add("sign-off", "suggestion", "Sign-off", 'End with a sign-off and your name: "Sincerely," then your name.', { id: "signOffMissing" });
   } else if (!signOff.includes("\n")) {
     add("sign-off", "suggestion", "Sign-off", "Put your name under the sign-off.", { id: "signOffName" }, signOff);
+  }
+
+  const missing = unaddressedGaps(context.gaps, body);
+  if (body && missing.length) {
+    add(
+      "gaps",
+      "suggestion",
+      "Letter",
+      `The posting requires ${missing.join("; ")}, which the resume doesn't show, and the letter doesn't address it. Hiring managers notice. Don't invent how the user is closing the gap: ask them (Gaps and fit in the questionnaire).`,
+      { id: "gaps", vars: { gaps: missing.join(" · ") } },
+    );
   }
 
   for (const f of templateFindings(paragraphs)) {

@@ -23,6 +23,7 @@ import {
 } from "./letter-doc"
 import { letterAsText, letterExport, letterFileName, saveBlob, type Sender } from "./letter-export"
 import { NoteCard, type AskFix, type QuickFix } from "./letter-notes"
+import type { StepId } from "./steps"
 import { useAgentRun } from "./use-agent-run"
 
 type SaveResult = { intent: string; error: string | null }
@@ -84,7 +85,8 @@ export function LetterEditor({
   applicationPath: string
   /** A paragraph rewrite already running (another tab, or before a reload). */
   reviseJobId: string | null
-  onChangeAnswers: () => void
+  /** Back to the questionnaire: at a step, or the last one. */
+  onChangeAnswers: (at?: StepId) => void
 }) {
   const t = useT()
   const [doc, setDoc] = useState<LetterDoc>(() => toDoc(saved.letter))
@@ -165,6 +167,10 @@ export function LetterEditor({
   function fixesFor(f: CoverLetterFinding, place: NotePlace): QuickFix[] {
     const phrase = excerptText(f.excerpt)
     const id = f.note.id
+    // Only the user knows how they're closing the gap: answer in the questionnaire, then rewrite.
+    if (id === "gaps") {
+      return [{ label: t("coverLetter.editor.addressGaps"), apply: () => leave(() => onChangeAnswers("gaps")) }]
+    }
     if (place.kind === "paragraph" && phrase) {
       const paragraph = doc.paragraphs[place.index]
       if (!paragraph.includes(phrase)) return []
@@ -392,7 +398,7 @@ export function LetterEditor({
       <p className="text-xs text-muted-foreground xl:max-w-3xl">{t("coverLetter.editor.checkHint")}</p>
 
       <div className="flex flex-wrap items-center gap-2">
-        <Button variant="outline" size="sm" onClick={() => leave(onChangeAnswers)}>
+        <Button variant="outline" size="sm" onClick={() => leave(() => onChangeAnswers())}>
           <IconPencil />
           {t("coverLetter.editor.changeAnswers")}
         </Button>

@@ -13,6 +13,8 @@ import { LetterEditor } from "./letter-editor"
 import type { Sender } from "./letter-export"
 import { LetterOutline } from "./letter-outline"
 import { SuggestionsRun } from "./suggestions-run"
+import { unaddressedGaps } from "~/lib/cover-letter-check"
+
 import { firstStep, proofAnswered, stepsFor, whyAnswered, type StepId } from "./steps"
 import { BringStep, GapsStep, ProofStep, WhyStep, WordsStep } from "./wizard-steps"
 
@@ -85,7 +87,15 @@ export function CoverLetterTab({
     }
   }, [generatedAt, seenGeneratedAt])
 
-  const checkContext = useMemo(() => ({ company }), [company])
+  // The posting's required skills the resume doesn't show: the check and the Write step warn while none is addressed.
+  const requiredGaps = useMemo(
+    () => (setup.hints?.gaps ?? []).filter((g) => g.level === "required").map((g) => g.label),
+    [setup.hints],
+  )
+  const checkContext = useMemo(
+    () => ({ company, gaps: { required: requiredGaps, picked: answers.gaps } }),
+    [company, requiredGaps, answers.gaps],
+  )
 
   const labels = useMemo(
     () => new Map((setup.hints?.bulletLabels ?? []).map((l) => [l.bullet, l.label])),
@@ -146,10 +156,11 @@ export function CoverLetterTab({
         checkContext={checkContext}
         sender={setup.sender}
         applicationPath={applicationPath}
-        onChangeAnswers={() => {
-          setStep(steps[steps.length - 1].id)
+        onChangeAnswers={(at) => {
+          setStep(at ?? steps[steps.length - 1].id)
           setFurthest(steps.length - 1)
           setShowLetter(false)
+          window.scrollTo?.({ top: 0 })
         }}
       />
     )
@@ -238,6 +249,8 @@ export function CoverLetterTab({
               hasLetter={Boolean(setup.saved?.letter)}
               activeJobId={setup.agentJobId}
               saveAnswers={save}
+              missingGaps={unaddressedGaps(checkContext.gaps)}
+              onAddressGaps={() => goTo("gaps")}
             />
           )}
 

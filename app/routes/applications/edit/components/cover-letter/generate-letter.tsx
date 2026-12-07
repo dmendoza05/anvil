@@ -21,6 +21,8 @@ export function GenerateLetter({
   hasLetter,
   activeJobId,
   saveAnswers,
+  missingGaps,
+  onAddressGaps,
 }: {
   applicationId: number
   applicationPath: string
@@ -32,6 +34,9 @@ export function GenerateLetter({
   activeJobId: string | null
   /** Saves the answers before an agent reads them. */
   saveAnswers: () => Promise<unknown>
+  /** The posting's required skills the resume doesn't show, while Gaps is skipped. */
+  missingGaps: string[]
+  onAddressGaps: () => void
 }) {
   const t = useT()
   const canRun = useCanRunAgent()
@@ -84,6 +89,19 @@ export function GenerateLetter({
     <section className="flex flex-col gap-3 rounded-xl border bg-muted/40 p-4 text-sm">
       <h3 className="font-medium">{t(hasLetter ? "coverLetter.write.titleAgain" : "coverLetter.write.title")}</h3>
       {!ready && <p className="text-destructive">{t("coverLetter.write.needs")}</p>}
+      {ready && missingGaps.length > 0 && (
+        <div className="flex flex-col items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 dark:border-amber-500/40 dark:bg-amber-500/10">
+          <p>{t("coverLetter.write.gapsNotice")}</p>
+          <ul className="list-disc ps-5 text-muted-foreground">
+            {missingGaps.map((g) => (
+              <li key={g}>{g}</li>
+            ))}
+          </ul>
+          <Button variant="outline" size="sm" onClick={onAddressGaps}>
+            {t("coverLetter.write.addressGaps")}
+          </Button>
+        </div>
+      )}
 
       {canRun ? (
         <>
