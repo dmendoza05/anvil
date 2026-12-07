@@ -119,7 +119,7 @@ export function ResumeStep({
         <OptionCard
           icon={<IconPencil />}
           title="Forge it later"
-          description="Start with just your name. You'll need to add your contact details, experience, skills and projects later, before Anvil can tailor your resume."
+          description="Start with just your name. You'll need to add your contact details, work history and skills later, before Anvil can tailor your resume. Projects are optional."
         >
           <ManualForm busy={busy} error={errorFor === "manual" ? error : null} />
         </OptionCard>
@@ -144,7 +144,7 @@ function AiNotice({ canRunAgent, agent }: { canRunAgent: boolean; agent: ReturnT
   return (
     <p className="text-sm text-muted-foreground">
       Upload a file or give a link, and an AI agent{agent ? ` (${agentName(agent)})` : ""} fills in your whole resume
-      for you: contact details, summary, experience, skills, projects and education, using only what's in it. Both
+      for you: contact details, summary, work history, skills, projects and education, using only what's in it. Both
       always use AI.{where}{" "}
       {canRunAgent ? (
         "Forging it later doesn't use AI."

@@ -42,7 +42,7 @@ export function tailorResumePrompt(application: string, estimates = false): stri
     "1. Find the application with list_applications (match on id or company), then read it with get_application. The posting is in its jobDescription, responsibilities, location, workType, mustHaves and niceToHaves fields; if they're all empty, ask me to paste one and save it with update_application.",
     "2. Read my resume with get_profile and my skill ratings and explanations with get_skills, and run match_job on the application to see my starting keyword score and which of the posting's keywords I'm missing.",
     "3. Extract the posting's requirements: required and preferred technologies, domain keywords, seniority signals (mentoring, architecture, cross-team work).",
-    "4. Map each requirement to where my profile shows it. Where a skill I list isn't in any bullet, work it into the most relevant one, but only if the bullet's facts already support it. My skill explanations count as facts from me: use them to find and word that support.",
+    "4. Map each requirement to where my profile shows it. Where a skill I list isn't in any bullet, work it into the most relevant one, but only if the bullet's facts already support it. My skill explanations and the context on my bullets (bulletNotes in get_profile) count as facts from me: use them to find and word that support.",
     "5. Build the Skills section from my skill list (get_skills), the list I keep on Anvil's Skills page. Pick the groups and skills this job needs and lead with the most relevant group; among the skills the posting asks for, put the ones I rated highest first, and leave out ones I rated 1-2 unless the posting requires them. You may reword a skill to the posting's term when it's the same thing (\"Postgres\" as \"PostgreSQL\"), or make it more specific when my context backs it up (\"AWS (S3, Lambda)\"). Add a skill that isn't on my list only when my experience or context clearly shows it, and tell me which ones you added.",
     "6. Reorder rather than rewrite: put the most relevant bullets first in each role, use the posting's terminology where it truthfully describes what I did, and trim roles and projects that don't help. Adjust the headline to the role.",
     `7. Never add experience, employers or dates I don't have, or technologies my profile and skill context don't show. ${numbersRule(estimates)}`,
@@ -62,7 +62,7 @@ export function improveResumePrompt(estimates = false): string {
     "1. Read my profile with get_profile and run check_resume.",
     "2. Give me a short review: the 3-5 changes that would help most, then the checklist findings grouped by section.",
     "3. Before rewriting, ask me what you need and can't know, role by role: the industry or domain, what kind of data or users the system had, the scale (users, requests, records, team size), and results I can quantify. Ask a few questions at a time, starting with my most recent role.",
-    `4. Rewrite the bullets with the XYZ formula (action verb + what + technical context + impact), using only what's in my profile or what I told you. ${numbersRule(estimates)}`,
+    `4. Rewrite the bullets with the XYZ formula (action verb + what + technical context + impact), using only what's in my profile (including the context on my bullets, bulletNotes) or what I told you. ${numbersRule(estimates)}`,
     "5. Show me the before and after for each role and wait for my OK before saving.",
     "6. Save with update_profile, run check_resume again, and tell me what's left.",
     "",
@@ -80,13 +80,23 @@ export function improveResumePrompt(estimates = false): string {
  * @param others The role's other bullets, for context and to avoid repeating them.
  * @param estimates Whether the user lets agents estimate numbers (Settings).
  */
-export function writeBulletPrompt(role: string, draft: string, others: string[], estimates = false): string {
+export function writeBulletPrompt(
+  role: string,
+  draft: string,
+  others: string[],
+  estimates = false,
+  context = "",
+  /** What Anvil's resume check flags in the draft. */
+  flagged: string[] = [],
+): string {
   return [
     `Help me write a bullet for my ${role} role on my Anvil resume.`,
     "",
     draft
       ? `Here's my draft:\n\n"${draft}"`
       : "I haven't written it yet. Ask me what I did that's worth a bullet.",
+    ...(context ? ["", `My context on it (facts from me, not for the resume itself):\n\n"${context}"`] : []),
+    ...(flagged.length > 0 ? ["", "Anvil's resume check flags this in it; fix these:", ...flagged.map((m) => `- ${m}`)] : []),
     ...(others.length > 0 ? ["", "The role's other bullets, so we don't repeat them:", ...others.map((b) => `- ${b}`)] : []),
     "",
     `Follow ${SKILL}/references/bullet-writing-guide.md: action verb + what + technical context + impact. Read my profile with get_profile and my skill context with get_skills for facts about this role.`,

@@ -236,7 +236,7 @@ export function ProfileEditor({
         <AddButton onClick={() => addRow("skills", emptySkill)}>Add skill group</AddButton>
       </Section>
 
-      <Section title="Experience" id="experience">
+      <Section title="Work History" id="experience">
         <p className="-mt-2 text-sm text-muted-foreground">
           Most recent first. Start each line with a past-tense verb, say what the business or system was, and add a number where you can, e.g. "Built a claims portal in React serving 40K+ policyholders". No periods at the end.
         </p>

@@ -26,7 +26,7 @@ export const en = {
     forge: "The Forge",
     resume: "Resume",
     skills: "Skills",
-    experience: "Experience",
+    experience: "Work History",
     projects: "Projects",
     education: "Education",
     languages: "Languages",

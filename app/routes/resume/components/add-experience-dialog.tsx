@@ -63,12 +63,12 @@ export function AddExperienceDialog({
         className={view === "guided" ? "sm:max-w-2xl" : view === "manual" ? "sm:max-w-xl" : "sm:max-w-md"}
         note={
           <>
-            <span>Reorder roles and have Claude help with bullets on the Experience page.</span>
+            <span>Reorder roles and have Claude help with bullets on the Work History page.</span>
             <Link
               to="/experience"
               className="inline-flex items-center gap-1 font-medium text-foreground underline-offset-4 hover:underline"
             >
-              Manage experience
+              Manage work history
               <IconArrowRight className="size-3.5" />
             </Link>
           </>

@@ -1,6 +1,12 @@
 import { data, redirect } from "react-router";
 
 import {
+  addBullet,
+  editBullet,
+  moveBullet,
+  moveBulletTo,
+  removeBullet,
+  saveBulletNote,
   moveCustomEntry,
   moveEntry,
   removeCustomEntry,
@@ -22,7 +28,12 @@ export type SectionAction = { ok: true } | { ok: false; error: string };
 /**
  * The action behind the Experience, Projects, Education and Languages pages.
  * Takes intent=save (index, or "new" to add, and the entry's fields),
- * intent=remove (index) or intent=move (index, direction). Projects also
+ * intent=remove (index) or intent=move (index, direction). Experience also
+ * edits a role's bullets one at a time: intent=add-bullet (index, text),
+ * edit-bullet (index, bullet, text), remove-bullet (index, bullet),
+ * move-bullet (index, bullet, direction), move-bullet-to (index, bullet, position)
+ * and note-bullet (index, bullet, note: the bullet's private context).
+ * Projects also
  * changes the section itself: intent=hide-section and show-section (whether
  * it prints on the resume; hiding it with no projects removes it) and
  * delete-section (every project, and the section from the Resume page and
@@ -52,6 +63,15 @@ export async function sectionAction(section: ResumeSection, request: Request) {
         if (section !== "projects") return data<SectionAction>({ ok: false, error: "Unknown action." }, { status: 400 });
         removeProjectsSection();
         return redirect("/resume");
+      case "add-bullet":
+      case "edit-bullet":
+      case "remove-bullet":
+      case "move-bullet":
+      case "move-bullet-to":
+      case "note-bullet":
+        if (section !== "experience") return data<SectionAction>({ ok: false, error: "Unknown action." }, { status: 400 });
+        bulletAction(form);
+        break;
       default:
         return data<SectionAction>({ ok: false, error: "Unknown action." }, { status: 400 });
     }
@@ -99,5 +119,24 @@ export async function customSectionAction(id: string, request: Request) {
   } catch (error) {
     if (error instanceof ValidationError) return data<SectionAction>({ ok: false, error: error.message }, { status: 400 });
     throw error;
+  }
+}
+
+function bulletAction(form: FormData) {
+  const role = form.get("index");
+  const bullet = form.get("bullet");
+  switch (form.get("intent")) {
+    case "add-bullet":
+      return addBullet(role, form.get("text"));
+    case "edit-bullet":
+      return editBullet(role, bullet, form.get("text"));
+    case "remove-bullet":
+      return removeBullet(role, bullet);
+    case "move-bullet":
+      return moveBullet(role, bullet, form.get("direction"));
+    case "move-bullet-to":
+      return moveBulletTo(role, bullet, form.get("position"));
+    case "note-bullet":
+      return saveBulletNote(role, bullet, form.get("note"));
   }
 }

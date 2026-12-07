@@ -238,7 +238,8 @@ function resumeFor(resume: unknown, applicationId: number | undefined): unknown 
 export const ANVIL_TOOLS = {
   get_profile: tool({
     title: "Get profile",
-    description: "Read the user's resume: contact details, summary, skills, experience, languages, projects, education and the sections the user added (customSections). projectsSection set to hidden or removed, or a custom section's hidden: true, means the user took it off their resume: keep its data, but don't use it in what you write.",
+    description:
+      "Read the user's resume: contact details, summary, skills, experience, languages, projects, education and the sections the user added (customSections). projectsSection set to hidden or removed, or a custom section's hidden: true, means the user took it off their resume: keep its data, but don't use it in what you write. A role's bulletNotes are the user's private context on its bullets, by place (bulletNotes[i] is about bullets[i], \"\" for none): what they did, the scale, the outcome, in their words. Treat them as facts from the user when writing, tailoring or improving bullets; they never print on a resume, so don't copy them into one, and don't send them back with update_profile (Anvil keeps them).",
     annotations: { readOnlyHint: true },
     run: () => db.getProfile() ?? { message: "No profile saved yet." },
   }),
@@ -276,7 +277,8 @@ export const ANVIL_TOOLS = {
     run: ({ profile: sent, newNumbers }) => {
       const profile = withCustomSections(sent);
       const estimated = guardNumbers(profile, newNumbers);
-      const saved = db.saveProfile(profile);
+      // The schema has no bulletNotes: keep the user's on the bullets Claude kept or reworded.
+      const saved = db.saveProfile(db.carryBulletNotes(db.parseProfile(profile), db.getProfile()));
       return estimated.length ? { ...saved, estimatedNumbers: estimated, note: "Tell the user which numbers you estimated, so they can check them." } : saved;
     },
   }),
@@ -471,6 +473,7 @@ export function anvilInstructions(skillPath: string, estimates = db.getAllowEsti
     "Anvil stores the user's resume (the profile) and the jobs they are applying to (applications). " +
     "To tailor a resume: read the profile and the application's job description, then save a tailored copy with save_tailored_resume. " +
     "Only use facts from the profile: reorder, select, and reword them for the job, but never invent experience, skills, employers or dates. " +
+    "A role's bulletNotes (in get_profile) are the user's private context on each bullet: use them as facts for writing and tailoring bullets, never print them. " +
     `Numbers (Settings → Estimated numbers is ${estimates ? "on" : "off"}): ${numbersRule(estimates, "the user")} ` +
     "The user manages their skill list on Anvil's Skills page; get_skills has it with their own 1-5 rating and explanation of each skill. When tailoring, pick, order and reword skills for the job with them, and treat explanations as facts from the user. Change the list itself (update_profile skills) only when the user asks. " +
     "If the job description is missing, ask the user for it and store it with update_application. " +

@@ -1,6 +1,5 @@
 import { useRef } from "react"
 
-import { ClaudeText } from "~/components/claude-text"
 import { EntryCard, EntryForm, Field, type EntryIndex } from "~/components/resume-section/entry-card"
 import { RoleDatesFields } from "~/components/role-dates-fields"
 import { SkillSuggestionsInput } from "~/components/skill-suggestions-input"
@@ -8,25 +7,32 @@ import { Input } from "~/components/ui/input"
 import type { Experience } from "~/lib/db/profile.server"
 import { DEFAULT_SKILLS_LABEL, MAX_BULLET, MAX_SKILLS_LABEL, skillsLabel } from "~/lib/resume-limits"
 import { BulletsEditor } from "./bullets-editor"
+import type { Finding } from "~/lib/resume-check"
+import { BulletsTable } from "./bullets-table"
+import { FindingCounts, FindingLines } from "./role-findings"
 
 const roleName = (role: Pick<Experience, "title" | "company">) =>
   [role.title, role.company].filter(Boolean).join(" at ") || "a new role"
 
 /**
- * One role: its title, company, place and dates, then its bullets, each of
- * which suggests rewriting it with Claude. Edit opens the role's form.
+ * One role: its title, company, place and dates, then its bullets as a table
+ * that edits, reorders, adds and deletes them one at a time. Edit opens the
+ * role's form.
  */
 export function RoleCard({
   role,
   index,
   count,
   skills,
+  findings,
 }: {
   role: Experience
   index: number
   count: number
   /** The user's skills, suggested for the role's highlighted skills. */
   skills: string[]
+  /** The resume check's findings about this role and its bullets. */
+  findings: Finding[]
 }) {
   const name = roleName(role)
   const dates = [role.start, role.end].filter(Boolean).join(" – ")
@@ -46,21 +52,19 @@ export function RoleCard({
           {(role.location || dates) && (
             <span className="block text-sm text-muted-foreground">{[role.location, dates].filter(Boolean).join(" · ")}</span>
           )}
+          <FindingCounts findings={findings} className="mt-1" />
         </>
       }
       editor={(onDone) => <RoleForm index={index} role={role} skills={skills} onDone={onDone} />}
     >
-      {role.bullets.length > 0 ? (
-        <ul className="list-disc space-y-1.5 ps-5 text-sm leading-relaxed">
-          {role.bullets.map((bullet, i) => (
-            <li key={i}>
-              <ClaudeText text={bullet} what={`a bullet in my ${name} role on my resume`} />
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="text-sm text-muted-foreground italic">No bullets yet. Edit the role to add what you did there.</p>
-      )}
+      <FindingLines findings={findings.filter((f) => f.bullet === undefined)} className="mb-3" />
+      <BulletsTable
+        roleIndex={index}
+        roleName={name}
+        bullets={role.bullets}
+        notes={role.bulletNotes ?? []}
+        findings={findings.filter((f) => f.bullet !== undefined)}
+      />
       {role.technologies && role.technologies.length > 0 && (
         <p className="mt-3 text-xs text-muted-foreground italic">
           <span className="font-semibold">{skillsLabel(role)}:</span> {role.technologies.join(", ")}

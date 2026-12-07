@@ -1,7 +1,7 @@
 import { transaction } from "./client.server";
-import { getProfile, saveProfile, type Education, type Experience, type Profile, type Project } from "./profile.server";
+import { carryRoleNotes, getProfile, notesOf, saveProfile, type Education, type Experience, type Profile, type Project } from "./profile.server";
 import { optionalString, requireString, ValidationError } from "./validate.server";
-import { MAX_BULLET, MAX_SKILLS_LABEL } from "../resume-limits";
+import { MAX_BULLET, MAX_BULLET_NOTE, MAX_SKILLS_LABEL } from "../resume-limits";
 import { formatMonth, isPresent, monthIndex, parseMonth, PRESENT } from "../resume-dates";
 
 // The Experience, Projects, Education and Languages pages each edit one list of
@@ -148,6 +148,8 @@ export function saveEntry(section: ResumeSection, index: unknown, form: FormData
       roles.splice(placeByDate(roles, entry as Experience), 0, entry as Experience);
     }
     else if (at === undefined) entries.push(entry);
+    // The role form doesn't send bullet notes: keep the ones on bullets it kept.
+    else if (section === "experience") entries[at] = carryRoleNotes(entries[at] as Experience, entry as Experience) as Entries[typeof section];
     else entries[at] = entry;
   });
 }
@@ -165,5 +167,91 @@ export function moveEntry(section: ResumeSection, index: unknown, direction: unk
     const to = direction === "up" ? from - 1 : from + 1;
     if (to < 0 || to >= entries.length) return;
     [entries[from], entries[to]] = [entries[to], entries[from]];
+  });
+}
+
+// One role's bullets, edited a bullet at a time from the Experience page's
+// bullets table. Like entries, bullets have no ids: they're found by their
+// place in the role.
+
+/**
+ * Change one role's bullets in a transaction. `change` gets the bullets and
+ * their notes as one list, so a bullet's note moves and goes with it.
+ */
+function editBullets(roleIndex: unknown, change: (bullets: { text: string; note: string }[]) => void) {
+  editSection("experience", (roles) => {
+    const role = roles[parseIndex(roleIndex, roles.length)];
+    const notes = notesOf(role);
+    const bullets = role.bullets.map((text, i) => ({ text, note: notes[i] }));
+    change(bullets);
+    role.bullets = bullets.map((b) => b.text);
+    if (bullets.some((b) => b.note)) role.bulletNotes = bullets.map((b) => b.note);
+    else delete role.bulletNotes;
+  });
+}
+
+function parseBulletIndex(value: unknown, length: number): number {
+  const index = Number(value);
+  if (value === null || value === "" || !Number.isInteger(index) || index < 0 || index >= length) {
+    throw new ValidationError("That bullet isn't there any more. Reload the page and try again.");
+  }
+  return index;
+}
+
+/** A bullet's text, without a pasted leading "•", "-" or "*". */
+function bulletText(value: unknown): string {
+  return requireString(typeof value === "string" ? value.replace(/^[•\-*]\s*/, "") : value, "Bullet", MAX_BULLET);
+}
+
+/** Add a bullet to the end of a role. */
+export function addBullet(roleIndex: unknown, text: unknown): void {
+  const bullet = bulletText(text);
+  editBullets(roleIndex, (bullets) => {
+    bullets.push({ text: bullet, note: "" });
+  });
+}
+
+/** Replace a role's bullet with new text. Its context stays. */
+export function editBullet(roleIndex: unknown, bulletIndex: unknown, text: unknown): void {
+  const bullet = bulletText(text);
+  editBullets(roleIndex, (bullets) => {
+    bullets[parseBulletIndex(bulletIndex, bullets.length)].text = bullet;
+  });
+}
+
+/** Save the private context on a role's bullet; empty clears it. */
+export function saveBulletNote(roleIndex: unknown, bulletIndex: unknown, note: unknown): void {
+  if (note !== null && note !== undefined && typeof note !== "string") throw new ValidationError("Context must be text.");
+  const text = (note ?? "").trim();
+  if (text.length > MAX_BULLET_NOTE) throw new ValidationError(`Context must be at most ${MAX_BULLET_NOTE} characters.`);
+  editBullets(roleIndex, (bullets) => {
+    bullets[parseBulletIndex(bulletIndex, bullets.length)].note = text;
+  });
+}
+
+export function removeBullet(roleIndex: unknown, bulletIndex: unknown): void {
+  editBullets(roleIndex, (bullets) => {
+    bullets.splice(parseBulletIndex(bulletIndex, bullets.length), 1);
+  });
+}
+
+/** Move a bullet one place up or down. */
+export function moveBullet(roleIndex: unknown, bulletIndex: unknown, direction: unknown): void {
+  if (direction !== "up" && direction !== "down") throw new ValidationError('Direction must be "up" or "down".');
+  editBullets(roleIndex, (bullets) => {
+    const from = parseBulletIndex(bulletIndex, bullets.length);
+    const to = direction === "up" ? from - 1 : from + 1;
+    if (to < 0 || to >= bullets.length) return;
+    [bullets[from], bullets[to]] = [bullets[to], bullets[from]];
+  });
+}
+
+/** Move a bullet to `position` in its role (where it ends up, counted from 0). */
+export function moveBulletTo(roleIndex: unknown, bulletIndex: unknown, position: unknown): void {
+  const to = Number(position);
+  if (!Number.isInteger(to) || to < 0) throw new ValidationError("Position must be a whole number from 0.");
+  editBullets(roleIndex, (bullets) => {
+    const [moved] = bullets.splice(parseBulletIndex(bulletIndex, bullets.length), 1);
+    bullets.splice(Math.min(to, bullets.length), 0, moved);
   });
 }

@@ -12,11 +12,14 @@ export type Severity = "fix" | "suggestion"
 export type Finding = {
   rule: string
   severity: Severity
-  /** Human-readable location, e.g. "Experience · Staff Engineer, Acme · bullet 2". */
+  /** Human-readable location, e.g. "Work History · Staff Engineer, Acme · bullet 2". */
   where: string
   message: string
   /** The text the finding is about, shortened. */
   excerpt?: string
+  /** For an Experience finding: the role's place in the list, and the bullet's place in the role when it's about one. */
+  role?: number
+  bullet?: number
 }
 
 // ---------- word lists (from references/bullet-writing-guide.md) ----------
@@ -49,10 +52,10 @@ const SPELLED_NUMBERS =
 const short = (text: string, max = 70) => (text.length > max ? `${text.slice(0, max - 1)}…` : text)
 const firstWord = (text: string) => text.trim().split(/\s+/)[0]?.replace(/[^\p{L}-]/gu, "").toLowerCase() ?? ""
 
-function checkBullet(bullet: string, where: string, out: Finding[]) {
+function checkBullet(bullet: string, where: string, at: Pick<Finding, "role" | "bullet">, out: Finding[]) {
   const text = bullet.trim()
   const excerpt = short(text)
-  const add = (rule: string, severity: Severity, message: string) => out.push({ rule, severity, where, message, excerpt })
+  const add = (rule: string, severity: Severity, message: string) => out.push({ rule, severity, where, message, excerpt, ...at })
 
   const weak = WEAK_OPENERS.find(([re]) => re.test(text))
   if (weak) add("weak-verb", "fix", `Starts with a weak phrase. Lead with what you did instead: ${weak[1]}.`)
@@ -80,8 +83,8 @@ function checkBullet(bullet: string, where: string, out: Finding[]) {
   if (text.length > 220) add("too-long", "suggestion", "Over 2 lines. Split it into two bullets or tighten it.")
 }
 
-function checkDates(start: string | undefined, end: string | undefined, where: string, out: Finding[]) {
-  const add = (message: string, excerpt?: string) => out.push({ rule: "dates", severity: "fix", where, message, excerpt })
+function checkDates(start: string | undefined, end: string | undefined, where: string, role: number, out: Finding[]) {
+  const add = (message: string, excerpt?: string) => out.push({ rule: "dates", severity: "fix", where, message, excerpt, role })
   for (const date of [start, end]) {
     if (!date) continue
     if (/^(current|now|ongoing|today)$/i.test(date)) add(`Use "Present" for a current role, not "${date}".`)
@@ -137,26 +140,26 @@ export function checkResume(profile: Profile): Finding[] {
 
   // Experience
   if (experience.length === 0) {
-    out.push({ rule: "experience", severity: "fix", where: "Experience", message: "Add at least one position." })
+    out.push({ rule: "experience", severity: "fix", where: "Work History", message: "Add at least one position." })
   }
   experience.forEach((role, i) => {
-    const where = `Experience · ${role.title}, ${role.company}`
+    const where = `Work History · ${role.title}, ${role.company}`
     if (role.bullets.length === 0) {
-      out.push({ rule: "bullets", severity: "fix", where, message: "Add what you accomplished in this role (aim for 3–7 bullets)." })
+      out.push({ rule: "bullets", severity: "fix", where, message: "Add what you accomplished in this role (aim for 3–7 bullets).", role: i })
     } else if (i === 0 && role.bullets.length < 3) {
-      out.push({ rule: "bullets", severity: "suggestion", where, message: "Your most recent role usually gets 5–7 bullets." })
+      out.push({ rule: "bullets", severity: "suggestion", where, message: "Your most recent role usually gets 5–7 bullets.", role: i })
     } else if (role.bullets.length > 8) {
-      out.push({ rule: "bullets", severity: "suggestion", where, message: `${role.bullets.length} bullets is a lot. Keep the 5–7 most relevant.` })
+      out.push({ rule: "bullets", severity: "suggestion", where, message: `${role.bullets.length} bullets is a lot. Keep the 5–7 most relevant.`, role: i })
     }
-    role.bullets.forEach((b, j) => checkBullet(b, `${where} · bullet ${j + 1}`, out))
-    checkDates(role.start, role.end, where, out)
+    role.bullets.forEach((b, j) => checkBullet(b, `${where} · bullet ${j + 1}`, { role: i, bullet: j }, out))
+    checkDates(role.start, role.end, where, i, out)
     if (!role.technologies?.length) {
-      out.push({ rule: "technologies", severity: "suggestion", where, message: "List the technologies you used in this role (the \"Technologies:\" line)." })
+      out.push({ rule: "technologies", severity: "suggestion", where, message: "List the technologies you used in this role (the \"Technologies:\" line).", role: i })
     }
     const verbs = role.bullets.map(firstWord).filter(Boolean)
     const repeated = [...new Set(verbs.filter((v, k) => verbs.indexOf(v) !== k))]
     if (repeated.length) {
-      out.push({ rule: "repeated-verb", severity: "suggestion", where, message: `Several bullets start with "${repeated.join('", "')}". Vary the verbs.` })
+      out.push({ rule: "repeated-verb", severity: "suggestion", where, message: `Several bullets start with "${repeated.join('", "')}". Vary the verbs.`, role: i })
     }
   })
 
@@ -183,7 +186,7 @@ export type FindingCounts = { issues: number; recommendations: number }
 const SECTION_PAGES: Record<string, string> = {
   Basics: "/resume",
   Skills: "/skills",
-  Experience: "/experience",
+  "Work History": "/experience",
   Projects: "/projects",
   Education: "/education",
 }

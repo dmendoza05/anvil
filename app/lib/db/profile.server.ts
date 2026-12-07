@@ -9,6 +9,7 @@ import {
 } from "./validate.server";
 import {
   BUILT_IN_SECTIONS,
+  MAX_BULLET_NOTE,
   MAX_CUSTOM_SECTIONS,
   MAX_PROJECT_DESCRIPTION,
   MAX_SECTION_TITLE,
@@ -24,6 +25,13 @@ export type Experience = {
   start?: string;
   end?: string;
   bullets: string[];
+  /**
+   * The user's private context on each bullet, by place: bulletNotes[i] is
+   * about bullets[i], "" for none. Never printed on a resume; Claude reads it
+   * (get_profile) as facts from the user when writing bullets. Left out when
+   * no bullet has any.
+   */
+  bulletNotes?: string[];
   /** The role's highlighted skills: the "Technologies:" line under the role. */
   technologies?: string[];
   /** That line's heading, "Technologies" when unset (see skillsLabel in resume-limits.ts). */
@@ -95,6 +103,63 @@ function record(value: unknown, field: string): Record<string, unknown> {
 
 function opt(value: unknown, field: string, max?: number): string | undefined {
   return optionalString(value, field, max) ?? undefined;
+}
+
+/** A role's bullet notes, one per bullet ("" for none), or undefined when there are none. */
+function bulletNotes(value: unknown, count: number, field: string): string[] | undefined {
+  const notes = stringArray(value, field).map((note, i) => {
+    if (note.length > MAX_BULLET_NOTE) throw new ValidationError(`${field}[${i}] must be at most ${MAX_BULLET_NOTE} characters.`);
+    return note.trim();
+  });
+  const aligned = Array.from({ length: count }, (_, i) => notes[i] ?? "");
+  return aligned.some(Boolean) ? aligned : undefined;
+}
+
+/** A role's bullet notes, one per bullet ("" for none). */
+export function notesOf(role: Experience): string[] {
+  return role.bullets.map((_, i) => role.bulletNotes?.[i] ?? "");
+}
+
+/**
+ * Gives `next` (a role saved from somewhere that doesn't send notes: the role
+ * form, Claude's update_profile) the notes `before` had on the same bullets.
+ * A bullet with the same text keeps its note, wherever it moved. Then, if as
+ * many old bullets as new ones are left unmatched (some were reworded), they
+ * pair up in order; otherwise the reworded ones start without a note.
+ */
+export function carryRoleNotes(before: Experience | undefined, next: Experience): Experience {
+  if (!before?.bulletNotes) return next;
+  const old = notesOf(before);
+  const used = new Set<number>();
+  const notes: (string | null)[] = next.bullets.map((bullet) => {
+    const i = before.bullets.findIndex((b, j) => !used.has(j) && b.trim() === bullet.trim());
+    if (i === -1) return null;
+    used.add(i);
+    return old[i];
+  });
+  const oldLeft = before.bullets.map((_, i) => i).filter((i) => !used.has(i));
+  const newLeft = notes.map((n, i) => (n === null ? i : -1)).filter((i) => i !== -1);
+  if (oldLeft.length === newLeft.length) newLeft.forEach((i, k) => (notes[i] = old[oldLeft[k]]));
+  const carried = notes.map((n) => n ?? "");
+  return { ...next, bulletNotes: carried.some(Boolean) ? carried : undefined };
+}
+
+/**
+ * The same for a whole profile Claude sent, which has no notes: each role
+ * keeps those of the saved role with the same title and company (or, failing
+ * that, at the same place when the count of roles is unchanged).
+ */
+export function carryBulletNotes(next: Profile, before: Profile | null): Profile {
+  if (!before) return next;
+  const same = (a: Experience, b: Experience) =>
+    a.title.trim().toLowerCase() === b.title.trim().toLowerCase() && a.company.trim().toLowerCase() === b.company.trim().toLowerCase();
+  const sameCount = before.experience.length === next.experience.length;
+  return {
+    ...next,
+    experience: next.experience.map((role, i) =>
+      carryRoleNotes(before.experience.find((r) => same(r, role)) ?? (sameCount ? before.experience[i] : undefined), role),
+    ),
+  };
 }
 
 /** A custom section's heading: required, short, and not one the resume already has. */
@@ -194,6 +259,7 @@ export function parseProfile(input: unknown): Profile {
         start: opt(e.start, `${f}.start`),
         end: opt(e.end, `${f}.end`),
         bullets: stringArray(e.bullets, `${f}.bullets`),
+        bulletNotes: bulletNotes(e.bulletNotes, stringArray(e.bullets, `${f}.bullets`).length, `${f}.bulletNotes`),
         technologies: stringArray(e.technologies, `${f}.technologies`),
         skillsLabel: opt(e.skillsLabel, `${f}.skillsLabel`, MAX_SKILLS_LABEL),
       };

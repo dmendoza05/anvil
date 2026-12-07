@@ -38,7 +38,7 @@ function writtenText(resume: Profile): { where: string; text: string }[] {
     { where: "Headline", text: resume.headline ?? "" },
     { where: "Summary", text: resume.summary ?? "" },
     ...(resume.experience ?? []).flatMap((role) =>
-      role.bullets.map((text, i) => ({ where: `Experience · ${role.title}, ${role.company} · bullet ${i + 1}`, text })),
+      role.bullets.map((text, i) => ({ where: `Work History · ${role.title}, ${role.company} · bullet ${i + 1}`, text })),
     ),
     ...(resume.projects ?? []).map((p) => ({ where: `Projects · ${p.name}`, text: p.description ?? "" })),
     ...(resume.customSections ?? []).flatMap((s) =>
@@ -53,7 +53,7 @@ function allText(profile: Profile): string {
     profile.headline,
     profile.summary,
     ...(profile.skills ?? []).flatMap((g) => [g.label, ...g.items]),
-    ...(profile.experience ?? []).flatMap((e) => [e.title, e.company, e.location, e.start, e.end, ...e.bullets, ...(e.technologies ?? [])]),
+    ...(profile.experience ?? []).flatMap((e) => [e.title, e.company, e.location, e.start, e.end, ...e.bullets, ...(e.bulletNotes ?? []), ...(e.technologies ?? [])]),
     ...(profile.projects ?? []).flatMap((p) => [p.name, p.description, ...(p.technologies ?? [])]),
     ...(profile.education ?? []).flatMap((e) => [e.institution, e.degree, e.date]),
     ...(profile.customSections ?? []).flatMap((s) => [s.title, ...s.entries.flatMap((e) => [e.title, e.subtitle, e.date, e.description])]),
@@ -141,7 +141,7 @@ export function findBulletsMissingNumbers(resume: Profile): BulletWithoutNumber[
     role.bullets.flatMap((text, b) => {
       if (/\d/.test(text)) return []
       const questions = QUESTIONS.find(([re]) => re.test(text))?.[1] ?? DEFAULT_QUESTIONS
-      return [{ where: `Experience · ${role.title}, ${role.company} · bullet ${b + 1}`, role: r, bullet: b, text, questions }]
+      return [{ where: `Work History · ${role.title}, ${role.company} · bullet ${b + 1}`, role: r, bullet: b, text, questions }]
     }),
   )
 }

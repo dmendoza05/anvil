@@ -16,12 +16,13 @@ import {
   DropdownMenuTrigger,
 } from "~/components/ui/dropdown-menu"
 
-/** The "…" menu on an item in a list: rename (when `onRename` is given), move up or down, remove. */
+/** The "…" menu on an item in a list: rename (when `onRename` is given; `renameText` relabels it), move up or down, remove. */
 export function ItemMenu({
   label,
   first,
   last,
   removeText,
+  renameText = "Rename",
   onRename,
   onMove,
   onRemove,
@@ -30,6 +31,7 @@ export function ItemMenu({
   first: boolean
   last: boolean
   removeText: string
+  renameText?: string
   onRename?: () => void
   onMove: (direction: "up" | "down") => void
   onRemove: () => void
@@ -45,7 +47,7 @@ export function ItemMenu({
         {onRename && (
           <DropdownMenuItem onClick={onRename}>
             <IconPencil />
-            Rename
+            {renameText}
           </DropdownMenuItem>
         )}
         <DropdownMenuItem disabled={first} onClick={() => onMove("up")}>

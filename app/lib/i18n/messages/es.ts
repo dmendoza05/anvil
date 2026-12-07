@@ -24,7 +24,7 @@ export const es: Messages = {
     forge: "La Forja",
     resume: "Currículum",
     skills: "Habilidades",
-    experience: "Experiencia",
+    experience: "Historial laboral",
     projects: "Proyectos",
     education: "Formación",
     languages: "Idiomas",

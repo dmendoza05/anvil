@@ -204,7 +204,7 @@ function Welcome({
             {fromImport
               ? "We filled in what we could find in your resume. Check it and add the rest. "
               : "Start with who you are. "}
-            Then add your experience, skills and projects from their own pages.
+            Then add your work history, skills and projects from their own pages.
           </p>
         </header>
         <ContactForm initial={detected} submitText="Create profile" onDone={() => setTyping(false)} />
@@ -271,7 +271,7 @@ function Welcome({
           description={
             fromImport
               ? "Start from the details found in your upload and fill in the rest yourself."
-              : "Type in your experience, skills and projects."
+              : "Type in your work history, skills and projects."
           }
         >
           <Button variant="outline" onClick={() => setTyping(true)}>
@@ -373,7 +373,7 @@ function ProfileOverview({ profile, skills, findings }: { profile: Profile; skil
 
         <OverviewSection
           id="experience"
-          title="Experience"
+          title="Work History"
           count={profile.experience.length}
           noun="role"
           add={

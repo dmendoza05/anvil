@@ -3,7 +3,7 @@ import { IconArrowRight } from "@tabler/icons-react"
 
 import { Button } from "~/components/ui/button"
 
-/** A Resume section's button to the page that edits it: "Manage experience →". */
+/** A Resume section's button to the page that edits it: "Manage work history →". */
 export function ManageButton({ to, section }: { to: string; section: string }) {
   return (
     <Button variant="outline" size="sm" nativeButton={false} render={<Link to={to} />}>

@@ -17,7 +17,7 @@ export const RESUME_ACTIVITY_PAGES: Record<ResumeActivitySection, { label: strin
   contact: { label: "Contact details", to: "/resume" },
   summary: { label: "Summary", to: "/resume" },
   skills: { label: "Skills", to: "/skills" },
-  experience: { label: "Experience", to: "/experience" },
+  experience: { label: "Work History", to: "/experience" },
   projects: { label: "Projects", to: "/projects" },
   education: { label: "Education", to: "/education" },
   languages: { label: "Languages", to: "/languages" },
