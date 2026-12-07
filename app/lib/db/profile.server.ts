@@ -76,7 +76,6 @@ export type Profile = {
   summary?: string;
   skills: SkillGroup[];
   experience: Experience[];
-  languages: string[];
   projects: Project[];
   /** Optional because profiles saved before it existed don't have it. */
   education?: Education[];
@@ -264,7 +263,6 @@ export function parseProfile(input: unknown): Profile {
         skillsLabel: opt(e.skillsLabel, `${f}.skillsLabel`, MAX_SKILLS_LABEL),
       };
     }),
-    languages: stringArray(p.languages, "languages"),
     projects: list(p.projects, "projects", (item, f) => {
       const pr = record(item, f);
       return {

@@ -15,21 +15,28 @@ import { Label } from "~/components/ui/label"
 import { MAX_CUSTOM_SECTIONS, MAX_SECTION_TITLE } from "~/lib/resume-limits"
 
 /** Headings people often add, offered as one-click names. */
-const SUGGESTIONS = ["Certifications", "Awards", "Volunteering", "Publications", "Courses", "Leadership"]
+const SUGGESTIONS = ["Languages", "Certifications", "Awards", "Volunteering", "Publications", "Courses", "Leadership"]
 
 /**
- * "Add section" on the Resume page: names a section of the user's own
+ * "Add section", on the Resume page and as the + at the end of the sidebar's
+ * The Forge: names a section of the user's own
  * (Certifications, Volunteering...). Saving adds it empty and opens its page,
  * where its entries are added. Every time the popup opens it starts empty.
  */
 export function AddSectionDialog({
   taken,
   projectsRemoved = false,
+  trigger,
 }: {
   /** The headings the user's own sections already have. */
   taken: string[]
   /** Projects was removed: offer it first, to add it back. */
   projectsRemoved?: boolean
+  /**
+   * What opens the popup, in place of the "Add section" button: given whether
+   * no more sections can be added, and why, to disable it.
+   */
+  trigger?: (limit: { full: boolean; reason?: string }) => React.ReactElement
 }) {
   const fetcher = useFetcher<{ intent: string; error: string | null }>()
   const [open, setOpen] = useState(false)
@@ -39,6 +46,7 @@ export function AddSectionDialog({
   const full = taken.length >= MAX_CUSTOM_SECTIONS && !projectsRemoved
   // Shown only for this round's tries: the popup starts clean each time it opens.
   const error = fetcher.state === "idle" && fetcher.data?.intent === "add-section" ? fetcher.data.error : null
+  const reason = full ? `You can add at most ${MAX_CUSTOM_SECTIONS} sections of your own.` : undefined
   const suggestions = [...(projectsRemoved ? ["Projects"] : []), ...SUGGESTIONS].filter((s) => !taken.some((t) => t.toLowerCase() === s.toLowerCase()))
 
   return (
@@ -54,10 +62,14 @@ export function AddSectionDialog({
     >
       <DialogTrigger
         render={
-          <Button variant="outline" disabled={full} title={full ? `You can add at most ${MAX_CUSTOM_SECTIONS} sections of your own.` : undefined}>
-            <IconPlus />
-            Add section
-          </Button>
+          trigger ? (
+            trigger({ full, reason })
+          ) : (
+            <Button variant="outline" disabled={full} title={reason}>
+              <IconPlus />
+              Add section
+            </Button>
+          )
         }
       />
       <PinnedDialogContent className="sm:max-w-md">

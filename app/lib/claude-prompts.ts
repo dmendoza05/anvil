@@ -26,7 +26,7 @@ export function importResumePrompt(): string {
     "",
     "1. Read the imported text with get_resume_import. If there is none, tell me to upload a resume on the Resume page (or paste my resume here) and stop.",
     "2. Read my current profile with get_profile. It may be empty or partly filled in; keep anything I already entered unless the resume clearly has a newer version.",
-    "3. Build the complete profile from the resume: contact details, headline, summary, skill groups, every position (title, company, location, dates, accomplishments as separate bullets, technologies), projects, education and spoken languages. Copy facts exactly; don't invent, embellish or 'improve' anything. Fix only obvious text-extraction problems (broken lines, stray characters), and write dates as month and year, with \"Present\" for a current position.",
+    "3. Build the complete profile from the resume: contact details, headline, summary, skill groups, every position (title, company, location, dates, accomplishments as separate bullets, technologies), projects, education, and spoken languages as a \"Languages\" section in customSections (one entry per language, its level as the subtitle). Copy facts exactly; don't invent, embellish or 'improve' anything. Fix only obvious text-extraction problems (broken lines, stray characters), and write dates as month and year, with \"Present\" for a current position.",
     "4. Save it with update_profile, then call finish_resume_import.",
     "5. Run check_resume. Give me a short summary of what you imported, anything you couldn't read or weren't sure about, and how many checklist issues it found. Suggest /mcp__anvil__improve_resume to work on them.",
   ].join("\n")

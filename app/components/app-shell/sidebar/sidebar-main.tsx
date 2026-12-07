@@ -27,9 +27,12 @@ import { usePersistentOpen } from "~/lib/open-state"
 export function SidebarMain({
   label,
   items,
+  footer,
 }: {
   /** The group's heading in the sidebar. Not shown when undefined or empty. */
   label?: string
+  /** A last item after the links, such as a button (a <SidebarMenuItem>). */
+  footer?: React.ReactNode
   items: {
     title: string
     url: string
@@ -124,6 +127,7 @@ export function SidebarMain({
             )}
           </Fragment>
         ))}
+        {footer}
       </SidebarMenu>
     </SidebarGroup>
   )

@@ -149,12 +149,6 @@ function ResumeDocument({ profile }: { profile: Profile }) {
             ))}
           </Section>
         )}
-
-        {profile.languages.length > 0 && (
-          <Section title="Languages">
-            <Text>{profile.languages.join(", ")}</Text>
-          </Section>
-        )}
       </Page>
     </Document>
   )

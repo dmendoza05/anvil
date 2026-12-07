@@ -4,18 +4,17 @@ import { optionalString, requireString, ValidationError } from "./validate.serve
 import { MAX_BULLET, MAX_BULLET_NOTE, MAX_PROJECT_DESCRIPTION, MAX_SKILLS_LABEL } from "../resume-limits";
 import { formatMonth, isPresent, monthIndex, parseMonth, PRESENT } from "../resume-dates";
 
-// The Experience, Projects, Education and Languages pages each edit one list of
+// The Work History, Projects and Education pages each edit one list of
 // the resume, an entry at a time. Entries have no ids: they're found by
 // their place in the list, which the page posts back.
 
-export type ResumeSection = "experience" | "projects" | "education" | "languages";
+export type ResumeSection = "experience" | "projects" | "education";
 
 
 type Entries = {
   experience: Experience;
   projects: Project;
   education: Education;
-  languages: string;
 };
 
 const opt = (value: FormDataEntryValue | null, field: string, max?: number) =>
@@ -74,7 +73,6 @@ const parsers: { [S in ResumeSection]: (form: FormData) => Entries[S] } = {
     location: opt(form.get("location"), "Location", 200),
     date: opt(form.get("date"), "Date", 100),
   }),
-  languages: (form) => req(form.get("language"), "Language", 200),
 };
 
 /** A project's one-line description: line breaks become spaces. Empty clears it. */
@@ -105,14 +103,6 @@ function parseIndex(value: unknown, length: number): number {
     throw new ValidationError("That entry isn't there any more. Reload the page and try again.");
   }
   return index;
-}
-
-/** Throws if another language in the list has the same name. */
-function checkLanguage(languages: string[], language: string, except?: number) {
-  const lower = language.toLowerCase();
-  if (languages.some((l, i) => i !== except && l.toLowerCase() === lower)) {
-    throw new ValidationError(`${language} is already on your list.`);
-  }
 }
 
 /**
@@ -147,7 +137,6 @@ export function saveEntry(section: ResumeSection, index: unknown, form: FormData
   const entry = parsers[section](form);
   editSection(section, (entries) => {
     const at = index === "new" ? undefined : parseIndex(index, entries.length);
-    if (section === "languages") checkLanguage(entries as string[], entry as string, at);
     const position = form.get("position");
     if (at === undefined && position === "first") entries.unshift(entry);
     else if (at === undefined && position === "date" && section === "experience") {

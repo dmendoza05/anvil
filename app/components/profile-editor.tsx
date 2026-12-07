@@ -38,7 +38,6 @@ type Draft = {
   summary: string
   experience: ExperienceDraft[]
   skills: SkillDraft[]
-  languages: string
   projects: ProjectDraft[]
   education: EducationDraft[]
 }
@@ -73,7 +72,6 @@ function toDraft(p: Partial<Profile>): Draft {
     skills: p.skills?.length
       ? p.skills.map((s) => ({ label: s.label, items: s.items.join(", ") }))
       : [emptySkill],
-    languages: (p.languages ?? []).join(", "),
     projects: p.projects?.length
       ? p.projects.map((pr) => ({
           name: pr.name,
@@ -119,7 +117,6 @@ function fromDraft(d: Draft): Profile {
       skillsLabel: opt(e.skillsLabel),
     })),
     skills: d.skills.filter((s) => !isBlank(s)).map((s) => ({ label: s.label.trim(), items: list(s.items, ",") })),
-    languages: list(d.languages, ","),
     projects: d.projects.filter((p) => !isBlank(p)).map((p) => ({
       name: p.name.trim(),
       description: opt(p.description),
@@ -159,7 +156,13 @@ export function ProfileEditor({
   onChange?: (profile: Profile) => void
 }) {
   const [draft, setDraft] = useState(() => toDraft(initial))
-  const profile = useMemo(() => fromDraft(draft), [draft])
+  // The form doesn't edit the user's own sections (Languages, Certifications...) or whether
+  // Projects shows: they stay as the resume has them.
+  const [kept] = useState(() => ({
+    ...(initial.customSections && { customSections: initial.customSections }),
+    ...(initial.projectsSection && { projectsSection: initial.projectsSection }),
+  }))
+  const profile = useMemo(() => ({ ...fromDraft(draft), ...kept }), [draft, kept])
   useEffect(() => onChange?.(profile), [profile, onChange])
   const navigation = useNavigation()
   // Only this form's submission: a page can hold other forms (the application page does).
@@ -319,12 +322,6 @@ export function ProfileEditor({
           </Row>
         ))}
         <AddButton onClick={() => addRow("education", emptyEducation)}>Add school</AddButton>
-      </Section>
-
-      <Section title="Languages" id="languages">
-        <Field label="Languages you speak" hint="Separate with commas">
-          <Input value={draft.languages} onChange={(e) => set("languages", e.target.value)} placeholder="English, Spanish" />
-        </Field>
       </Section>
 
       {/* The shadow covers the scroll area's bottom padding, so nothing shows below the bar. */}

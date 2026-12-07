@@ -6,7 +6,6 @@ export const RESUME_ACTIVITY_SECTIONS = [
   "experience",
   "projects",
   "education",
-  "languages",
   "custom",
 ] as const
 
@@ -20,6 +19,5 @@ export const RESUME_ACTIVITY_PAGES: Record<ResumeActivitySection, { label: strin
   experience: { label: "Work History", to: "/experience" },
   projects: { label: "Projects", to: "/projects" },
   education: { label: "Education", to: "/education" },
-  languages: { label: "Languages", to: "/languages" },
   custom: { label: "Your own sections", to: "/resume" },
 }

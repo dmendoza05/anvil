@@ -15,7 +15,6 @@ const emptyProfile = (): Profile => ({
   name: "",
   skills: [],
   experience: [],
-  languages: [],
   projects: [],
   education: [],
   projectsSection: "removed",

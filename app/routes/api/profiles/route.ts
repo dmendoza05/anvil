@@ -60,7 +60,7 @@ export async function action({ request }: Route.ActionArgs) {
       // getDb() is the new profile's now: seed it with what the user gave.
       if (role) setTargetRole(role);
       // Projects isn't a default section: it starts removed, added back from "Add section".
-      if (fullName) saveProfile({ name: fullName, skills: [], experience: [], languages: [], projects: [], education: [], projectsSection: "removed" });
+      if (fullName) saveProfile({ name: fullName, skills: [], experience: [], projects: [], education: [], projectsSection: "removed" });
     }
   } catch (error) {
     return data({ error: error instanceof Error ? error.message : String(error) }, { status: 400 });

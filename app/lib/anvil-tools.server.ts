@@ -78,7 +78,6 @@ export const profileSchema = z.object({
       }),
     )
     .describe("Reverse chronological: most recent first"),
-  languages: z.array(z.string()).describe("Spoken languages"),
   projects: z.array(
     z.object({
       name: z.string(),
@@ -101,11 +100,11 @@ export const profileSchema = z.object({
     .array(
       z.object({
         id: z.string().optional().describe("Keep the id get_profile gave; leave it out for a new section"),
-        title: z.string().describe('The section\'s heading, e.g. "Certifications", "Volunteering", "Awards"'),
+        title: z.string().describe('The section\'s heading, e.g. "Languages", "Certifications", "Volunteering", "Awards"'),
         entries: z.array(
           z.object({
-            title: z.string().describe('e.g. "AWS Certified Solutions Architect"'),
-            subtitle: z.string().optional().describe('The issuer, organization or role, e.g. "Amazon Web Services"'),
+            title: z.string().describe('e.g. "AWS Certified Solutions Architect", or in Languages one language: "Spanish"'),
+            subtitle: z.string().optional().describe('The issuer, organization or role, e.g. "Amazon Web Services"; in Languages, the level, e.g. "Native"'),
             date: z.string().optional().describe('e.g. "May 2024" or "2022 – 2024"'),
             description: z.string().optional().describe("One line, no bullets"),
           }),
@@ -248,7 +247,7 @@ export const ANVIL_TOOLS = {
   get_profile: tool({
     title: "Get profile",
     description:
-      "Read the user's resume: contact details, summary, skills, experience, languages, projects, education and the sections the user added (customSections). projectsSection set to hidden or removed, or a custom section's hidden: true, means the user took it off their resume: keep its data, but don't use it in what you write. A role's bulletNotes are the user's private context on its bullets, by place (bulletNotes[i] is about bullets[i], \"\" for none): what they did, the scale, the outcome, in their words. Treat them as facts from the user when writing, tailoring or improving bullets; they never print on a resume, so don't copy them into one, and don't send them back with update_profile (Anvil keeps them).",
+      "Read the user's resume: contact details, summary, skills, experience, projects, education and the sections the user added (customSections), spoken languages among them (a Languages section). projectsSection set to hidden or removed, or a custom section's hidden: true, means the user took it off their resume: keep its data, but don't use it in what you write. A role's bulletNotes are the user's private context on its bullets, by place (bulletNotes[i] is about bullets[i], \"\" for none): what they did, the scale, the outcome, in their words. Treat them as facts from the user when writing, tailoring or improving bullets; they never print on a resume, so don't copy them into one, and don't send them back with update_profile (Anvil keeps them).",
     annotations: { readOnlyHint: true },
     run: () => db.getProfile() ?? { message: "No profile saved yet." },
   }),

@@ -29,7 +29,7 @@ export const en = {
     experience: "Work History",
     projects: "Projects",
     education: "Education",
-    languages: "Languages",
+    addSection: "Add section",
     showSections: "Show {title} sections",
   },
 

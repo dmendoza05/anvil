@@ -27,7 +27,7 @@ export const es: Messages = {
     experience: "Historial laboral",
     projects: "Proyectos",
     education: "Formación",
-    languages: "Idiomas",
+    addSection: "Añadir sección",
     showSections: "Mostrar secciones de {title}",
   },
 

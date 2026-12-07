@@ -11,7 +11,7 @@ import { ContactForm, ContactSection } from "~/routes/resume/components/contact-
 import { CollapsibleSection } from "~/routes/resume/components/collapsible-section"
 import { ManageButton } from "~/routes/resume/components/manage-button"
 import { AddWorkHistoryDialog } from "~/components/add-work-history/add-work-history-dialog"
-import { AddSectionDialog } from "~/routes/resume/components/add-section-dialog"
+import { AddSectionDialog } from "~/components/add-section-dialog"
 import { HiddenBadge, HideSectionButton } from "~/components/resume-section/section-visibility"
 import { count as plural } from "~/components/resume-section/section-page"
 import { findingsIn, ResumeFindingsBanner, SectionFindings, type FindingSection } from "~/routes/resume/components/resume-findings"
@@ -361,6 +361,14 @@ function ProfileOverview({ profile, skills, findings }: { profile: Profile; skil
       </div>
 
       <div className="flex flex-col gap-4">
+        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-dashed p-3">
+          <AddSectionDialog
+            taken={(profile.customSections ?? []).map((s) => s.title)}
+            projectsRemoved={profile.projectsSection === "removed"}
+          />
+          <p className="text-sm text-muted-foreground">Certifications, awards, volunteering: add a section of your own.</p>
+        </div>
+
         <ContactSection profile={profile} alert={alertFor("Basics")} />
 
         <SummarySection summary={profile.summary} />
@@ -498,18 +506,6 @@ function ProfileOverview({ profile, skills, findings }: { profile: Profile; skil
             ))}
           </ul>
         </OverviewSection>
-
-        <OverviewSection id="languages" title="Languages" count={profile.languages.length} noun="language">
-          <p className="text-sm">{profile.languages.join(", ")}</p>
-        </OverviewSection>
-
-        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-dashed p-3">
-          <AddSectionDialog
-            taken={(profile.customSections ?? []).map((s) => s.title)}
-            projectsRemoved={profile.projectsSection === "removed"}
-          />
-          <p className="text-sm text-muted-foreground">Certifications, awards, volunteering: add a section of your own.</p>
-        </div>
       </div>
 
       <ResumePreviewPanel

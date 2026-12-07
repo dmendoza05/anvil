@@ -200,19 +200,6 @@ export function ResumePreview({
           </ul>
         </Section>
       )}
-
-      {profile.languages.length > 0 && (
-        <Section title="Languages">
-          <p>
-            {profile.languages.map((lang, i) => (
-              <span key={i}>
-                {i > 0 && ", "}
-                <Mark kind={diff?.language(lang)}>{lang}</Mark>
-              </span>
-            ))}
-          </p>
-        </Section>
-      )}
     </article>
   )
 }
@@ -293,7 +280,6 @@ function makeDiff(other: Profile, side: "before" | "after") {
     kind,
     label: has(other.skills.map((g) => g.label)),
     skill: has(other.skills.flatMap((g) => g.items)),
-    language: has(other.languages),
     education: has((other.education ?? []).map((e) => e.institution)),
     role(exp: Experience) {
       const match = roles.get(roleKey(exp))

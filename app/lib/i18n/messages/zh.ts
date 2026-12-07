@@ -27,7 +27,7 @@ export const zh: Messages = {
     experience: "工作经历",
     projects: "项目",
     education: "教育背景",
-    languages: "语言能力",
+    addSection: "添加分区",
     showSections: "显示“{title}”的分区",
   },
 

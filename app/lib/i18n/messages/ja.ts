@@ -27,7 +27,7 @@ export const ja: Messages = {
     experience: "職歴",
     projects: "プロジェクト",
     education: "学歴",
-    languages: "語学",
+    addSection: "セクションを追加",
     showSections: "「{title}」のセクションを表示",
   },
 
