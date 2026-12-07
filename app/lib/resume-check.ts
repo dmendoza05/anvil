@@ -87,7 +87,7 @@ function checkDates(start: string | undefined, end: string | undefined, where: s
   const add = (message: string, excerpt?: string) => out.push({ rule: "dates", severity: "fix", where, message, excerpt, role })
   for (const date of [start, end]) {
     if (!date) continue
-    if (/^(current|now|ongoing|today)$/i.test(date)) add(`Use "Present" for a current role, not "${date}".`)
+    if (/^(current|now|ongoing|today)$/i.test(date)) add(`Use "Present" for a current position, not "${date}".`)
     else if (/^\d{1,2}\/\d{2,4}$/.test(date)) add(`Use a month name ("Sept 2013"), not "${date}".`)
     else if (/'\d{2}\b/.test(date)) add(`Write the full year (2023), not "${date}".`)
     else if (/\b(spring|summer|fall|autumn|winter)\b/i.test(date)) add(`Use a month, not a season: "${date}".`)
@@ -145,16 +145,16 @@ export function checkResume(profile: Profile): Finding[] {
   experience.forEach((role, i) => {
     const where = `Work History · ${role.title}, ${role.company}`
     if (role.bullets.length === 0) {
-      out.push({ rule: "bullets", severity: "fix", where, message: "Add what you accomplished in this role (aim for 3–7 bullets).", role: i })
+      out.push({ rule: "bullets", severity: "fix", where, message: "Add what you accomplished in this position (aim for 3–7 bullets).", role: i })
     } else if (i === 0 && role.bullets.length < 3) {
-      out.push({ rule: "bullets", severity: "suggestion", where, message: "Your most recent role usually gets 5–7 bullets.", role: i })
+      out.push({ rule: "bullets", severity: "suggestion", where, message: "Your most recent position usually gets 5–7 bullets.", role: i })
     } else if (role.bullets.length > 8) {
       out.push({ rule: "bullets", severity: "suggestion", where, message: `${role.bullets.length} bullets is a lot. Keep the 5–7 most relevant.`, role: i })
     }
     role.bullets.forEach((b, j) => checkBullet(b, `${where} · bullet ${j + 1}`, { role: i, bullet: j }, out))
     checkDates(role.start, role.end, where, i, out)
     if (!role.technologies?.length) {
-      out.push({ rule: "technologies", severity: "suggestion", where, message: "List the technologies you used in this role (the \"Technologies:\" line).", role: i })
+      out.push({ rule: "technologies", severity: "suggestion", where, message: "List the technologies you used in this position (the \"Technologies:\" line).", role: i })
     }
     const verbs = role.bullets.map(firstWord).filter(Boolean)
     const repeated = [...new Set(verbs.filter((v, k) => verbs.indexOf(v) !== k))]

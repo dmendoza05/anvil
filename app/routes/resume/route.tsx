@@ -10,11 +10,11 @@ import { SummarySection } from "~/routes/resume/components/summary-section"
 import { ContactForm, ContactSection } from "~/routes/resume/components/contact-section"
 import { CollapsibleSection } from "~/routes/resume/components/collapsible-section"
 import { ManageButton } from "~/routes/resume/components/manage-button"
-import { AddExperienceDialog } from "~/routes/resume/components/add-experience-dialog"
+import { AddWorkHistoryDialog } from "~/components/add-work-history/add-work-history-dialog"
 import { AddSectionDialog } from "~/routes/resume/components/add-section-dialog"
 import { HiddenBadge, HideSectionButton } from "~/components/resume-section/section-visibility"
 import { count as plural } from "~/components/resume-section/section-page"
-import { Diagnostics, RerunDiagnosticsButton } from "~/routes/resume/components/diagnostics"
+import { findingsIn, ResumeFindingsBanner, SectionFindings, type FindingSection } from "~/routes/resume/components/resume-findings"
 import { ResumePreviewPanel } from "~/components/resume-preview/resume-preview-panel"
 import { Button } from "~/components/ui/button"
 import { Input } from "~/components/ui/input"
@@ -144,7 +144,7 @@ export async function action({ request }: Route.ActionArgs) {
         return { intent, error: null }
       }
       case "diagnose":
-        // Nothing to change: the reload after an action runs the diagnostics again.
+        // Nothing to change: the reload after an action runs the resume check again.
         return { intent, error: null }
       default:
         return data({ intent, error: "Unknown action." }, { status: 400 })
@@ -350,34 +350,32 @@ type Skills = Route.ComponentProps["loaderData"]["skills"]
 
 function ProfileOverview({ profile, skills, findings }: { profile: Profile; skills: Skills; findings: Finding[] }) {
   const education = profile.education ?? []
+  const alertFor = (section: FindingSection) => <SectionFindings findings={findingsIn(findings, section)} />
 
   return (
     <div className="grid grid-cols-1 items-start gap-8 xl:grid-cols-2">
       <h1 className="sr-only">Resume</h1>
       {findings.length > 0 && (
         <div className="xl:col-span-2">
-          <Diagnostics findings={findings} />
+          <ResumeFindingsBanner findings={findings} />
         </div>
       )}
 
       <div className="flex flex-col gap-4">
-        <ContactSection
-          profile={profile}
-          // With nothing found there's no Diagnostics panel, so its button lives here.
-          actions={findings.length === 0 && <RerunDiagnosticsButton variant="outline" size="sm" />}
-        />
+        <ContactSection profile={profile} alert={alertFor("Basics")} />
 
         <SummarySection summary={profile.summary} />
 
-        <SkillsTable groups={skills} />
+        <SkillsTable groups={skills} alert={alertFor("Skills")} />
 
         <OverviewSection
           id="experience"
           title="Work History"
           count={profile.experience.length}
-          noun="role"
+          noun="position"
+          alert={alertFor("Work History")}
           add={
-            <AddExperienceDialog
+            <AddWorkHistoryDialog
               hasRoles={profile.experience.length > 0}
               skills={profile.skills.flatMap((group) => group.items)}
             />
@@ -419,6 +417,7 @@ function ProfileOverview({ profile, skills, findings }: { profile: Profile; skil
             title="Projects"
             count={profile.projects.length}
             noun="project"
+            alert={alertFor("Projects")}
             empty="Optional. With no projects, this section is left off your resume."
             hidden={profile.projectsSection === "hidden"}
             visibility={
@@ -486,7 +485,7 @@ function ProfileOverview({ profile, skills, findings }: { profile: Profile; skil
           </OverviewSection>
         ))}
 
-        <OverviewSection id="education" title="Education" count={education.length} noun="school">
+        <OverviewSection id="education" title="Education" count={education.length} noun="school" alert={alertFor("Education")}>
           <ul className="flex flex-col gap-2 text-sm">
             {education.map((ed, i) => (
               <li key={i} className="flex flex-wrap items-baseline justify-between gap-x-4">
@@ -534,6 +533,7 @@ function OverviewSection({
   empty = "Nothing here yet.",
   hidden = false,
   visibility,
+  alert,
   children,
 }: {
   id: string
@@ -554,12 +554,15 @@ function OverviewSection({
   hidden?: boolean
   /** Its Hide / Show button, for the sections that can be hidden. */
   visibility?: React.ReactNode
+  /** The resume check's findings for the section, at the top of its content. */
+  alert?: React.ReactNode
   children: React.ReactNode
 }) {
   return (
     <CollapsibleSection
       id={id}
       title={title}
+      alert={alert}
       meta={
         (count > 0 || hidden) && (
           <span className="inline-flex items-center gap-2">

@@ -198,7 +198,7 @@ function BulletRow({
           open={confirmRemove}
           onOpenChange={setConfirmRemove}
           title={`Delete ${label}?`}
-          description={`This removes it${bullet.note ? ", and its context," : ""} from your ${roleName} role. Resumes you already tailored keep their own copy.`}
+          description={`This removes it${bullet.note ? ", and its context," : ""} from ${roleName}. Resumes you already tailored keep their own copy.`}
           confirmText="Delete bullet"
           onConfirm={() => submit({ intent: "remove-bullet" })}
         />

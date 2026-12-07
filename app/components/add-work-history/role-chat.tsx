@@ -7,7 +7,7 @@ import { agentName, useAgentChoice, useCanRunAgent } from "~/components/claude-r
 import { Button } from "~/components/ui/button"
 import { Textarea } from "~/components/ui/textarea"
 import type { RoleChatResult } from "~/routes/api/role-chat/route"
-import type { RoleContext } from "~/routes/resume/components/role-wizard-helpers"
+import type { RoleContext } from "~/components/add-work-history/role-wizard-helpers"
 
 type Message = { role: "user" | "assistant"; text: string; bullets?: string[] }
 
@@ -17,7 +17,7 @@ const MAX_MESSAGES = 40
 
 const GREETING: Message = {
   role: "assistant",
-  text: "Tell me about this role: what were you responsible for, and what are you proudest of? I'll ask a few questions and suggest bullets you can add.",
+  text: "Tell me about this position: what were you responsible for, and what are you proudest of? I'll ask a few questions and suggest bullets you can add.",
 }
 
 /**
@@ -97,7 +97,7 @@ export function RoleChat({
   if (!canRun) {
     return (
       <p className="rounded-xl border border-dashed p-4 text-sm text-muted-foreground">
-        To chat with AI about this role, install Claude Code or add an AI provider in Settings. Meanwhile, Guided works
+        To chat with AI about this position, install Claude Code or add an AI provider in Settings. Meanwhile, Guided works
         without it.
       </p>
     )

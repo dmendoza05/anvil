@@ -11,26 +11,29 @@ import {
 } from "~/components/pinned-dialog"
 import { Button } from "~/components/ui/button"
 import { Dialog, DialogClose, DialogDescription, DialogTitle, DialogTrigger } from "~/components/ui/dialog"
-import { GuidedRoleWizard } from "~/routes/resume/components/guided-role-wizard"
-import { ManualRoleForm } from "~/routes/resume/components/manual-role-form"
+import { GuidedRoleWizard } from "~/components/add-work-history/guided-role-wizard"
+import { ManualRoleForm } from "~/components/add-work-history/manual-role-form"
 
 type View = "choose" | "guided" | "manual"
 
 /**
- * "Add role" on the Resume page: one popup with two ways in. It opens on a
+ * "Add work history", on the Resume and Work History pages: one popup with two ways in. It opens on a
  * choice: Guided (guided-role-wizard.tsx, four steps with help writing the
  * bullets) or Manual (manual-role-form.tsx, the whole form at once). Each has
  * a Back button to this choice. Every time the popup opens it starts over at
  * the choice, with empty forms. Both save through the Experience page's
  * action and close the popup when the role is saved.
  */
-export function AddExperienceDialog({
+export function AddWorkHistoryDialog({
   hasRoles,
   skills,
+  manageLink = true,
 }: {
   hasRoles: boolean
   /** The user's skills, suggested for the role's highlighted skills. */
   skills: string[]
+  /** Show the link to the Work History page under the popup (off on that page itself). */
+  manageLink?: boolean
 }) {
   const [open, setOpen] = useState(false)
   const [view, setView] = useState<View>("choose")
@@ -54,7 +57,7 @@ export function AddExperienceDialog({
         render={
           <Button variant="outline" size="sm">
             <IconPlus />
-            Add role
+            Add work history
           </Button>
         }
       />
@@ -62,8 +65,9 @@ export function AddExperienceDialog({
       <PinnedDialogContent
         className={view === "guided" ? "sm:max-w-2xl" : view === "manual" ? "sm:max-w-xl" : "sm:max-w-md"}
         note={
+          manageLink && (
           <>
-            <span>Reorder roles and have Claude help with bullets on the Work History page.</span>
+            <span>Reorder your work history and have Claude help with bullets on the Work History page.</span>
             <Link
               to="/experience"
               className="inline-flex items-center gap-1 font-medium text-foreground underline-offset-4 hover:underline"
@@ -72,6 +76,7 @@ export function AddExperienceDialog({
               <IconArrowRight className="size-3.5" />
             </Link>
           </>
+          )
         }
       >
         {view === "guided" ? (
@@ -81,7 +86,7 @@ export function AddExperienceDialog({
         ) : (
           <>
             <PinnedDialogHeader>
-              <DialogTitle>Add a role</DialogTitle>
+              <DialogTitle>Add work history</DialogTitle>
               <DialogDescription>Choose how you'd like to add it.</DialogDescription>
             </PinnedDialogHeader>
             <PinnedDialogBody className="gap-2">

@@ -14,9 +14,9 @@ import { Tabs, TabsList, TabsTrigger } from "~/components/ui/tabs"
 import { formatMonth, monthIndex, PRESENT, type YearMonth } from "~/lib/resume-dates"
 import { DEFAULT_SKILLS_LABEL, MAX_SKILLS_LABEL } from "~/lib/resume-limits"
 import type { SectionAction } from "~/lib/resume-section-action.server"
-import { ResponsibilitiesInput, type ResponsibilitiesHandle } from "~/routes/resume/components/responsibilities-input"
-import { RoleChat } from "~/routes/resume/components/role-chat"
-import { AchievementPicker, type RoleContext } from "~/routes/resume/components/role-wizard-helpers"
+import { ResponsibilitiesInput, type ResponsibilitiesHandle } from "~/components/add-work-history/responsibilities-input"
+import { RoleChat } from "~/components/add-work-history/role-chat"
+import { AchievementPicker, type RoleContext } from "~/components/add-work-history/role-wizard-helpers"
 import { useToday } from "~/components/date-picker"
 
 const STEPS = [
@@ -31,14 +31,14 @@ type Helper = "guided" | "ai"
 type Dates = { start: YearMonth | null; end: YearMonth | typeof PRESENT | null }
 
 /**
- * The Guided way to add a role, a view of the Add role popup
- * (add-experience-dialog.tsx): four steps, for people who'd rather be asked
+ * The Guided way to add a role, a view of the Add work history popup
+ * (add-work-history-dialog.tsx): four steps, for people who'd rather be asked
  * than face the whole form. 1, where you worked (title, company, location);
  * 2, how long (start and end months, and the time that comes to); 3, what you
  * did, Guided (buttons for kinds of accomplishment, each with a short form
  * that writes a bullet, which AI can reword) or in a chat with AI; 4, the
- * role's highlighted skills. "Add role" saves it through the Experience
- * page's action, like the Add role popup, placed in the list by its dates.
+ * role's highlighted skills. "Add to work history" saves it through the Experience
+ * page's action, like the Add work history popup, placed in the list by its dates.
  *
  * All the steps stay in one form (the ones not showing are hidden), so
  * going back keeps what was typed. Next checks the step's fields first.
@@ -115,7 +115,7 @@ export function GuidedRoleWizard({
   return (
     <>
       <PinnedDialogHeader>
-        <DialogTitle>Add a role, step by step</DialogTitle>
+        <DialogTitle>Add work history, step by step</DialogTitle>
         <DialogDescription>
           Step {step + 1} of {STEPS.length} · {STEPS[step]}
         </DialogDescription>
@@ -136,7 +136,7 @@ export function GuidedRoleWizard({
         className="flex flex-1 flex-col"
         onKeyDown={(e) => {
           if (e.key !== "Enter" || !(e.target instanceof HTMLInputElement) || e.defaultPrevented) return
-          // Enter in a field goes on to the next step; on the last one it doesn't save: only Add role does.
+          // Enter in a field goes on to the next step; on the last one it doesn't save: only Add to work history does.
           e.preventDefault()
           if (!last) next()
         }}
@@ -262,7 +262,7 @@ export function GuidedRoleWizard({
             <fieldset className="flex flex-col gap-2">
               <legend className="mb-1.5 text-sm font-medium">Highlighted skills</legend>
               <p className="-mt-1 mb-1 text-xs text-muted-foreground">
-                A line under the role's bullets on your resume, like "Technologies: React, Node.js". Leave the skills
+                A line under the position's bullets on your resume, like "Technologies: React, Node.js". Leave the skills
                 empty to skip it.
               </p>
               <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
@@ -316,7 +316,7 @@ export function GuidedRoleWizard({
            */}
           {last ? (
             <Button key="save" type="submit" data-save disabled={busy}>
-              {busy ? "Saving…" : "Add role"}
+              {busy ? "Saving…" : "Add to work history"}
             </Button>
           ) : (
             <Button

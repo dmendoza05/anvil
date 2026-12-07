@@ -96,7 +96,8 @@ heading and the nice-to-haves under "Nice to have", so those count half.
 `app/lib/resume-check.ts` turns the resume-builder skill's checklist into automatic checks:
 weak verbs, pronouns, trailing periods, numbers written as words, bullets without a number,
 "Current" instead of "Present", roles without a technologies line, and more. Each finding is an
-issue (to fix) or a recommendation. The same code backs the Diagnostics panel on `/resume`, the
+issue (to fix) or a recommendation. The same code backs `/resume` (a banner at the top when there are findings, and
+an alert in each section listing its own), the
 issue and recommendation counts in the sidebar (computed by the root loader, so they refresh
 after every action) and the `check_resume` agent tool.
 

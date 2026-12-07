@@ -93,6 +93,8 @@ function editSection<S extends ResumeSection>(section: S, change: (entries: Entr
     const profile = getProfile();
     if (!profile) throw new ValidationError("Set up your resume first.");
     change(list(profile, section));
+    // Adding a project brings a removed Projects section back.
+    if (section === "projects" && profile.projects.length > 0 && profile.projectsSection === "removed") delete profile.projectsSection;
     saveProfile(profile);
   });
 }

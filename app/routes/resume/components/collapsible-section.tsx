@@ -7,19 +7,22 @@ import { usePersistentOpen } from "~/lib/open-state"
  * A Resume section, in its own bordered card, whose heading opens and closes it. Starts open, and
  * remembers being opened or closed (see open-state.ts).
  * `meta` sits next to the title inside the toggle (a count, say); `actions`
- * sit at the end of the heading row, outside it, so they work while closed.
+ * sit at the end of the heading row, outside it, so they work while closed. `alert` sits at the top of
+ * the content (the resume check's findings for the section).
  */
 export function CollapsibleSection({
   id,
   title,
   meta,
   actions,
+  alert,
   children,
 }: {
   id: string
   title: string
   meta?: React.ReactNode
   actions?: React.ReactNode
+  alert?: React.ReactNode
   children: React.ReactNode
 }) {
   const [open, setOpen] = usePersistentOpen(`resume:${id}`)
@@ -36,7 +39,10 @@ export function CollapsibleSection({
       {/* overflow-hidden is for the height animation; the gutter keeps hover highlights and focus rings unclipped. */}
       <CollapsibleContent className="-mx-2 -my-1 h-(--collapsible-panel-height) overflow-hidden px-2 py-1 transition-[height] duration-200 ease-out data-ending-style:h-0 data-starting-style:h-0">
         {/* The gap under the heading is inside the panel, so a closed card has none. */}
-        <div className="pt-4">{children}</div>
+        <div className="flex flex-col gap-4 pt-4">
+          {alert}
+          <div>{children}</div>
+        </div>
       </CollapsibleContent>
     </Collapsible>
   )

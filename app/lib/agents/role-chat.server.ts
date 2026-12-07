@@ -1,5 +1,5 @@
 /**
- * The role wizard's AI chat (Resume page, "Add a role, step by step", the AI
+ * The role wizard's AI chat (Resume and Work History pages, "Add work history, step by step", the AI
  * tab of "What did you do there?"): an AI agent talks with the user about
  * one role, asks what they did there and what came of it, and proposes
  * resume bullets the resume-builder skill's way once it has the facts.

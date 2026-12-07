@@ -120,15 +120,25 @@ export const profileSchema = z.object({
 /**
  * Claude may leave out the custom sections: then they stay as the user's
  * resume has them. Whether Projects is hidden isn't Claude's to change: it's
- * always the user's setting.
+ * always the user's setting. Projects isn't a default section, though: with no
+ * projects it stays (or starts) removed, and sending projects brings a removed
+ * section back.
  */
-function withCustomSections<T extends { customSections?: unknown }>(resume: T): T & { projectsSection?: "hidden" | "removed" } {
+function withCustomSections<T extends { customSections?: unknown; projects?: unknown[] }>(
+  resume: T,
+): T & { projectsSection?: "hidden" | "removed" } {
   const own = db.getProfile();
   const { projectsSection: _, ...sent } = resume as T & { projectsSection?: unknown };
+  const hasProjects = (resume.projects ?? []).length > 0;
+  const projectsSection =
+    own?.projectsSection === "hidden" ? "hidden"
+    : own?.projectsSection === "removed" ? (hasProjects ? undefined : "removed")
+    : !own && !hasProjects ? "removed"
+    : undefined;
   return {
     ...(sent as T),
     ...(resume.customSections === undefined && own?.customSections && { customSections: own.customSections }),
-    ...(own?.projectsSection && { projectsSection: own.projectsSection }),
+    ...(projectsSection && { projectsSection }),
   };
 }
 
