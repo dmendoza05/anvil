@@ -19,6 +19,7 @@ import {
   denyPendingPermissions,
   getAllowEstimates,
   getApplication,
+  getChatSettings,
   touchChat,
   updateChatMessage,
   type Chat,
@@ -88,14 +89,31 @@ function chatContext(chat: Chat): string {
     : `The chat was about Anvil application ${chat.applicationId}, which no longer exists.`;
 }
 
+/** What the chat's menu and the chat panel's Settings tab ask of replies. */
+function replyRules(chat: Chat): string[] {
+  const settings = getChatSettings();
+  const length = chat.replyLength ?? (settings.shortAnswers ? "short" : null);
+  return [
+    length === "short"
+      ? "Answer in a few sentences. Don't restate what the user can already see in Anvil, and don't read data again that you already read in this chat unless it may have changed."
+      : length === "long"
+        ? "The user asked for detailed replies in this chat: explain fully, with your reasoning and examples, still as plain text."
+        : "Keep replies short and conversational.",
+    settings.minimalActions
+      ? "When the user asks you to do something (save, update, tailor, add), do it, then reply in one or two sentences saying what changed. Don't recap the content you wrote."
+      : "",
+  ];
+}
+
 function systemPrompt(chat: Chat): string {
   return [
     "You are chatting with the user in a chat panel inside the Anvil app, not in a terminal.",
     chatContext(chat),
     `Follow the resume-builder skill in this project (${SKILL}/SKILL.md and its references) when you review or write resume content.`,
-    "Anvil shows your replies as plain text: don't use Markdown headings, bold, tables or code blocks. Short paragraphs and simple \"- \" lists are fine. Keep replies short and conversational.",
+    "Anvil shows your replies as plain text: don't use Markdown headings, bold, tables or code blocks. Short paragraphs and simple \"- \" lists are fine.",
     "Reading Anvil data needs no approval. When you use a tool that changes something, the user is asked to approve it in the app; if they say no, ask what they'd like instead.",
     "Never change the resume (update_profile) when the user asked about one application: save a tailored resume for it instead.",
+    ...replyRules(chat),
     numbersRule(getAllowEstimates()),
     languageInstruction("replies"),
   ]
@@ -239,6 +257,7 @@ export function sendChatMessage(chat: Chat, message: string, { firstMessage }: {
 
 function spawnClaude(chat: Chat, resume: boolean): ChildProcess {
   const allowed = [...READ_ONLY_TOOLS.map((name) => `mcp__anvil__${name}`), `Read(./${SKILL}/**)`];
+  const { model } = getChatSettings();
   return spawn(
     "claude",
     [
@@ -254,6 +273,8 @@ function spawnClaude(chat: Chat, resume: boolean): ChildProcess {
       "--permission-mode=default",
       "--permission-prompt-tool=mcp__anvil__ask_permission",
       `--append-system-prompt=${systemPrompt(chat)}`,
+      // Picked in the chat panel's Settings tab; applies from the next message, resumed chats too.
+      ...(model === "default" ? [] : [`--model=${model}`]),
     ],
     {
       cwd: process.cwd(),

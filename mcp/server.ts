@@ -74,6 +74,11 @@ if (Number.isInteger(chatId) && chatId > 0) {
       const chat = db.getChat(chatId);
       if (!chat) return reply({ behavior: "deny", message: "This chat no longer exists." });
       if (chat.allowedTools.includes(tool_name)) return reply({ behavior: "allow", updatedInput: input });
+      // Allowed for every chat in the chat panel's Settings tab.
+      const anvilTool = tool_name.replace(/^mcp__anvil__/, "");
+      if (tool_name !== anvilTool && (db.getChatSettings().autoAllow as string[]).includes(anvilTool)) {
+        return reply({ behavior: "allow", updatedInput: input });
+      }
 
       const id = db.requestPermission(chatId, tool_name, input);
       const deadline = Date.now() + PERMISSION_TIMEOUT_MS;

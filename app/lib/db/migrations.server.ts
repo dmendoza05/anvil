@@ -251,6 +251,14 @@ const migrations: Array<(db: DatabaseSync) => void> = [
       ALTER TABLE applications ADD COLUMN nice_to_haves    TEXT;
     `);
   },
+
+  // 11: how long a chat's replies are, picked in its menu
+  (db) => {
+    db.exec(`
+      -- 'short' or 'long'; NULL follows the chat settings (Short answers).
+      ALTER TABLE chats ADD COLUMN reply_length TEXT;
+    `);
+  },
 ];
 
 

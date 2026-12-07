@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react"
+import { Popover as PopoverPrimitive } from "@base-ui/react/popover"
 import { useFetcher, useMatches, useRevalidator, useRouteLoaderData } from "react-router"
 import {
   IconAlertTriangle,
   IconExternalLink,
+  IconGripVertical,
   IconLoader2,
   IconLogin2,
   IconMessageCircle,
@@ -10,6 +12,7 @@ import {
   IconPlus,
   IconSend2,
   IconShieldQuestion,
+  IconX,
 } from "@tabler/icons-react"
 
 import { cn } from "cn"
@@ -17,12 +20,21 @@ import { cn } from "cn"
 import { Button } from "~/components/ui/button"
 import { Input } from "~/components/ui/input"
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "~/components/ui/sheet"
+import { Tabs, TabsContent } from "~/components/ui/tabs"
 import { Textarea } from "~/components/ui/textarea"
 import { chatBubbleRule, DEFAULT_CHAT_BUTTONS } from "~/lib/chat-buttons"
 import { useT } from "~/lib/i18n"
 import type { loader as rootLoader } from "~/root"
-import type { ChatPermissionView, ChatView } from "~/routes/api/chat/route"
+import type { ChatSettings } from "~/lib/chat-settings"
+import type { ChatPermissionView, ChatTabsView, ChatView } from "~/routes/api/chat/route"
 import type { ClaudeLoginView } from "~/routes/api/claude/login/route"
+import { ChatActionsMenu } from "./chat/chat-actions-menu"
+import { ChatNudge } from "./chat/chat-nudge"
+import { ChatSettingsTab } from "./chat/chat-settings-tab"
+import { ChatTabRail, type RailChat } from "./chat/chat-tab-rail"
+import { SETTINGS_TAB, useOpenChats, type ChatTab } from "./chat/use-open-chats"
+import { useResizable } from "./chat/use-resizable"
+import { floatingChatIds, focusFloatingChat, useFloatingChatIds, useRegisterFloatingChat } from "./chat/floating-chats"
 
 const POLL_MS = 1000
 const LOGIN_POLL_MS = 2000
@@ -43,59 +55,86 @@ function useChatContext(): ChatContext {
 }
 
 const OPEN_EVENT = "anvil:open-chat"
+const FLOAT_EVENT = "anvil:float-chat"
 
 /** Whether the chat is available: Anvil is open on this computer with Claude Code installed and turned on. */
 export function useClaudeChatAvailable(): boolean {
   return useRouteLoaderData<typeof rootLoader>("root")?.agents.claude ?? false
 }
 
+type OpenDetail = { draft?: string; chatId?: number }
+
 /**
  * Opens the chat panel from anywhere on the page, with `draft` typed into the
- * message box for the user to send or edit. Does nothing when the chat isn't
- * available (check with useClaudeChatAvailable).
+ * message box for the user to send or edit, on `chatId`'s tab if given (else the
+ * page's latest chat). Does nothing when the chat isn't available (check with
+ * useClaudeChatAvailable).
  */
-export function openClaudeChat(draft?: string) {
-  window.dispatchEvent(new CustomEvent<{ draft?: string }>(OPEN_EVENT, { detail: { draft } }))
+export function openClaudeChat(draft?: string, chatId?: number) {
+  window.dispatchEvent(new CustomEvent<OpenDetail>(OPEN_EVENT, { detail: { draft, chatId } }))
 }
 
-/** The chat the open panel shows: whether Claude is answering in it, and whether it has any messages yet. */
-type OnActivity = (chatId: number, running: boolean, hasMessages: boolean) => void
+/**
+ * Shows `chatId` in a floating window and closes the panel; the panel's chat menu calls it. If
+ * the chat already floats, goes to that window instead of opening another.
+ */
+function floatClaudeChat(chatId: number) {
+  window.dispatchEvent(new CustomEvent<{ chatId: number }>(FLOAT_EVENT, { detail: { chatId } }))
+}
 
 /**
- * Whether Claude is answering in a chat, kept by the header button so it
- * survives the panel closing. The open panel reports each chat it shows
- * starting or stopping; while the panel is closed, this checks on the chat
- * itself. An answer that ends with the panel closed leaves `finished` set
- * (and reloads the page's data, as the panel would) until the panel opens.
- * `hasChat` is whether the last chat the panel showed has messages: a
- * conversation to get back to.
+ * What the open panel reports to the header button: the open chats Claude is answering in, and
+ * whether any open chat has messages (a conversation to get back to).
+ */
+type OnActivity = (running: number[], hasChat: boolean) => void
+
+const sameIds = (a: number[], b: number[]) => a.length === b.length && a.every((id, i) => id === b[i])
+
+/**
+ * Whether Claude is answering in any chat, kept by the header button so it
+ * survives the panel closing. The open panel reports the chats answering;
+ * while the panel is closed, this checks on them itself. An answer that ends
+ * with the panel closed leaves `finished` set (and reloads the page's data, as
+ * the panel would) until the panel opens. `hasChat` is whether the panel's
+ * open chats have messages: a conversation to get back to.
  */
 function useChatActivity(open: boolean) {
-  // The chat Claude is answering in, if any.
-  const [active, setActive] = useState<number | null>(null)
+  // The chats Claude is answering in.
+  const [active, setActive] = useState<number[]>([])
   const [finished, setFinished] = useState(false)
   const [hasChat, setHasChat] = useState(false)
-  const poll = useFetcher<ChatView>()
+  const poll = useFetcher<ChatTabsView>()
   const { load } = poll
+  // Which chats the last check asked about, to tell a fresh answer from an old one.
+  const polled = useRef("")
   const { revalidate } = useRevalidator()
 
-  const onActivity = useCallback<OnActivity>((chatId, running, hasMessages) => {
-    setHasChat(hasMessages)
-    if (running) setActive(chatId)
-    else setActive((now) => (now === chatId ? null : now))
+  const onActivity = useCallback<OnActivity>((running, has) => {
+    setHasChat(has)
+    setActive((now) => (sameIds(now, running) ? now : running))
   }, [])
 
-  // Closed while Claude answers: check on the chat until it's done.
+  // Closed while Claude answers: check on the chats until they're done.
   useEffect(() => {
-    if (open || active === null || poll.state !== "idle") return
-    const fresh = poll.data?.chat?.id === active
-    if (fresh && !poll.data!.running) {
-      setActive(null)
-      setFinished(true)
-      revalidate()
-      return
+    if (open || active.length === 0 || poll.state !== "idle") return
+    const key = active.join(",")
+    const fresh = poll.data !== undefined && polled.current === key
+    if (fresh) {
+      const still = poll.data!.open.filter((c) => c.running).map((c) => c.id)
+      if (still.length < active.length) {
+        setActive(still)
+        setFinished(true)
+        revalidate()
+        return
+      }
     }
-    const t = setTimeout(() => load(`/api/chat?chat=${active}`), fresh ? POLL_MS : 0)
+    const t = setTimeout(
+      () => {
+        polled.current = key
+        load(`/api/chat?chats=1&ids=${key}`)
+      },
+      fresh ? POLL_MS : 0,
+    )
     return () => clearTimeout(t)
   }, [open, active, poll.state, poll.data, load, revalidate])
 
@@ -104,7 +143,7 @@ function useChatActivity(open: boolean) {
     if (open) setFinished(false)
   }, [open])
 
-  return { working: active !== null, finished, hasChat, onActivity }
+  return { working: active.length > 0, finished, hasChat, onActivity }
 }
 
 /**
@@ -120,8 +159,13 @@ export function ClaudeChatButton() {
   const t = useT()
   const claude = useClaudeChatAvailable()
   const [open, setOpen] = useState(false)
-  // A message another part of the page asked to start with (openClaudeChat).
+  // A message another part of the page asked to start with, and the chat to show (openClaudeChat).
   const [draft, setDraft] = useState<string>()
+  const [startChatId, setStartChatId] = useState<number>()
+  // The chat shown in the floating window the panel's menu opens (floatClaudeChat).
+  const [floating, setFloating] = useState<{ chatId: number; open: boolean } | null>(null)
+  // A floating window to go to once the panel has closed, instead of the panel's button.
+  const focusAfterClose = useRef<number | null>(null)
   const { working, finished, hasChat, onActivity } = useChatActivity(open)
   const root = useRouteLoaderData<typeof rootLoader>("root")
   const buttons = root?.chatButtons ?? DEFAULT_CHAT_BUTTONS
@@ -133,11 +177,24 @@ export function ClaudeChatButton() {
 
   useEffect(() => {
     const onOpen = (e: Event) => {
-      setDraft((e as CustomEvent<{ draft?: string }>).detail?.draft)
+      const detail = (e as CustomEvent<OpenDetail>).detail
+      setDraft(detail?.draft)
+      setStartChatId(detail?.chatId)
       setOpen(true)
     }
+    const onFloat = (e: Event) => {
+      const { chatId } = (e as CustomEvent<{ chatId: number }>).detail
+      // Not floating yet: open it here. Either way, focus goes to its window once the panel is out of the way.
+      if (!floatingChatIds().has(chatId)) setFloating({ chatId, open: true })
+      focusAfterClose.current = chatId
+      setOpen(false)
+    }
     window.addEventListener(OPEN_EVENT, onOpen)
-    return () => window.removeEventListener(OPEN_EVENT, onOpen)
+    window.addEventListener(FLOAT_EVENT, onFloat)
+    return () => {
+      window.removeEventListener(OPEN_EVENT, onOpen)
+      window.removeEventListener(FLOAT_EVENT, onFloat)
+    }
   }, [])
 
   if (!claude) return null
@@ -147,7 +204,10 @@ export function ClaudeChatButton() {
         open={open}
         onOpenChange={(next) => {
           setOpen(next)
-          if (!next) setDraft(undefined)
+          if (!next) {
+            setDraft(undefined)
+            setStartChatId(undefined)
+          }
         }}
       >
         {showHeader && (
@@ -167,10 +227,27 @@ export function ClaudeChatButton() {
             )}
           </SheetTrigger>
         )}
-        <SheetContent side="right" className="w-full gap-0 data-[side=right]:sm:max-w-lg">
-          {open && <ChatPanel initialDraft={draft} onActivity={onActivity} />}
+        <SheetContent
+          side="right"
+          className="w-full gap-0 data-[side=right]:sm:max-w-xl"
+          // Closed to go to a floating chat: focus goes there, not back to the panel's button.
+          finalFocus={() => {
+            const chatId = focusAfterClose.current
+            focusAfterClose.current = null
+            return chatId === null || !focusFloatingChat(chatId)
+          }}
+        >
+          {open && <ChatPanel initialDraft={draft} initialChatId={startChatId} onActivity={onActivity} />}
         </SheetContent>
       </Sheet>
+      {floating && (
+        <FloatingClaudeChat
+          key={floating.chatId}
+          chatId={floating.chatId}
+          open={floating.open}
+          onOpenChange={(next) => setFloating((now) => (now ? { ...now, open: next } : now))}
+        />
+      )}
       {!open && showCorner && (
         <ChatBubble working={working} finished={finished} onOpen={() => setOpen(true)} />
       )}
@@ -212,10 +289,20 @@ function ChatBubble({ working, finished, onOpen }: { working: boolean; finished:
   )
 }
 
-function ChatPanel({ initialDraft, onActivity }: { initialDraft?: string; onActivity: OnActivity }) {
+function ChatPanel({
+  initialDraft,
+  initialChatId,
+  onActivity,
+}: {
+  initialDraft?: string
+  initialChatId?: number
+  onActivity: OnActivity
+}) {
   const context = useChatContext()
   const login = useFetcher<ClaudeLoginView>({ key: "claude-login" })
   const { load: loadLogin } = login
+  // What the selected tab is about, for the header.
+  const [about, setAbout] = useState(`About: ${context.label}`)
 
   useEffect(() => {
     loadLogin("/api/claude/login")
@@ -235,24 +322,261 @@ function ChatPanel({ initialDraft, onActivity }: { initialDraft?: string; onActi
     <>
       <SheetHeader className="border-b pe-14">
         <SheetTitle>Chat with Claude</SheetTitle>
-        <SheetDescription className="truncate">About: {context.label}</SheetDescription>
+        <SheetDescription className="truncate">{about}</SheetDescription>
       </SheetHeader>
       {!login.data ? (
         <div className="flex flex-1 items-center justify-center text-muted-foreground">
           <IconLoader2 className="animate-spin" aria-label="Loading" />
         </div>
       ) : auth?.loggedIn ? (
-        <Conversation
+        <ChatTabs
           key={context.applicationId ?? "profile"}
           context={context}
           account={auth}
           initialDraft={initialDraft}
+          initialChatId={initialChatId}
           onActivity={onActivity}
+          onAbout={setAbout}
         />
       ) : (
         <SignIn view={login.data} fetcher={login} />
       )}
     </>
+  )
+}
+
+const TABS_POLL_MS = 2000
+
+/**
+ * The signed-in panel: a strip of tabs down the side (Settings, then the open chats, then "+")
+ * and the selected tab next to it. Opening the panel selects the latest chat about the page
+ * (starting one if there's none), with `initialDraft` in its box. Only the selected chat is
+ * shown; the strip follows the others, so a chat answering in the background shows it.
+ */
+function ChatTabs({
+  context,
+  account,
+  initialDraft,
+  initialChatId,
+  onActivity,
+  onAbout,
+}: {
+  context: ChatContext
+  account: ClaudeLoginView["auth"]
+  initialDraft?: string
+  /** The chat to select on opening, instead of the page's latest. */
+  initialChatId?: number
+  onActivity: OnActivity
+  onAbout: (about: string) => void
+}) {
+  const tabs = useOpenChats()
+  const { ids, selected, openChat, select, closeChat, drop } = tabs
+  const { revalidate } = useRevalidator()
+
+  // The open chats and recent ones, with the chat settings.
+  const list = useFetcher<ChatTabsView>()
+  const listed = useRef("")
+  // The page's latest chat, looked up once when the panel opens.
+  const latest = useFetcher<ChatView>()
+  // Starts new chats ("+", or the page has none yet).
+  const creator = useFetcher<ChatView>()
+  const settingsSaver = useFetcher<ChatTabsView>()
+
+  const [settings, setSettings] = useState<ChatSettings | null>(null)
+  const [draftFor, setDraftFor] = useState<{ chatId: number; text: string } | null>(null)
+  const [unread, setUnread] = useState<number[]>([])
+  // The selected chat's own view is fresher than the list's.
+  const [shown, setShown] = useState<{ chatId: number; running: boolean; messages: number } | null>(null)
+  const pendingDraft = useRef(initialDraft)
+  // Only while that chat is the one shown: switching away leaves it to the list.
+  const current = shown && shown.chatId === selected ? shown : null
+
+  // The page's chat: open it and select it, or start one if there's none. Or the chat asked for.
+  useEffect(() => {
+    if (initialChatId) return
+    latest.load(context.applicationId ? `/api/chat?applicationId=${context.applicationId}` : "/api/chat")
+    // Once per panel opening.
+  }, [])
+
+  const { submit: createSubmit } = creator
+  const startChat = useCallback(
+    (applicationId: number | null) =>
+      createSubmit(
+        { intent: "new", ...(applicationId ? { applicationId: String(applicationId) } : {}) },
+        { method: "post", action: "/api/chat" },
+      ),
+    [createSubmit],
+  )
+
+  const openWithDraft = useCallback(
+    (chatId: number) => {
+      openChat(chatId)
+      if (pendingDraft.current) setDraftFor({ chatId, text: pendingDraft.current })
+      pendingDraft.current = undefined
+    },
+    [openChat],
+  )
+
+  const handledLatest = useRef(false)
+  useEffect(() => {
+    if (!initialChatId || handledLatest.current) return
+    handledLatest.current = true
+    openWithDraft(initialChatId)
+  }, [initialChatId, openWithDraft])
+  useEffect(() => {
+    if (handledLatest.current || latest.state !== "idle" || !latest.data) return
+    handledLatest.current = true
+    const chat = latest.data.chat
+    if (chat) openWithDraft(chat.id)
+    else startChat(context.applicationId)
+  }, [latest.state, latest.data, openWithDraft, startChat, context.applicationId])
+
+  const createdId = creator.data?.chat?.id
+  useEffect(() => {
+    if (createdId && creator.state === "idle") openWithDraft(createdId)
+  }, [createdId, creator.state, openWithDraft])
+
+  // Keep the list in step with the open tabs, and follow chats answering in the background.
+  const idsKey = ids.join(",")
+  const anyRunning = (list.data?.open ?? []).some((c) => c.running) || (current?.running ?? false)
+  const shownRunning = current?.running
+  useEffect(() => {
+    if (list.state !== "idle") return
+    const fresh = list.data !== undefined && listed.current === idsKey
+    if (fresh && !anyRunning) return
+    const t = setTimeout(
+      () => {
+        listed.current = idsKey
+        list.load(`/api/chat?chats=1&ids=${idsKey}`)
+      },
+      fresh ? TABS_POLL_MS : 0,
+    )
+    return () => clearTimeout(t)
+    // `shownRunning` reloads the list when the shown chat starts or stops answering.
+  }, [idsKey, anyRunning, shownRunning, list.state, list.data])
+
+  // Settings come from the list until the user changes them here.
+  useEffect(() => {
+    if (list.data && settings === null) setSettings(list.data.settings)
+  }, [list.data, settings])
+
+  // Tabs whose chats no longer exist (say, their application was deleted) close.
+  useEffect(() => {
+    if (!list.data || list.state !== "idle") return
+    const asked = listed.current ? listed.current.split(",").map(Number) : []
+    const found = new Set(list.data.open.map((c) => c.id))
+    const missing = asked.filter((id) => !found.has(id))
+    if (missing.length) drop(missing)
+  }, [list.data, list.state, drop])
+
+  // A chat that stops answering while its tab isn't shown gets a dot, and the page's data reloads.
+  const wasRunning = useRef<number[]>([])
+  useEffect(() => {
+    if (!list.data) return
+    const running = list.data.open.filter((c) => c.running).map((c) => c.id)
+    const done = wasRunning.current.filter((id) => !running.includes(id))
+    wasRunning.current = running
+    const background = done.filter((id) => id !== selected)
+    if (background.length) {
+      setUnread((now) => [...new Set([...now, ...background])])
+      revalidate()
+    }
+  }, [list.data, selected, revalidate])
+
+  useEffect(() => {
+    if (typeof selected === "number") setUnread((now) => (now.includes(selected) ? now.filter((id) => id !== selected) : now))
+  }, [selected])
+
+  const summaries = new Map((list.data?.open ?? []).map((c) => [c.id, c]))
+  const railChats: RailChat[] = ids.map((id) => {
+    const chat = summaries.get(id)
+    const running = current?.chatId === id ? current.running : (chat?.running ?? false)
+    return chat
+      ? { ...chat, running }
+      : { id, applicationId: null, short: "Chat", label: "Chat", title: "Loading…", running }
+  })
+
+  // Tell the header button, which keeps track once the panel closes.
+  const runningIds = railChats.filter((c) => c.running).map((c) => c.id)
+  const runningKey = runningIds.join(",")
+  const hasChat =
+    railChats.some((c) => (summaries.get(c.id)?.messageCount ?? 0) > 0) || (current?.messages ?? 0) > 0
+  useEffect(() => {
+    onActivity(runningKey ? runningKey.split(",").map(Number) : [], hasChat)
+  }, [runningKey, hasChat, onActivity])
+
+  const selectedChat = typeof selected === "number" ? summaries.get(selected) : undefined
+  useEffect(() => {
+    onAbout(selected === SETTINGS_TAB ? "Session settings" : `About: ${selectedChat?.label ?? context.label}`)
+  }, [selected, selectedChat?.label, context.label, onAbout])
+
+  /** "+": a new chat about the page, unless an empty one about it is already open. */
+  const newChatAbout = (applicationId: number | null) => {
+    const empty = ids.find((id) => {
+      const chat = summaries.get(id)
+      const messages = current?.chatId === id ? current.messages : chat?.messageCount
+      return chat && chat.applicationId === applicationId && messages === 0
+    })
+    if (empty !== undefined) select(empty)
+    else startChat(applicationId)
+  }
+
+  const saveSettings = (next: Partial<ChatSettings>) => {
+    if (!settings) return
+    const merged = { ...settings, ...next }
+    setSettings(merged)
+    const form = new FormData()
+    form.set("intent", "settings")
+    form.set("ids", idsKey)
+    form.set("model", merged.model)
+    form.set("shortAnswers", merged.shortAnswers ? "1" : "0")
+    form.set("minimalActions", merged.minimalActions ? "1" : "0")
+    // An empty value marks the list as sent when nothing is allowed.
+    form.append("autoAllow", "")
+    for (const tool of merged.autoAllow) form.append("autoAllow", tool)
+    settingsSaver.submit(form, { method: "post", action: "/api/chat" })
+  }
+
+  const recent = settingsSaver.data?.recent ?? list.data?.recent ?? []
+
+  return (
+    <Tabs
+      orientation="vertical"
+      value={selected}
+      onValueChange={(value) => select(value as ChatTab)}
+      className="min-h-0 flex-1 gap-0"
+    >
+      <ChatTabRail
+        chats={railChats}
+        unread={unread}
+        creating={creator.state !== "idle"}
+        onNewChat={() => newChatAbout(context.applicationId)}
+      />
+      <TabsContent value={selected} className="flex min-h-0 min-w-0 flex-1 flex-col">
+        {selected === SETTINGS_TAB ? (
+          <ChatSettingsTab
+            account={account}
+            settings={settings}
+            recent={recent}
+            openIds={ids}
+            saving={settingsSaver.state !== "idle"}
+            onChange={saveSettings}
+            onOpenChat={openChat}
+          />
+        ) : (
+          <Conversation
+            key={selected}
+            chatId={selected}
+            label={selectedChat?.label ?? context.label}
+            initialDraft={draftFor?.chatId === selected ? draftFor.text : undefined}
+            defaultShort={settings?.shortAnswers ?? false}
+            onState={setShown}
+            onNewChat={newChatAbout}
+            onClose={() => closeChat(selected)}
+          />
+        )}
+      </TabsContent>
+    </Tabs>
   )
 }
 
@@ -349,24 +673,15 @@ function SignIn({ view, fetcher }: { view: ClaudeLoginView; fetcher: ReturnType<
   )
 }
 
-function Conversation({
-  context,
-  account,
-  initialDraft,
-  onActivity,
-}: {
-  context: ChatContext
-  account: ClaudeLoginView["auth"]
-  /** A message to start with in the box, unsent. */
-  initialDraft?: string
-  /** Told when Claude starts or stops answering, so the header button can show it. */
-  onActivity: OnActivity
-}) {
+/**
+ * One chat with Claude, as the panel and the inline chat hold it: the latest view of it, polled
+ * while Claude answers. When an answer ends, the page's data reloads so anything Claude saved
+ * shows up.
+ */
+function useChatSession() {
   const fetcher = useFetcher<ChatView>()
   const { load, submit } = fetcher
   const { revalidate } = useRevalidator()
-  const [draft, setDraft] = useState(initialDraft ?? "")
-  const listRef = useRef<HTMLDivElement>(null)
   const wasRunning = useRef(false)
 
   const view = fetcher.data
@@ -374,13 +689,6 @@ function Conversation({
   const running = view?.running ?? false
   const sending = fetcher.state === "submitting"
 
-  useEffect(() => {
-    const query = context.applicationId ? `?applicationId=${context.applicationId}` : ""
-    load(`/api/chat${query}`)
-  }, [context.applicationId, load])
-
-  // Poll while Claude answers. When it finishes, reload the page's data so
-  // anything Claude saved shows up.
   useEffect(() => {
     if (running) {
       wasRunning.current = true
@@ -394,10 +702,66 @@ function Conversation({
     }
   }, [running, chatId, fetcher.state, view, load, revalidate])
 
-  // Tell the header button, which keeps track once the panel closes.
+  const post = useCallback(
+    (fields: Record<string, string>) => submit(fields, { method: "post", action: "/api/chat" }),
+    [submit],
+  )
+
+  return { fetcher, view, chatId, running, sending, post }
+}
+
+/** A chat as plain text, for copying. */
+function transcript(messages: ChatView["messages"]): string {
+  return messages
+    .filter((m) => m.text.trim())
+    .map((m) => `${m.role === "user" ? "You" : "Claude"}: ${m.text.trim()}`)
+    .join("\n\n")
+}
+
+/**
+ * One chat in the panel: its messages, Claude's requests to change things, a box to reply, and
+ * a hint to start a new chat when this one gets long (ChatNudge). `onState` tells the panel
+ * whether Claude is answering and how many messages there are, fresher than its list.
+ */
+function Conversation({
+  chatId,
+  label,
+  initialDraft,
+  defaultShort,
+  onState,
+  onNewChat,
+  onClose,
+}: {
+  chatId: number
+  /** Whether replies are short unless the chat's menu says otherwise (Settings → Short answers). */
+  defaultShort: boolean
+  /** What the chat is about: "Your resume" or the application. */
+  label: string
+  /** A message to start with in the box, unsent. */
+  initialDraft?: string
+  onState: (state: { chatId: number; running: boolean; messages: number }) => void
+  /** A new chat about the same thing. */
+  onNewChat: (applicationId: number | null) => void
+  /** Closes the tab; the chat stays. */
+  onClose: () => void
+}) {
+  const { fetcher, view, running, sending, post } = useChatSession()
+  const { load } = fetcher
+  const floatingIds = useFloatingChatIds()
+  const [draft, setDraft] = useState(initialDraft ?? "")
+  const listRef = useRef<HTMLDivElement>(null)
+
   useEffect(() => {
-    if (chatId !== null) onActivity(chatId, running, (view?.messages.length ?? 0) > 0)
-  }, [chatId, running, view?.messages.length, onActivity])
+    load(`/api/chat?chat=${chatId}`)
+  }, [chatId, load])
+
+  const messages = view?.messages ?? []
+  const applicationId = view?.chat?.applicationId ?? null
+  const context: ChatContext = { applicationId, label }
+
+  useEffect(() => {
+    if (view?.chat?.id === chatId) onState({ chatId, running, messages: messages.length })
+  }, [chatId, view?.chat?.id, running, messages.length, onState])
 
   // Keep the newest message in view.
   const last = view?.messages.at(-1)
@@ -406,40 +770,40 @@ function Conversation({
     if (list) list.scrollTop = list.scrollHeight
   }, [view?.messages.length, last?.text, view?.permissions.length])
 
-  const post = (fields: Record<string, string>) => submit(fields, { method: "post", action: "/api/chat" })
-
   const send = () => {
     const message = draft.trim()
     if (!message || running || sending) return
-    post({
-      intent: "send",
-      message,
-      ...(chatId ? { chatId: String(chatId) } : {}),
-      ...(context.applicationId ? { applicationId: String(context.applicationId) } : {}),
-    })
+    post({ intent: "send", message, chatId: String(chatId) })
     setDraft("")
   }
-
-  const messages = view?.messages ?? []
 
   return (
     <>
       <div className="flex items-center justify-between gap-2 border-b px-4 py-2 text-xs text-muted-foreground">
-        <span className="truncate">
-          Signed in{account.email ? ` as ${account.email}` : ""}
-          {account.plan ? ` · ${account.plan}` : ""}
-        </span>
-        <Button
-          variant="ghost"
-          size="xs"
-          disabled={running || sending || messages.length === 0}
-          onClick={() =>
-            post({ intent: "new", ...(context.applicationId ? { applicationId: String(context.applicationId) } : {}) })
-          }
-        >
-          <IconPlus />
-          New chat
-        </Button>
+        <span className="truncate">{label}</span>
+        <div className="flex shrink-0 items-center gap-1">
+          <Button
+            variant="ghost"
+            size="xs"
+            disabled={running || sending || messages.length === 0}
+            onClick={() => onNewChat(applicationId)}
+          >
+            <IconPlus />
+            New chat
+          </Button>
+          <ChatActionsMenu
+            replyLength={view?.chat?.replyLength ?? "default"}
+            defaultShort={defaultShort}
+            running={running || sending}
+            hasMessages={messages.length > 0}
+            onReplyLength={(length) => post({ intent: "reply-length", chatId: String(chatId), length })}
+            floating={floatingIds.has(chatId)}
+            onFloat={() => floatClaudeChat(chatId)}
+            onCopy={() => void navigator.clipboard?.writeText(transcript(messages))}
+            onClear={() => post({ intent: "clear", chatId: String(chatId) })}
+            onClose={onClose}
+          />
+        </div>
       </div>
 
       <div ref={listRef} className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4" aria-live="polite">
@@ -482,6 +846,13 @@ function Conversation({
           send()
         }}
       >
+        <ChatNudge
+          chatId={chatId}
+          messageCount={messages.length}
+          lastMessageAt={last?.createdAt ?? null}
+          hidden={running || sending}
+          onNewChat={() => onNewChat(applicationId)}
+        />
         {view?.error && <p className="text-xs text-destructive">{view.error}</p>}
         <Textarea
           value={draft}
@@ -515,6 +886,446 @@ function Conversation({
             </Button>
           )}
         </div>
+      </form>
+    </>
+  )
+}
+
+/** The gap a moved chat window keeps from the edges of the browser window, as the positioner's. */
+const EDGE = 16
+/** The floating chat's width before it's resized (26rem), and the app header's height it opens under. */
+const FLOATING_WIDTH = 416
+const HEADER_HEIGHT = 64
+/** How far an arrow key moves it. */
+const KEY_STEP = 24
+
+/**
+ * Lets the user move a popup by dragging `handle` (or with the arrow keys while the handle has
+ * focus). The move is an offset from where the positioner put it, in the CSS `translate`
+ * property, which leaves the positioner's `transform` and the open animation alone. It's
+ * clamped so the whole popup stays in the window, and clamped again whenever the page scrolls,
+ * the window resizes or the popup grows, since those move it too.
+ */
+function useMovable(popupRef: React.RefObject<HTMLElement | null>, open: boolean) {
+  const [offset, setOffset] = useState({ x: 0, y: 0 })
+  const drag = useRef<{ pointer: number; x: number; y: number; from: { x: number; y: number } } | null>(null)
+
+  /** `next`, moved back by however much of the popup it would push out of the window. */
+  const clamp = useCallback(
+    (next: { x: number; y: number }, current: { x: number; y: number }) => {
+      const popup = popupRef.current
+      if (!popup) return next
+      const rect = popup.getBoundingClientRect()
+      // Where the popup would be with no offset, then with `next`.
+      const left = rect.left - current.x + next.x
+      const top = rect.top - current.y + next.y
+      const fit = (start: number, size: number, room: number) =>
+        Math.min(Math.max(start, EDGE), Math.max(EDGE, room - EDGE - size)) - start
+      return {
+        x: next.x + fit(left, rect.width, window.innerWidth),
+        y: next.y + fit(top, rect.height, window.innerHeight),
+      }
+    },
+    [popupRef],
+  )
+
+  // Keep it in the window when something else moves it.
+  useEffect(() => {
+    if (!open) return
+    let frame = 0
+    const recheck = () => {
+      cancelAnimationFrame(frame)
+      // After the positioner has caught up with the scroll or resize.
+      frame = requestAnimationFrame(() =>
+        setOffset((now) => {
+          const next = clamp(now, now)
+          return next.x === now.x && next.y === now.y ? now : next
+        }),
+      )
+    }
+    window.addEventListener("scroll", recheck, { capture: true, passive: true })
+    window.addEventListener("resize", recheck)
+    const observer = new ResizeObserver(recheck)
+    if (popupRef.current) observer.observe(popupRef.current)
+    recheck()
+    return () => {
+      cancelAnimationFrame(frame)
+      window.removeEventListener("scroll", recheck, { capture: true })
+      window.removeEventListener("resize", recheck)
+      observer.disconnect()
+    }
+  }, [open, clamp, popupRef])
+
+  const handleProps = {
+    onPointerDown: (e: React.PointerEvent<HTMLElement>) => {
+      // Its buttons stay buttons.
+      if (e.button !== 0 || (e.target as HTMLElement).closest("button:not([data-move-handle])")) return
+      e.preventDefault()
+      e.currentTarget.setPointerCapture(e.pointerId)
+      drag.current = { pointer: e.pointerId, x: e.clientX, y: e.clientY, from: offset }
+    },
+    onPointerMove: (e: React.PointerEvent<HTMLElement>) => {
+      const d = drag.current
+      if (!d || d.pointer !== e.pointerId) return
+      setOffset((now) => clamp({ x: d.from.x + e.clientX - d.x, y: d.from.y + e.clientY - d.y }, now))
+    },
+    onPointerUp: () => {
+      drag.current = null
+    },
+    onPointerCancel: () => {
+      drag.current = null
+    },
+  }
+
+  const onMoveKey = (e: React.KeyboardEvent) => {
+    const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]
+    if (!step) return
+    e.preventDefault()
+    setOffset((now) => clamp({ x: now.x + step[0] * KEY_STEP, y: now.y + step[1] * KEY_STEP }, now))
+  }
+
+  return { style: { translate: `${offset.x}px ${offset.y}px` }, handleProps, onMoveKey }
+}
+
+/**
+ * A small chat window, not the side panel. It opens from a button (the Resume page's "Fix with
+ * Claude"), or from the panel's chat menu ("Open as floating chat", with no `trigger`: it opens
+ * under the app's header, at the end of the window). `trigger` is that button: the window opens next to it, below or above
+ * wherever there's room, and always fits in the window (it shifts and flips to stay in view, and
+ * stays on screen when the button scrolls away). It doesn't block the page, and clicking the page
+ * leaves it open, so the user can watch the resume change while Claude works; the button, ✕ or
+ * Escape close it. Dragging its header moves it (useMovable), still kept in the window; dragging its
+ * edges away from the button, or the grip in that corner, resizes it (useResizable). Reopened, it
+ * shows the same conversation.
+ * It shows `chatId`'s chat, or else opens with `message` typed in the box, unsent; sending it starts
+ * a new chat about the resume, which goes on from there: Claude's answers, its requests to change
+ * things, and a box to reply. "Open in panel" carries the chat over to the side panel. While open,
+ * its chat is listed as floating (floating-chats), so the panel's menu goes to this window instead
+ * of opening another. Without a Claude sign-in it points to the panel, which signs in.
+ */
+export function FloatingClaudeChat({
+  message = "",
+  chatId: initialChatId,
+  title = "Chat with Claude",
+  trigger,
+  open,
+  onOpenChange,
+}: {
+  message?: string
+  /** An existing chat to show. */
+  chatId?: number
+  title?: string
+  /** The button that opens and closes it, as an element to render the trigger as. Without one it opens under the header. */
+  trigger?: React.ReactElement
+  open: boolean
+  onOpenChange: (open: boolean) => void
+}) {
+  const login = useFetcher<ClaudeLoginView>({ key: "claude-login" })
+  const { load: loadLogin } = login
+
+  useEffect(() => {
+    if (open) loadLogin("/api/claude/login")
+  }, [open, loadLogin])
+
+  const popupRef = useRef<HTMLDivElement>(null)
+  const move = useMovable(popupRef, open)
+  const resize = useResizable(popupRef)
+  const close = () => onOpenChange(false)
+  // The chat it shows, once there is one: the one it was given, or the one sending started.
+  const [chatId, setChatId] = useState<number | null>(initialChatId ?? null)
+  const toPanel = (draft?: string) => {
+    close()
+    openClaudeChat(draft, chatId ?? undefined)
+  }
+
+  // Brings it to the user: into the reply box, with a ring so it's easy to spot.
+  const [flash, setFlash] = useState(0)
+  const focus = useCallback(() => {
+    popupRef.current?.querySelector("textarea")?.focus()
+    setFlash((n) => n + 1)
+  }, [])
+  useEffect(() => {
+    if (!flash) return
+    const t = setTimeout(() => setFlash(0), 1200)
+    return () => clearTimeout(t)
+  }, [flash])
+  useRegisterFloatingChat(chatId, open, focus)
+
+  // Without a button, under the header at the end of the window, where it was when it opened.
+  const [corner] = useState(() => ({
+    getBoundingClientRect: () => {
+      const width = Math.min(FLOATING_WIDTH, window.innerWidth - 2 * EDGE)
+      const x = window.innerWidth - EDGE - width
+      return DOMRect.fromRect({ x, y: HEADER_HEIGHT, width: 0, height: 0 })
+    },
+  }))
+
+  return (
+    <PopoverPrimitive.Root
+      open={open}
+      onOpenChange={(next, details) => {
+        // Working on the page doesn't close it: only its button, ✕ and Escape do.
+        if (!next && (details.reason === "outside-press" || details.reason === "focus-out")) return
+        onOpenChange(next)
+      }}
+    >
+      {trigger && <PopoverPrimitive.Trigger render={trigger} />}
+      {/* Kept while closed, so reopening it comes back to the same conversation. */}
+      <PopoverPrimitive.Portal keepMounted>
+        <PopoverPrimitive.Positioner
+          className="isolate z-50 outline-none"
+          side="bottom"
+          align="start"
+          anchor={trigger ? undefined : corner}
+          positionMethod={trigger ? undefined : "fixed"}
+          sideOffset={8}
+          collisionPadding={16}
+          sticky
+        >
+          <PopoverPrimitive.Popup
+            ref={popupRef}
+            // Into the reply box, where the message waits to be sent.
+            initialFocus={() => popupRef.current?.querySelector("textarea") ?? true}
+            aria-label={title}
+            style={{ ...move.style, ...resize.style }}
+            className={cn(
+              flash > 0 && "ring-4 ring-primary/40",
+              "group/chat relative flex w-[min(26rem,calc(100vw-2rem))] origin-(--transform-origin) flex-col overflow-hidden outline-none",
+              // Never taller than the room the positioner leaves on its side, so all of it stays in view.
+              "max-h-[min(38rem,var(--available-height))] rounded-2xl border bg-background text-sm text-foreground shadow-2xl",
+              "transition-shadow duration-150 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
+            )}
+          >
+            {/* The header is the handle: drag it to move the window. */}
+            <header
+              {...move.handleProps}
+              className="flex shrink-0 cursor-grab touch-none items-center gap-2 border-b py-2 ps-2 pe-2 select-none active:cursor-grabbing"
+            >
+              <button
+                type="button"
+                data-move-handle
+                aria-label="Move the chat (arrow keys)"
+                title="Drag to move"
+                onKeyDown={move.onMoveKey}
+                className="flex size-7 shrink-0 cursor-grab items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50 active:cursor-grabbing"
+              >
+                <IconGripVertical className="size-4" aria-hidden />
+              </button>
+              <IconMessageCircle className="size-4 shrink-0 text-primary" aria-hidden />
+              <PopoverPrimitive.Title className="min-w-0 flex-1 truncate font-medium">{title}</PopoverPrimitive.Title>
+              {login.data?.auth?.loggedIn && (
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label="Open in the chat panel"
+                  title="Open in the chat panel"
+                  onClick={() => toPanel()}
+                >
+                  <IconExternalLink />
+                </Button>
+              )}
+              <Button variant="ghost" size="icon-sm" aria-label="Close" title="Close" onClick={close}>
+                <IconX />
+              </Button>
+            </header>
+            {!login.data ? (
+              <div className="flex items-center justify-center p-6 text-muted-foreground">
+                <IconLoader2 className="animate-spin" aria-label="Loading" />
+              </div>
+            ) : !login.data.auth?.loggedIn ? (
+              <div className="flex min-h-0 flex-col items-start gap-3 overflow-y-auto p-4">
+                <p className="flex gap-2">
+                  <IconLogin2 className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
+                  Claude Code on this computer isn't signed in. Sign in from the chat panel, then try again.
+                </p>
+                <Button variant="outline" size="sm" onClick={() => toPanel(message)}>
+                  <IconMessageCircle />
+                  Open the chat panel
+                </Button>
+              </div>
+            ) : (
+              <FloatingConversation message={message} chatId={initialChatId} onChatId={setChatId} />
+            )}
+            <ResizeHandles handleProps={resize.handleProps} />
+          </PopoverPrimitive.Popup>
+        </PopoverPrimitive.Positioner>
+      </PopoverPrimitive.Portal>
+    </PopoverPrimitive.Root>
+  )
+}
+
+/**
+ * The floating chat's resize handles, on the edges away from its button: thin strips along the far
+ * edge (bottom, or top when it opens above) and the end edge, and a grip in the corner between.
+ * Placed by the popup's `data-side`, through its `group/chat` class.
+ */
+function ResizeHandles({ handleProps }: { handleProps: ReturnType<typeof useResizable>["handleProps"] }) {
+  const far = "bottom-0 group-data-[side=top]/chat:top-0 group-data-[side=top]/chat:bottom-auto"
+  return (
+    <>
+      <div
+        {...handleProps("y")}
+        aria-hidden
+        className={cn("absolute inset-x-4 z-10 h-1.5 cursor-ns-resize touch-none", far)}
+      />
+      <div
+        {...handleProps("x")}
+        aria-hidden
+        className="absolute inset-y-4 end-0 z-10 w-1.5 cursor-ew-resize touch-none"
+      />
+      {/* Clear of the rounded corner, and of the close button when it's the top corner. */}
+      <button
+        type="button"
+        {...handleProps("both")}
+        aria-label="Resize the chat (arrow keys, double-click to reset)"
+        title="Drag to resize, double-click to reset"
+        className={cn(
+          "absolute end-0.5 z-20 flex size-4 touch-none items-center justify-center rounded-sm text-muted-foreground/60 outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50",
+          "bottom-0.5 cursor-nwse-resize rtl:cursor-nesw-resize",
+          "group-data-[side=top]/chat:top-0.5 group-data-[side=top]/chat:bottom-auto group-data-[side=top]/chat:cursor-nesw-resize group-data-[side=top]/chat:rtl:cursor-nwse-resize",
+        )}
+      >
+        <svg
+          viewBox="0 0 10 10"
+          className="size-2.5 rtl:-scale-x-100 group-data-[side=top]/chat:-scale-y-100"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.25"
+          strokeLinecap="round"
+          aria-hidden
+        >
+          <path d="M8 2 2 8M8 5.5 5.5 8" />
+        </svg>
+      </button>
+    </>
+  )
+}
+
+function FloatingConversation({
+  message,
+  chatId: existing,
+  onChatId,
+}: {
+  message: string
+  /** An existing chat to show and go on with. */
+  chatId?: number
+  /** Tells the window which chat it shows, once it has one. */
+  onChatId: (chatId: number) => void
+}) {
+  const session = useChatSession()
+  const { fetcher, view, running, sending, post } = session
+  const chatId = session.chatId ?? existing ?? null
+  const { load } = fetcher
+  // The message the button stands for, typed in for the user to send or change.
+  const [draft, setDraft] = useState(message)
+  const listRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (existing) load(`/api/chat?chat=${existing}`)
+  }, [existing, load])
+
+  useEffect(() => {
+    if (chatId) onChatId(chatId)
+  }, [chatId, onChatId])
+
+  const last = view?.messages.at(-1)
+  useEffect(() => {
+    const list = listRef.current
+    if (list) list.scrollTop = list.scrollHeight
+  }, [view?.messages.length, last?.text, view?.permissions.length])
+
+  const send = () => {
+    const text = draft.trim()
+    if (!text || running || sending) return
+    // The first message starts a new chat about the resume; the rest go on in it.
+    post({ intent: "send", message: text, ...(chatId ? { chatId: String(chatId) } : {}) })
+    setDraft("")
+  }
+
+  const messages = view?.messages ?? []
+
+  return (
+    <>
+      <div ref={listRef} className="flex min-h-24 flex-1 flex-col gap-3 overflow-y-auto p-3" aria-live="polite">
+        {existing && !view ? (
+          <div className="flex flex-1 items-center justify-center text-muted-foreground">
+            <IconLoader2 className="animate-spin" aria-label="Loading" />
+          </div>
+        ) : messages.length === 0 ? (
+          <p className="mt-auto text-muted-foreground">
+            {sending
+              ? "Starting the chat…"
+              : message
+                ? "Send the message below as it is, or change it first. Claude can read your resume; before it changes anything, it asks you here."
+                : "Ask Claude anything. It can read your Anvil data; before it changes anything, it asks you here."}
+          </p>
+        ) : (
+          messages.map((m) =>
+            m.role === "user" ? (
+              <p
+                key={m.id}
+                className="max-w-[85%] self-end rounded-2xl rounded-br-md bg-primary px-3 py-2 whitespace-pre-wrap text-primary-foreground"
+              >
+                {m.text}
+              </p>
+            ) : (
+              <AssistantMessage key={m.id} message={m} />
+            ),
+          )
+        )}
+        {view?.permissions.map((p) => (
+          <PermissionCard
+            key={p.id}
+            request={p}
+            disabled={sending}
+            onDecide={(decision) =>
+              post({ intent: "permission", chatId: String(chatId), permissionId: String(p.id), decision })
+            }
+          />
+        ))}
+      </div>
+
+      <form
+        className="flex shrink-0 flex-col gap-1.5 border-t p-2"
+        onSubmit={(e) => {
+          e.preventDefault()
+          send()
+        }}
+      >
+        {view?.error && <p className="px-1 text-xs text-destructive">{view.error}</p>}
+        <div className="flex items-end gap-2">
+          <Textarea
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                e.preventDefault()
+                send()
+              }
+            }}
+            placeholder={running ? "Claude is answering…" : "Reply to Claude…"}
+            aria-label="Message"
+            rows={1}
+            className="max-h-32 min-h-9 flex-1 resize-none"
+          />
+          {running ? (
+            <Button
+              type="button"
+              variant="secondary"
+              size="icon"
+              aria-label="Stop"
+              title="Stop"
+              onClick={() => post({ intent: "stop", chatId: String(chatId) })}
+            >
+              <IconPlayerStopFilled />
+            </Button>
+          ) : (
+            <Button type="submit" size="icon" aria-label="Send" title="Send" disabled={!draft.trim() || sending}>
+              {sending ? <IconLoader2 className="animate-spin" /> : <IconSend2 />}
+            </Button>
+          )}
+        </div>
+        <p className="px-1 text-xs text-muted-foreground">Enter to send, Shift+Enter for a new line</p>
       </form>
     </>
   )

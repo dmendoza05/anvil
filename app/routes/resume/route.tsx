@@ -355,11 +355,10 @@ function ProfileOverview({ profile, skills, findings }: { profile: Profile; skil
   return (
     <div className="grid grid-cols-1 items-start gap-8 xl:grid-cols-2">
       <h1 className="sr-only">Resume</h1>
-      {findings.length > 0 && (
-        <div className="xl:col-span-2">
-          <ResumeFindingsBanner findings={findings} />
-        </div>
-      )}
+      {/* Rendered with no findings too: it stays while its chat is open, and hides itself otherwise. */}
+      <div className="empty:hidden xl:col-span-2">
+        <ResumeFindingsBanner findings={findings} />
+      </div>
 
       <div className="flex flex-col gap-4">
         <ContactSection profile={profile} alert={alertFor("Basics")} />

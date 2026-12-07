@@ -9,6 +9,13 @@ import { randomUUID } from "node:crypto";
 import { getDb } from "./client.server";
 import { requireString } from "./validate.server";
 
+/** How long a chat's replies are; null follows the chat settings. */
+export type ChatReplyLength = "short" | "long";
+
+export function isChatReplyLength(value: unknown): value is ChatReplyLength {
+  return value === "short" || value === "long";
+}
+
 export type ChatMessageStatus = "running" | "done" | "failed" | "stopped";
 
 export type ChatMessage = {
@@ -27,6 +34,7 @@ export type Chat = {
   /** Claude Code's session, resumed for each message. */
   sessionId: string;
   allowedTools: string[];
+  replyLength: ChatReplyLength | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -49,6 +57,7 @@ type ChatRow = {
   application_id: number | null;
   session_id: string;
   allowed_tools: string;
+  reply_length: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -77,6 +86,7 @@ function chatFromRow(row: ChatRow): Chat {
     applicationId: row.application_id,
     sessionId: row.session_id,
     allowedTools: JSON.parse(row.allowed_tools) as string[],
+    replyLength: isChatReplyLength(row.reply_length) ? row.reply_length : null,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -128,6 +138,85 @@ export function createChat(applicationId: number | null): Chat {
 
 export function touchChat(id: number) {
   getDb().prepare("UPDATE chats SET updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?").run(id);
+}
+
+/** A chat as the chat panel's tabs and recent list show it. */
+export type ChatSummary = {
+  id: number;
+  applicationId: number | null;
+  /** The user's first message, or null before there is one. */
+  firstMessage: string | null;
+  messageCount: number;
+  /** When the last message was written, or null with none. */
+  lastMessageAt: string | null;
+  updatedAt: string;
+};
+
+type SummaryRow = {
+  id: number;
+  application_id: number | null;
+  first_message: string | null;
+  message_count: number;
+  last_message_at: string | null;
+  updated_at: string;
+};
+
+const SUMMARY_SELECT = `
+  SELECT c.id, c.application_id, c.updated_at,
+    (SELECT substr(text, 1, 200) FROM chat_messages WHERE chat_id = c.id AND role = 'user' ORDER BY id LIMIT 1) AS first_message,
+    (SELECT count(*) FROM chat_messages WHERE chat_id = c.id) AS message_count,
+    (SELECT max(created_at) FROM chat_messages WHERE chat_id = c.id) AS last_message_at
+  FROM chats c`;
+
+function summaryFromRow(row: SummaryRow): ChatSummary {
+  return {
+    id: row.id,
+    applicationId: row.application_id,
+    firstMessage: row.first_message,
+    messageCount: row.message_count,
+    lastMessageAt: row.last_message_at,
+    updatedAt: row.updated_at,
+  };
+}
+
+/** The chats with messages, most recently used first. */
+export function listRecentChats(limit = 20): ChatSummary[] {
+  const rows = getDb()
+    .prepare(
+      `${SUMMARY_SELECT} WHERE EXISTS (SELECT 1 FROM chat_messages WHERE chat_id = c.id)
+       ORDER BY c.updated_at DESC, c.id DESC LIMIT ?`,
+    )
+    .all(limit) as SummaryRow[];
+  return rows.map(summaryFromRow);
+}
+
+/** The given chats, in the order given; ids with no chat are left out. */
+export function getChatSummaries(ids: number[]): ChatSummary[] {
+  if (ids.length === 0) return [];
+  const rows = getDb()
+    .prepare(`${SUMMARY_SELECT} WHERE c.id IN (${ids.map(() => "?").join(",")})`)
+    .all(...ids) as SummaryRow[];
+  const byId = new Map(rows.map((row) => [row.id, summaryFromRow(row)]));
+  return ids.flatMap((id) => byId.get(id) ?? []);
+}
+
+/** Sets how long this chat's replies are; null goes back to the chat settings. */
+export function setChatReplyLength(id: number, length: ChatReplyLength | null) {
+  getDb().prepare("UPDATE chats SET reply_length = ? WHERE id = ?").run(length, id);
+}
+
+/**
+ * Empties a chat: its messages and permission requests go, and its next
+ * message starts a new Claude Code session, so Claude starts fresh too. What
+ * it may do without asking and its reply length stay.
+ */
+export function clearChat(id: number) {
+  const db = getDb();
+  db.prepare("DELETE FROM chat_permissions WHERE chat_id = ?").run(id);
+  db.prepare("DELETE FROM chat_messages WHERE chat_id = ?").run(id);
+  db.prepare(
+    "UPDATE chats SET session_id = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?",
+  ).run(randomUUID(), id);
 }
 
 /** Lets a tool run without asking again for the rest of this chat. */

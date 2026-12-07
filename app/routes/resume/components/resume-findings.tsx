@@ -1,9 +1,9 @@
 import { useState } from "react"
 import { Form, useNavigation } from "react-router"
-import { IconAlertTriangle, IconBulb, IconMessageCircle, IconRefresh } from "@tabler/icons-react"
+import { IconAlertTriangle, IconBulb, IconCircleCheck, IconMessageCircle, IconRefresh, IconX } from "@tabler/icons-react"
 import { cn } from "cn"
 
-import { openClaudeChat, useClaudeChatAvailable } from "~/components/app-shell/claude-chat"
+import { FloatingClaudeChat, useClaudeChatAvailable } from "~/components/app-shell/claude-chat"
 import { Alert, AlertDescription, AlertTitle } from "~/components/ui/alert"
 import { Button } from "~/components/ui/button"
 import type { Finding } from "~/lib/resume-check"
@@ -37,38 +37,53 @@ function countsText(findings: Finding[]) {
 
 /**
  * The banner at the top of the Resume page: the resume as it stands has issues, with a short
- * suggestion of where to start. The details are in each section's alert.
+ * suggestion of where to start. The details are in each section's alert. "Fix with Claude" opens a
+ * chat window next to it; while it's open the banner stays, even once nothing is left to fix.
  */
 export function ResumeFindingsBanner({ findings }: { findings: Finding[] }) {
   const chat = useClaudeChatAvailable()
-  if (findings.length === 0) return null
+  const [chatting, setChatting] = useState(false)
+  if (findings.length === 0 && !chatting) return null
   const hasIssues = findings.some(isIssue)
-  const Icon = hasIssues ? IconAlertTriangle : IconBulb
+  const done = findings.length === 0
+  const Icon = done ? IconCircleCheck : hasIssues ? IconAlertTriangle : IconBulb
+  const tone = done
+    ? { box: "border-emerald-500/40 bg-emerald-500/5", icon: "text-emerald-600 dark:text-emerald-500" }
+    : hasIssues
+      ? { box: "border-amber-500/40 bg-amber-500/5", icon: "text-amber-600 dark:text-amber-500" }
+      : { box: "border-sky-500/40 bg-sky-500/5", icon: "text-sky-600 dark:text-sky-500" }
 
   return (
-    <Alert
-      role="status"
-      className={hasIssues ? "border-amber-500/40 bg-amber-500/5" : "border-sky-500/40 bg-sky-500/5"}
-    >
-      <Icon className={hasIssues ? "text-amber-600 dark:text-amber-500" : "text-sky-600 dark:text-sky-500"} />
+    <Alert role="status" className={tone.box}>
+      <Icon className={tone.icon} />
       <AlertTitle>
-        {hasIssues ? "Your resume has issues to fix" : "Your resume could be stronger"}
-        <span className="ms-2 font-normal text-muted-foreground tabular-nums">{countsText(findings)}</span>
+        {done ? "Nothing left to fix" : hasIssues ? "Your resume has issues to fix" : "Your resume could be stronger"}
+        {!done && <span className="ms-2 font-normal text-muted-foreground tabular-nums">{countsText(findings)}</span>}
       </AlertTitle>
       <AlertDescription className="flex flex-col gap-3">
         <p>
-          {hasIssues
-            ? "Start with the issues: they're mistakes recruiters notice. Each section below lists what it found there."
-            : "A few recommendations, listed in each section below. Numbers and plain, past-tense verbs make the biggest difference."}
+          {done
+            ? "The check found nothing more on your resume."
+            : hasIssues
+              ? "Start with the issues: they're mistakes recruiters notice. Each section below lists what it found there."
+              : "A few recommendations, listed in each section below. Numbers and plain, past-tense verbs make the biggest difference."}
         </p>
         <div className="flex flex-wrap gap-2">
           {chat && (
-            <Button variant="outline" size="sm" onClick={() => openClaudeChat(IMPROVE_MESSAGE)}>
-              <IconMessageCircle />
-              Fix with Claude
-            </Button>
+            <FloatingClaudeChat
+              message={IMPROVE_MESSAGE}
+              title="Fix your resume with Claude"
+              open={chatting}
+              onOpenChange={setChatting}
+              trigger={
+                <Button variant="outline" size="sm">
+                  {chatting ? <IconX /> : <IconMessageCircle />}
+                  {chatting ? "Close chat" : "Fix with Claude"}
+                </Button>
+              }
+            />
           )}
-          <CheckAgainButton />
+          {!done && <CheckAgainButton />}
         </div>
       </AlertDescription>
     </Alert>

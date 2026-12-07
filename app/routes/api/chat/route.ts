@@ -5,19 +5,28 @@ import { getAvailableAgents, isLocalUser, isSameOrigin, stepLabel } from "~/lib/
 import { getLiveTurn, isChatRunning, sendChatMessage, stopChat } from "~/lib/agents/claude-chat.server";
 import {
   allowToolForChat,
+  clearChat,
   createChat,
   decidePermission,
   failOrphanedChatMessages,
   getApplication,
   getChat,
+  getChatSettings,
+  getChatSummaries,
   getLatestChat,
   getPermission,
   listChatMessages,
   listPendingPermissions,
+  listRecentChats,
   MAX_CHAT_MESSAGE,
+  setChatReplyLength,
+  setChatSettings,
+  isChatReplyLength,
   type Chat,
   type ChatPermission,
+  type ChatSummary,
 } from "~/lib/db/index.server";
+import { isChatModel, isChatWriteTool, type ChatSettings } from "~/lib/chat-settings";
 
 /**
  * The chat panel's endpoint: Claude Code only, and only for the local user.
@@ -25,7 +34,9 @@ import {
  * GET  /api/chat?applicationId=<id>   the latest chat about that application
  *      (no applicationId: about the resume), with Claude's answer so far
  *      and any permission requests waiting for the user.
- * POST /api/chat  intent=send | new | stop | permission
+ * GET  /api/chat?chats=1&ids=1,2   the panel's tabs: those chats, the recent
+ *      ones, and the chat settings.
+ * POST /api/chat  intent=send | new | stop | permission | settings | clear | reply-length
  */
 
 async function requireClaude(request: Request) {
@@ -100,8 +111,8 @@ function view(chat: Chat | null, error: string | null = null) {
     liveTurn && m.id === liveTurn.messageId ? { ...m, text: liveTurn.text, steps: liveTurn.steps } : m,
   );
   return {
-    chat: { id: chat.id, applicationId: chat.applicationId, allowedTools: chat.allowedTools },
-    messages: messages.map(({ id, role, text, status, steps }) => ({ id, role, text, status, steps })),
+    chat: { id: chat.id, applicationId: chat.applicationId, allowedTools: chat.allowedTools, replyLength: chat.replyLength },
+    messages: messages.map(({ id, role, text, status, steps, createdAt }) => ({ id, role, text, status, steps, createdAt })),
     running,
     permissions: running ? listPendingPermissions(chat.id).map(describePermission) : [],
     /** Why the last request didn't go through, to show in the panel. */
@@ -111,9 +122,64 @@ function view(chat: Chat | null, error: string | null = null) {
 
 export type ChatView = ReturnType<typeof view>;
 
+/** A chat as a tab or a line in the recent list shows it. */
+function summaryView(chat: ChatSummary) {
+  const app = chat.applicationId === null ? null : getApplication(chat.applicationId);
+  const title = chat.firstMessage?.replace(/\s+/g, " ").trim() ?? "";
+  return {
+    id: chat.id,
+    applicationId: chat.applicationId,
+    label: chat.applicationId === null ? "Your resume" : app ? `${app.role} at ${app.company}` : "Deleted application",
+    /** Short name for the tab rail. */
+    short: chat.applicationId === null ? "Resume" : (app?.company ?? "Deleted"),
+    title: title ? (title.length > 80 ? `${title.slice(0, 80)}…` : title) : "New chat",
+    messageCount: chat.messageCount,
+    lastMessageAt: chat.lastMessageAt,
+    running: isChatRunning(chat.id),
+  };
+}
+
+export type ChatSummaryView = ReturnType<typeof summaryView>;
+
+function tabsView(ids: number[]) {
+  return {
+    settings: getChatSettings(),
+    open: getChatSummaries(ids).map(summaryView),
+    recent: listRecentChats(20).map(summaryView),
+  };
+}
+
+export type ChatTabsView = ReturnType<typeof tabsView>;
+
+function parseIds(value: string | null): number[] {
+  return (value ?? "")
+    .split(",")
+    .map(Number)
+    .filter((id) => Number.isInteger(id) && id > 0)
+    .slice(0, 50);
+}
+
+function parseSettings(form: FormData): Partial<ChatSettings> {
+  const next: Partial<ChatSettings> = {};
+  const model = form.get("model");
+  if (model !== null) {
+    if (!isChatModel(model)) throw data("Bad model", { status: 400 });
+    next.model = model;
+  }
+  const flag = (name: string) => {
+    const value = form.get(name);
+    return value === null ? undefined : value === "1";
+  };
+  next.shortAnswers = flag("shortAnswers");
+  next.minimalActions = flag("minimalActions");
+  if (form.has("autoAllow")) next.autoAllow = form.getAll("autoAllow").filter(isChatWriteTool);
+  return next;
+}
+
 export async function loader({ request }: Route.LoaderArgs) {
   await requireClaude(request);
   const params = new URL(request.url).searchParams;
+  if (params.get("chats")) return tabsView(parseIds(params.get("ids")));
   const chatId = params.get("chat");
   if (chatId) return view(requireChat(chatId));
   return view(getLatestChat(parseApplicationId(params.get("applicationId"))));
@@ -160,6 +226,25 @@ export async function action({ request }: Route.ActionArgs) {
       decidePermission(chat.id, permission.id, decision === "deny" ? "deny" : "allow");
       return view(chat);
     }
+
+    case "clear": {
+      const chat = requireChat(form.get("chatId"));
+      if (isChatRunning(chat.id)) return view(chat, "Claude is still answering. Stop it before clearing the chat.");
+      clearChat(chat.id);
+      return view(getChat(chat.id));
+    }
+
+    case "reply-length": {
+      const chat = requireChat(form.get("chatId"));
+      const length = String(form.get("length") ?? "");
+      if (length !== "default" && !isChatReplyLength(length)) throw data("Bad reply length", { status: 400 });
+      setChatReplyLength(chat.id, length === "default" ? null : length);
+      return view(getChat(chat.id));
+    }
+
+    case "settings":
+      setChatSettings(parseSettings(form));
+      return tabsView(parseIds(String(form.get("ids") ?? "")));
 
     default:
       throw data("Unknown intent", { status: 400 });
