@@ -6,26 +6,38 @@ import { SUGGESTED_ROLES, TARGET_ROLE_MAX } from "~/lib/target-role"
 /**
  * A free-text role field that suggests common roles as the user types (Base
  * UI's Autocomplete, rendering our shadcn Input). Any text is accepted:
- * picking a suggestion only fills it in. Submits as `name`.
+ * picking a suggestion only fills it in. Submits as `name`. Used in
+ * onboarding and in the sidebar's "New profile" popup.
  */
 export function RoleInput({
   id,
   name,
   defaultValue,
   className,
+  required = true,
+  autoFocus = true,
+  onValueChange,
 }: {
   id: string
   name: string
   defaultValue?: string
   className?: string
+  required?: boolean
+  autoFocus?: boolean
+  onValueChange?: (value: string) => void
 }) {
   return (
-    <Autocomplete.Root items={SUGGESTED_ROLES} defaultValue={defaultValue} openOnInputClick>
+    <Autocomplete.Root
+      items={SUGGESTED_ROLES}
+      defaultValue={defaultValue}
+      onValueChange={(value) => onValueChange?.(value)}
+      openOnInputClick
+    >
       <Autocomplete.Input
         id={id}
         name={name}
-        required
-        autoFocus
+        required={required}
+        autoFocus={autoFocus}
         maxLength={TARGET_ROLE_MAX}
         placeholder="e.g. Senior Frontend Engineer"
         render={<Input className={className} />}

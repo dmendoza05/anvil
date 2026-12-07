@@ -375,7 +375,12 @@ export const ANVIL_TOOLS = {
     description:
       "Remove the imported resume text once its contents are saved to the profile with update_profile. Only call this after update_profile succeeded.",
     annotations: { destructiveHint: true, idempotentHint: true },
-    run: () => ({ cleared: db.clearResumeImport() }),
+    run: () => {
+      const cleared = db.clearResumeImport();
+      // The import put the user's name on the resume: show it under the profile's name.
+      db.nameProfileFromData();
+      return { cleared };
+    },
   }),
 
   check_resume: tool({

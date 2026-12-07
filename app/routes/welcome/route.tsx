@@ -6,6 +6,7 @@ import { AppLogo } from "~/components/app-logo"
 import {
   getTargetRole,
   hasAnyUserData,
+  nameProfileFromData,
   saveContact,
   saveResumeImport,
   setTargetRole,
@@ -56,6 +57,7 @@ export async function action({ request }: Route.ActionArgs) {
     switch (intent) {
       case "role":
         setTargetRole(String(form.get("role") ?? ""))
+        nameProfileFromData()
         throw redirect("/welcome?step=resume")
 
       case "upload":
@@ -78,6 +80,7 @@ export async function action({ request }: Route.ActionArgs) {
 
       case "manual":
         saveContact(form)
+        nameProfileFromData()
         throw redirect("/dashboard")
 
       default:

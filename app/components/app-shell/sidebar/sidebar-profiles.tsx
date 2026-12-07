@@ -24,6 +24,7 @@ import {
 } from "~/components/ui/dropdown-menu"
 import { Input } from "~/components/ui/input"
 import { Label } from "~/components/ui/label"
+import { RoleInput } from "~/components/role-input"
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from "~/components/ui/sidebar"
 import { useT } from "~/lib/i18n"
 import type { loader as rootLoader } from "~/root"
@@ -138,7 +139,11 @@ export function SidebarProfiles() {
   )
 }
 
-/** Names a new profile, or renames the open one. */
+/**
+ * Makes a new profile, or renames the open one. A new one asks for the
+ * position the user is looking for (its name in the switcher) and their full
+ * name (the line under it); either can be left out, but not both.
+ */
 function ProfileNameDialog({
   mode,
   profileId,
@@ -155,9 +160,13 @@ function ProfileNameDialog({
   const t = useT()
   const fieldId = useId()
   const labelFieldId = useId()
+  const roleFieldId = useId()
+  const fullNameFieldId = useId()
   const fetcher = useFetcher<ActionResult>()
   const [name, setName] = useState("")
   const [label, setLabel] = useState("")
+  const [role, setRole] = useState("")
+  const [fullName, setFullName] = useState("")
   const busy = fetcher.state !== "idle"
 
   // Start from the current name and label when renaming, empty when creating.
@@ -165,6 +174,8 @@ function ProfileNameDialog({
     if (!mode) return
     setName(mode === "rename" ? currentName : "")
     setLabel(mode === "rename" ? currentLabel : "")
+    setRole("")
+    setFullName("")
   }, [mode, currentName, currentLabel])
 
   // Close when the submission went through: create redirects to the new
@@ -177,6 +188,7 @@ function ProfileNameDialog({
   }, [submitted, fetcher.state, fetcher.data, onClose])
 
   const error = fetcher.state === "idle" ? fetcher.data?.error : undefined
+  const canSubmit = mode === "create" ? Boolean(role.trim() || fullName.trim()) : Boolean(name.trim())
 
   return (
     <Dialog open={mode !== null} onOpenChange={(open) => !open && onClose()}>
@@ -194,6 +206,28 @@ function ProfileNameDialog({
           <input type="hidden" name="intent" value={mode ?? "create"} />
           {mode === "rename" && <input type="hidden" name="id" value={profileId} />}
           <PinnedDialogBody>
+          {mode === "create" && (
+            <>
+              <div className="flex flex-col gap-2">
+                <Label htmlFor={roleFieldId}>{t("profiles.role")}</Label>
+                <RoleInput id={roleFieldId} name="role" required={false} onValueChange={setRole} />
+              </div>
+              <div className="flex flex-col gap-2">
+                <Label htmlFor={fullNameFieldId}>{t("profiles.fullName")}</Label>
+                <Input
+                  id={fullNameFieldId}
+                  name="fullName"
+                  value={fullName}
+                  onChange={(event) => setFullName(event.target.value)}
+                  placeholder={t("profiles.fullNamePlaceholder")}
+                  autoComplete="name"
+                  maxLength={PROFILE_LABEL_MAX}
+                />
+              </div>
+              <p className="text-xs text-muted-foreground">{t("profiles.roleOrNameHint")}</p>
+            </>
+          )}
+          {mode === "rename" && (
           <div className="flex flex-col gap-2">
             <Label htmlFor={fieldId}>{t("profiles.name")}</Label>
             <Input
@@ -207,6 +241,7 @@ function ProfileNameDialog({
               autoFocus
             />
           </div>
+          )}
           {mode === "rename" && (
             <div className="flex flex-col gap-2">
               <Label htmlFor={labelFieldId}>{t("profiles.label")}</Label>
@@ -228,7 +263,7 @@ function ProfileNameDialog({
           </PinnedDialogBody>
           <PinnedDialogFooter>
             <DialogClose render={<Button type="button" variant="outline" />}>{t("common.cancel")}</DialogClose>
-            <Button type="submit" disabled={busy || !name.trim()}>
+            <Button type="submit" disabled={busy || !canSubmit}>
               {busy && <IconLoader2 className="animate-spin" />}
               {mode === "rename" ? t("common.save") : t("profiles.create")}
             </Button>
