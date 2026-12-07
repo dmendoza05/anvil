@@ -132,7 +132,6 @@ function withCustomSections<T extends { customSections?: unknown }>(resume: T): 
   };
 }
 
-
 // ---------- tools ----------
 
 /** A problem the model should read and can fix (bad id, missing data, invalid input). */

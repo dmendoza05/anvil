@@ -2,23 +2,24 @@ import { data, redirect } from "react-router";
 
 import {
   addBullet,
+  removeProjectsSection,
+  restoreProjectsSection,
+  setCustomSectionHidden,
+  setProjectsHidden,
+  moveCustomEntry,
+  removeCustomEntry,
+  removeCustomSection,
+  renameCustomSection,
+  saveCustomEntry,
+  editProjectDescription,
   editBullet,
   moveBullet,
   moveBulletTo,
-  removeBullet,
-  saveBulletNote,
-  moveCustomEntry,
   moveEntry,
-  removeCustomEntry,
-  removeCustomSection,
+  removeBullet,
   removeEntry,
-  removeProjectsSection,
-  renameCustomSection,
-  restoreProjectsSection,
-  saveCustomEntry,
+  saveBulletNote,
   saveEntry,
-  setCustomSectionHidden,
-  setProjectsHidden,
   ValidationError,
   type ResumeSection,
 } from "~/lib/db/index.server";
@@ -33,11 +34,12 @@ export type SectionAction = { ok: true } | { ok: false; error: string };
  * edit-bullet (index, bullet, text), remove-bullet (index, bullet),
  * move-bullet (index, bullet, direction), move-bullet-to (index, bullet, position)
  * and note-bullet (index, bullet, note: the bullet's private context).
- * Projects also
- * changes the section itself: intent=hide-section and show-section (whether
- * it prints on the resume; hiding it with no projects removes it) and
- * delete-section (every project, and the section from the Resume page and
- * sidebar). The last two go back to the Resume page when the section is gone.
+ * Projects also edit a project's one-line description in place:
+ * intent=edit-description (index, description), and the section itself:
+ * intent=hide-section and show-section (whether it prints on the resume;
+ * hiding it with no projects removes it) and delete-section (every project,
+ * and the section from the Resume page and sidebar). The last two go back to
+ * the Resume page when the section is gone.
  */
 export async function sectionAction(section: ResumeSection, request: Request) {
   const form = await request.formData();
@@ -72,6 +74,10 @@ export async function sectionAction(section: ResumeSection, request: Request) {
         if (section !== "experience") return data<SectionAction>({ ok: false, error: "Unknown action." }, { status: 400 });
         bulletAction(form);
         break;
+      case "edit-description":
+        if (section !== "projects") return data<SectionAction>({ ok: false, error: "Unknown action." }, { status: 400 });
+        editProjectDescription(form.get("index"), form.get("description"));
+        break;
       default:
         return data<SectionAction>({ ok: false, error: "Unknown action." }, { status: 400 });
     }
@@ -79,6 +85,25 @@ export async function sectionAction(section: ResumeSection, request: Request) {
   } catch (error) {
     if (error instanceof ValidationError) return data<SectionAction>({ ok: false, error: error.message }, { status: 400 });
     throw error;
+  }
+}
+
+function bulletAction(form: FormData) {
+  const role = form.get("index");
+  const bullet = form.get("bullet");
+  switch (form.get("intent")) {
+    case "add-bullet":
+      return addBullet(role, form.get("text"));
+    case "edit-bullet":
+      return editBullet(role, bullet, form.get("text"));
+    case "remove-bullet":
+      return removeBullet(role, bullet);
+    case "move-bullet":
+      return moveBullet(role, bullet, form.get("direction"));
+    case "move-bullet-to":
+      return moveBulletTo(role, bullet, form.get("position"));
+    case "note-bullet":
+      return saveBulletNote(role, bullet, form.get("note"));
   }
 }
 
@@ -119,24 +144,5 @@ export async function customSectionAction(id: string, request: Request) {
   } catch (error) {
     if (error instanceof ValidationError) return data<SectionAction>({ ok: false, error: error.message }, { status: 400 });
     throw error;
-  }
-}
-
-function bulletAction(form: FormData) {
-  const role = form.get("index");
-  const bullet = form.get("bullet");
-  switch (form.get("intent")) {
-    case "add-bullet":
-      return addBullet(role, form.get("text"));
-    case "edit-bullet":
-      return editBullet(role, bullet, form.get("text"));
-    case "remove-bullet":
-      return removeBullet(role, bullet);
-    case "move-bullet":
-      return moveBullet(role, bullet, form.get("direction"));
-    case "move-bullet-to":
-      return moveBulletTo(role, bullet, form.get("position"));
-    case "note-bullet":
-      return saveBulletNote(role, bullet, form.get("note"));
   }
 }

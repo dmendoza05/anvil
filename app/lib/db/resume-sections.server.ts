@@ -1,7 +1,7 @@
 import { transaction } from "./client.server";
 import { carryRoleNotes, getProfile, notesOf, saveProfile, type Education, type Experience, type Profile, type Project } from "./profile.server";
 import { optionalString, requireString, ValidationError } from "./validate.server";
-import { MAX_BULLET, MAX_BULLET_NOTE, MAX_SKILLS_LABEL } from "../resume-limits";
+import { MAX_BULLET, MAX_BULLET_NOTE, MAX_PROJECT_DESCRIPTION, MAX_SKILLS_LABEL } from "../resume-limits";
 import { formatMonth, isPresent, monthIndex, parseMonth, PRESENT } from "../resume-dates";
 
 // The Experience, Projects, Education and Languages pages each edit one list of
@@ -65,7 +65,7 @@ const parsers: { [S in ResumeSection]: (form: FormData) => Entries[S] } = {
   projects: (form) => ({
     name: req(form.get("name"), "Name", 200),
     url: opt(form.get("url"), "Link", 2000),
-    description: opt(form.get("description"), "Description", 2000),
+    description: projectDescription(form.get("description")),
     technologies: commaList(form.get("technologies")),
   }),
   education: (form) => ({
@@ -76,6 +76,11 @@ const parsers: { [S in ResumeSection]: (form: FormData) => Entries[S] } = {
   }),
   languages: (form) => req(form.get("language"), "Language", 200),
 };
+
+/** A project's one-line description: line breaks become spaces. Empty clears it. */
+function projectDescription(value: FormDataEntryValue | null): string | undefined {
+  return opt(typeof value === "string" ? value.replace(/\s*\n\s*/g, " ") : value, "Description", MAX_PROJECT_DESCRIPTION);
+}
 
 function list<S extends ResumeSection>(profile: Profile, section: S): Entries[S][] {
   if (section === "education") profile.education ??= [];
@@ -151,6 +156,16 @@ export function saveEntry(section: ResumeSection, index: unknown, form: FormData
     // The role form doesn't send bullet notes: keep the ones on bullets it kept.
     else if (section === "experience") entries[at] = carryRoleNotes(entries[at] as Experience, entry as Experience) as Entries[typeof section];
     else entries[at] = entry;
+  });
+}
+
+/** Replace a project's description in place, from the Projects page. Empty clears it. */
+export function editProjectDescription(index: unknown, description: FormDataEntryValue | null): void {
+  const text = projectDescription(description);
+  editSection("projects", (projects) => {
+    const project = projects[parseIndex(index, projects.length)];
+    if (text) project.description = text;
+    else delete project.description;
   });
 }
 

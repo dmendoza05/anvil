@@ -6,10 +6,10 @@ export const MAX_BULLET = 1000
 /** The longest the private context on a bullet can be (see Experience.bulletNotes). */
 export const MAX_BULLET_NOTE = 2000
 
-/** A one-line description (a project's, a custom section entry's). Matches what a saved profile allows. */
+/** The longest a role's highlighted skills heading can be ("Technologies"). */
+/** A project's one-line description. Matches what a saved profile allows. */
 export const MAX_PROJECT_DESCRIPTION = 2000
 
-/** The longest a role's highlighted skills heading can be ("Technologies"). */
 export const MAX_SKILLS_LABEL = 50
 
 /** What a role's highlighted skills line is headed when it has no heading of its own. */

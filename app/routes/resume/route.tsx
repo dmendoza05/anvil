@@ -204,7 +204,7 @@ function Welcome({
             {fromImport
               ? "We filled in what we could find in your resume. Check it and add the rest. "
               : "Start with who you are. "}
-            Then add your work history, skills and projects from their own pages.
+            Then add your work history and skills from their own pages, and projects if you have any.
           </p>
         </header>
         <ContactForm initial={detected} submitText="Create profile" onDone={() => setTyping(false)} />
@@ -271,7 +271,7 @@ function Welcome({
           description={
             fromImport
               ? "Start from the details found in your upload and fill in the rest yourself."
-              : "Type in your work history, skills and projects."
+              : "Type in your work history and skills, and projects if you have any."
           }
         >
           <Button variant="outline" onClick={() => setTyping(true)}>
@@ -419,6 +419,7 @@ function ProfileOverview({ profile, skills, findings }: { profile: Profile; skil
             title="Projects"
             count={profile.projects.length}
             noun="project"
+            empty="Optional. With no projects, this section is left off your resume."
             hidden={profile.projectsSection === "hidden"}
             visibility={
               <HideSectionButton

@@ -251,6 +251,21 @@ export function setApplicationStatus(id: number, status: unknown): boolean {
   return Number(result.changes) > 0;
 }
 
+/**
+ * The user sent it: Pending, with today as the sent date unless they gave one
+ * (follow-ups count from it).
+ */
+export function markApplicationSent(id: number): boolean {
+  const result = getDb()
+    .prepare(
+      `UPDATE applications SET status = 'pending', submitted_on = coalesce(submitted_on, ?),
+         updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+       WHERE id = ? AND status = 'wip'`,
+    )
+    .run(today(), id);
+  return Number(result.changes) > 0;
+}
+
 export function saveTailoredResume(id: number, resume: unknown): boolean {
   const result = getDb()
     .prepare(

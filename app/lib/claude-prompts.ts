@@ -104,3 +104,31 @@ export function writeBulletPrompt(
     "Give me 2-3 options. Don't save anything: I'm editing this role in Anvil and will paste the one I pick.",
   ].join("\n")
 }
+
+/**
+ * Asks Claude to help write a project's one-line description, from the
+ * Projects page. Like writeBulletPrompt, Claude only suggests: the user pastes
+ * the one they pick.
+ *
+ * @param project The project's name.
+ * @param draft Its description so far ("" for none).
+ * @param technologies What it's built with, for context.
+ * @param estimates Whether the user lets agents estimate numbers (Settings).
+ */
+export function writeProjectDescriptionPrompt(
+  project: string,
+  draft: string,
+  technologies: string[],
+  estimates = false,
+): string {
+  return [
+    `Help me write the one-line description of my ${project} project on my Anvil resume.`,
+    "",
+    draft ? `Here's what I have:\n\n"${draft}"` : "I haven't written it yet. Ask me what the project is and what I built.",
+    ...(technologies.length > 0 ? ["", `It's built with: ${technologies.join(", ")}.`] : []),
+    "",
+    "Keep it to one line (a single sentence, about 20 words at most): what the project is, who it's for, and what I built. No bullet points.",
+    `Read my profile with get_profile and my skill context with get_skills for facts about it. Use only those facts and what I tell you. ${numbersRule(estimates)}`,
+    "Give me 2-3 options. Don't save anything: I'll paste the one I pick into Anvil.",
+  ].join("\n")
+}

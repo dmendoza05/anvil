@@ -18,6 +18,8 @@ export function loader() {
     projects: profile?.projects ?? [],
     /** Left off the resume ("hidden"), or off the Resume page and sidebar too ("removed"). */
     projectsSection: profile?.projectsSection ?? null,
+    // Suggested for each project's technologies.
+    skills: (profile?.skills ?? []).flatMap((group) => group.items),
   }
 }
 
@@ -26,14 +28,14 @@ export async function action({ request }: Route.ActionArgs) {
 }
 
 export default function ProjectsPage({ loaderData }: Route.ComponentProps) {
-  const { hasProfile, projects, projectsSection } = loaderData
+  const { hasProfile, projects, projectsSection, skills } = loaderData
   const hidden = projectsSection === "hidden"
   const keys = entryKeys(projects)
 
   return (
     <SectionPage
       title="Projects"
-      description="Side projects, open source and other work outside your roles. Put the ones you'd most want a recruiter to see first."
+      description="Optional: side projects, open source and other work outside your roles, each with a one-line description. Click a description to edit it, or ask Claude to help write it; edit a project to change its details. Put the ones you'd most want a recruiter to see first."
       meta={
         (projects.length > 0 || hidden) && (
           <span className="flex items-center gap-2">
@@ -55,12 +57,14 @@ export default function ProjectsPage({ loaderData }: Route.ComponentProps) {
       fullWidth
     >
       {projects.length === 0 && (
-        <p className="rounded-xl border p-6 text-center text-sm text-muted-foreground">No projects yet.</p>
+        <p className="rounded-xl border p-6 text-center text-sm text-muted-foreground">
+          No projects yet. They're optional: with none, the Projects section is left off your resume.
+        </p>
       )}
       {projects.map((project, i) => (
-        <ProjectCard key={keys[i]} project={project} index={i} count={projects.length} />
+        <ProjectCard key={keys[i]} project={project} index={i} count={projects.length} skills={skills} />
       ))}
-      <AddEntry label="Add project" editor={(onDone) => <ProjectForm index="new" onDone={onDone} />} />
+      <AddEntry label="Add project" editor={(onDone) => <ProjectForm index="new" skills={skills} onDone={onDone} />} />
     </SectionPage>
   )
 }
