@@ -15,7 +15,7 @@ export type ClaudeInstall = { installed: boolean; version: string | null };
 let install: Promise<ClaudeInstall> | undefined;
 
 /**
- * Whether the `claude` command is on this machine (never in the Docker image),
+ * Whether the `claude` command is on this machine,
  * and its version. Checked once and cached, without blocking the server; pass
  * refresh to look again (say, after installing Claude Code while Anvil runs).
  */

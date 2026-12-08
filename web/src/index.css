@@ -1,0 +1,99 @@
+@import "tailwindcss";
+
+/*
+ * Anvil's palette (the same values as app/app.css and the logo). The page colours are
+ * variables that follow the system theme: light by default, dark when the system asks.
+ */
+:root {
+  color-scheme: light dark;
+  --page: oklch(1 0 0);
+  --surface: oklch(1 0 0);
+  --ink: oklch(0.148 0.004 228.8);
+  --on-ink: oklch(1 0 0);
+  --muted: oklch(0.56 0.021 213.5);
+  --line: oklch(0.925 0.005 214.3);
+  --wash: oklch(0.963 0.002 197.1);
+  --primary: oklch(0.508 0.118 165.612);
+  --primary-soft: oklch(0.979 0.021 166.113);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: oklch(0.148 0.004 228.8);
+    --surface: oklch(0.218 0.008 223.9);
+    --ink: oklch(0.987 0.002 197.1);
+    --on-ink: oklch(0.148 0.004 228.8);
+    --muted: oklch(0.723 0.014 214.4);
+    --line: oklch(1 0 0 / 10%);
+    --wash: oklch(0.275 0.011 216.9);
+    --primary: oklch(0.696 0.17 162.48);
+    --primary-soft: oklch(0.262 0.051 172.552);
+  }
+}
+
+@theme inline {
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --color-page: var(--page);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-on-ink: var(--on-ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-wash: var(--wash);
+  --color-primary: var(--primary);
+  --color-primary-soft: var(--primary-soft);
+}
+
+/* Brand colours: the same in both themes. */
+@theme {
+  --color-navy: #144a67;
+  --color-navy-deep: #113a52;
+  --color-lime: #b5e884;
+  --color-leaf: #5ea420;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 5rem;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    font-feature-settings: "cv11", "ss01";
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-page font-sans text-ink;
+  }
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+}
+
+/* Sections rise in as they scroll into view (see useReveal). */
+.reveal {
+  opacity: 0;
+  transform: translateY(16px);
+  transition: opacity 0.6s ease-out, transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.reveal[data-shown] {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}

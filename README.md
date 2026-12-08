@@ -64,27 +64,69 @@ More detail for contributors: [architecture](docs/architecture.md) and
 
 ## Getting started
 
-You need [Node.js](https://nodejs.org/) 22.13 or newer.
+### What you need
+
+- [Node.js](https://nodejs.org/) 22.13 or newer.
+- [pnpm](https://pnpm.io/installation). If you don't have it: `npm install -g pnpm`.
+- [Git](https://git-scm.com/) is optional. It lets you update Anvil by running the installer again.
+
+### Install with one command
+
+**macOS or Linux** (in a terminal):
 
 ```bash
-corepack enable   # once, if you don't have pnpm yet
+curl -fsSL https://raw.githubusercontent.com/dmendoza05/Anvil/main/install.sh | bash
+```
+
+**Windows** (in PowerShell):
+
+```powershell
+irm https://raw.githubusercontent.com/dmendoza05/Anvil/main/install.ps1 | iex
+```
+
+The installer:
+
+1. Checks that Node.js and pnpm are installed. It doesn't install them: if one is missing or
+   too old, it stops before downloading anything and tells you how to get it.
+2. Downloads Anvil into an `Anvil` folder inside the folder you run it from. With git it
+   clones the repository; without git it downloads a zip.
+3. Runs `pnpm install`, then starts Anvil and opens http://localhost:5173.
+
+The first run creates `data/anvil.sqlite`, an empty database. You can read
+[`install.sh`](install.sh) and [`install.ps1`](install.ps1) before you run them.
+
+**Options.** On macOS or Linux, put them before `bash` in the command. On Windows, set them in
+PowerShell first, then run the command:
+
+| Option | What it does | macOS or Linux | Windows |
+| --- | --- | --- | --- |
+| `ANVIL_DIR` | Installs somewhere other than `./Anvil` | `curl … \| ANVIL_DIR=~/anvil bash` | `$env:ANVIL_DIR = "C:\anvil"` |
+| `ANVIL_NO_START` | Installs without starting Anvil | `curl … \| ANVIL_NO_START=1 bash` | `$env:ANVIL_NO_START = "1"` |
+
+### Start it again later
+
+```bash
+cd Anvil
+pnpm dev
+```
+
+### Update
+
+Run the install command again from the same folder. It pulls the latest version with
+`git pull` and reinstalls the dependencies; your data in `data/` is kept. A copy downloaded
+as a zip (without git) can't be updated this way: back up `data/`, delete the folder, and
+install again.
+
+### Install by hand
+
+```bash
+git clone https://github.com/dmendoza05/Anvil.git
+cd Anvil
 pnpm install
 pnpm dev
 ```
 
-Open http://localhost:5173. The first run creates `data/anvil.sqlite`, an empty database.
-
-### Run with Docker
-
-```bash
-docker build -t anvil .
-docker run -p 3000:3000 -v "$(pwd)/data:/app/data" anvil
-```
-
-The `-v` flag keeps your database on your machine, so it survives rebuilds. Without it your
-data is lost when the container is removed. Open http://localhost:3000.
-
-### Production build without Docker
+### Production build
 
 ```bash
 pnpm build
@@ -113,8 +155,7 @@ Then add jobs on `/applications`.
 
 - **Where it lives:** `data/anvil.sqlite`. To keep it somewhere else, set `DATA_DIR`:
 `DATA_DIR=~/Documents/anvil pnpm dev`.
-- **It stays private:** `data/` is listed in `.gitignore` and `.dockerignore`, so it is never
-committed or copied into a Docker image.
+- **It stays private:** `data/` is listed in `.gitignore`, so it is never committed.
 - **Backups:** stop the app and copy `anvil.sqlite`, or run
 `sqlite3 data/anvil.sqlite ".backup anvil-backup.sqlite"` while it is running.
 - **Start over:** stop the app and delete the `data/` folder.
@@ -175,11 +216,8 @@ models (OpenRouter's with their price). Your choice is saved in this browser.
 Before the first run, Anvil asks you to confirm, because your resume is sent to the service
 (with Ollama it stays on your computer). The service charges your account; for OpenRouter,
 Anvil shows what a run cost when it finishes. Keys stay on the server: `.env` is in
-`.gitignore` and `.dockerignore`, and Settings never shows a key again once saved. With Docker,
-pass keys with `docker run -e OPENAI_API_KEY=...`: a key saved from Settings inside a container
-is lost when the container is removed. An environment variable wins over `.env`, so Settings
-can't change a key set that way. Inside Docker, reach Ollama on the host with
-`OLLAMA_BASE_URL=http://host.docker.internal:11434/v1`.
+`.gitignore`, and Settings never shows a key again once saved. An environment variable wins
+over `.env`, so Settings can't change a key set that way.
 
 ### Storage
 
