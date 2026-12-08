@@ -37,9 +37,10 @@ export function useAgentRun(runningJobId: string | null = null) {
   }, [jobId, status, poll.state, poll])
 
   // Done: load what it saved.
+  const [loadedJobId, setLoadedJobId] = useState<string | null>(null)
   useEffect(() => {
-    if (status === "done") revalidate()
-  }, [status, revalidate])
+    if (status === "done") void Promise.resolve(revalidate()).then(() => setLoadedJobId(jobId))
+  }, [status, jobId, revalidate])
 
   return {
     /** Claude Code or a provider is available, the saved choice is read, and a provider has a model. */
@@ -47,7 +48,10 @@ export function useAgentRun(runningJobId: string | null = null) {
     /** The picked agent's name: "Claude", "OpenAI"… */
     agentName: choice.agent ? agentName(choice.agent) : "",
     job,
+    jobId,
     status,
+    /** Done, but what it saved isn't on the page yet. */
+    syncing: status === "done" && loadedJobId !== jobId,
     busy: status === "running" || startFetcher.state !== "idle",
     start: (fields: Record<string, string>) =>
       startFetcher.submit(

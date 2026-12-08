@@ -112,17 +112,24 @@ export function LetterEditor({
 
   // ---------- paragraph rewrites ----------
   const run = useAgentRun(reviseJobId)
-  /** The paragraph being rewritten: where it is in the doc, and in the saved letter. */
-  const [revising, setRevising] = useState<{ doc: number; saved: number; note: string } | null>(null)
+  /** The paragraph being rewritten: where it is in the doc and in the saved letter, and its text when asked. */
+  const [revising, setRevising] = useState<{ doc: number; saved: number; before: string; note: string } | null>(null)
+  /** The agent may be writing the saved letter: don't save over it. */
+  const agentWriting = run.busy || run.syncing
+  // A rewrite from before this editor opened: which paragraph is unknown, so the whole letter waits.
+  const locked = reviseJobId !== null && run.jobId === reviseJobId && agentWriting
+  /** The text last sent to be saved, so a refused save isn't retried until it changes. */
+  const sentText = useRef<string | null>(null)
 
   // The saved letter changed (saved here, or rewritten by the agent): take it in.
   useEffect(() => {
     const next = fromDoc(toDoc(saved.letter))
     if (next === baseline) return
-    if (revising && run.status === "done") {
+    const rewritten =
+      revising && run.status !== "failed" ? splitLetter(saved.letter).paragraphs[revising.saved] : undefined
+    if (revising && rewritten && rewritten !== revising.before) {
       // Only the rewritten paragraph: other edits made meanwhile stay.
-      const rewritten = splitLetter(saved.letter).paragraphs[revising.saved]
-      if (rewritten) setDoc((d) => setParagraph(d, revising.doc, rewritten))
+      setDoc((d) => setParagraph(d, revising.doc, rewritten))
       setRevising(null)
     } else if (!dirty) {
       setDoc(toDoc(saved.letter))
@@ -131,13 +138,20 @@ export function LetterEditor({
     // Runs when the saved letter changes; the rest is read as it is then.
   }, [saved.letter])
 
+  // A run that ended without changing the paragraph (declared after the effect
+  // above, so a rewrite arriving in the same render is merged first).
+  useEffect(() => {
+    if (run.status === "done" && !run.syncing) setRevising(null)
+  }, [run.status, run.syncing])
+
   // Saves on its own once typing stops, except while the agent rewrites a
   // paragraph (it writes the saved letter; the rewrite is merged in when it's done).
   useEffect(() => {
-    if (!dirty || saving || run.busy || revising || !text.trim()) return
+    if (!dirty || saving || agentWriting || !text.trim()) return
+    if (saveError && text === sentText.current) return
     const timer = setTimeout(saveLetter, 1200)
     return () => clearTimeout(timer)
-  }, [text, dirty, saving, run.busy, revising])
+  }, [text, dirty, saving, agentWriting, saveError])
 
   // Warn before leaving the page with unsaved edits.
   useEffect(() => {
@@ -153,8 +167,10 @@ export function LetterEditor({
   const placed = visible.map((f) => ({ finding: f, place: placeOf(f, indexes) }))
   const notesAt = (match: (p: NotePlace) => boolean) => placed.filter((n) => match(n.place)).map((n) => n.finding)
 
-  const saveLetter = () =>
-    save.submit({ intent: "cover-letter-text", letter: text }, { method: "post", action: applicationPath })
+  const saveLetter = () => {
+    sentText.current = text
+    return save.submit({ intent: "cover-letter-text", letter: text }, { method: "post", action: applicationPath })
+  }
 
   const exported = () =>
     letterExport({
@@ -225,7 +241,8 @@ export function LetterEditor({
       run: async (answer) => {
         // The agent rewrites the saved letter: save edits first.
         if (dirty) await saveLetter()
-        setRevising({ doc: place.index, saved: f.paragraph!, note: key })
+        const before = splitLetter(text).paragraphs[f.paragraph!]
+        setRevising({ doc: place.index, saved: f.paragraph!, before, note: key })
         run.start({
           task: "cover-letter-revise",
           applicationId: String(applicationId),
@@ -244,7 +261,7 @@ export function LetterEditor({
     if (dirty) await saveLetter()
     const saved = indexes.indexOf(i)
     if (saved < 0) return
-    setRevising({ doc: i, saved, note: `rewrite-${i}` })
+    setRevising({ doc: i, saved, before: splitLetter(text).paragraphs[saved], note: `rewrite-${i}` })
     run.start({
       task: "cover-letter-revise",
       applicationId: String(applicationId),
@@ -274,7 +291,7 @@ export function LetterEditor({
         <NoteCard
           key={noteKey(f)}
           finding={f}
-          fixes={fixesFor(f, place)}
+          fixes={locked ? [] : fixesFor(f, place)}
           ask={askFor(f, place)}
           onShow={showFor(f, place)}
           onDismiss={() => setDismissed((d) => new Set(d).add(noteKey(f)))}
@@ -330,6 +347,13 @@ export function LetterEditor({
         </p>
       )}
 
+      {locked && (
+        <p role="status" className="flex items-center gap-2 text-xs text-muted-foreground">
+          <IconLoader2 className="size-3.5 animate-spin" aria-hidden />
+          {t("coverLetter.editor.rewritingResumed", { agent: run.job?.agent ?? run.agentName })}
+        </p>
+      )}
+
       {/* Two columns, like the other tabs: the letter, and the checklist beside it (below it on narrow screens) */}
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-8 xl:grid-cols-2 xl:items-stretch">
         {/* Like the resume preview: as tall as the space below, scrolling inside it (100cqh: see AppShell). */}
@@ -351,6 +375,7 @@ export function LetterEditor({
               <Input
                 aria-label={t("coverLetter.editor.greeting")}
                 value={doc.greeting}
+                readOnly={locked}
                 onChange={(e) => setDoc((d) => ({ ...d, greeting: e.target.value }))}
                 className={`mt-2 ${PAGE_FIELD}`}
               />
@@ -367,7 +392,7 @@ export function LetterEditor({
                     }}
                     aria-label={t("coverLetter.editor.paragraph", { n: i + 1 })}
                     value={paragraph}
-                    readOnly={rewriting}
+                    readOnly={rewriting || locked}
                     maxLength={COVER_LETTER_LIMITS.letter}
                     onChange={(e) => setDoc((d) => setParagraph(d, i, e.target.value))}
                     onBlur={() => setDoc((d) => dropIfEmpty(d, i))}
@@ -375,7 +400,7 @@ export function LetterEditor({
                       // Cmd/Ctrl+S saves now, as in any editor.
                       if (e.key === "s" && (e.metaKey || e.ctrlKey)) {
                         e.preventDefault()
-                        if (dirty && !saving && !run.busy) saveLetter()
+                        if (dirty && !saving && !agentWriting) saveLetter()
                       }
                     }}
                     className={`${PAGE_FIELD} ${rewriting ? "animate-pulse opacity-60" : ""}`}
@@ -384,7 +409,7 @@ export function LetterEditor({
                     <ParagraphRewrite
                       n={i + 1}
                       agentName={run.agentName}
-                      disabled={run.busy || saving}
+                      disabled={agentWriting || saving}
                       busy={mine && run.busy}
                       error={mine && run.status === "failed" ? (run.job?.result ?? "") : null}
                       onRun={(request) => rewriteParagraph(i, request)}
@@ -398,6 +423,7 @@ export function LetterEditor({
               <Textarea
                 aria-label={t("coverLetter.editor.signOff")}
                 value={doc.signOff}
+                readOnly={locked}
                 onChange={(e) => setDoc((d) => ({ ...d, signOff: e.target.value }))}
                 className={PAGE_FIELD}
               />

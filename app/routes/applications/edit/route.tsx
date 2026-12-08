@@ -410,6 +410,7 @@ export default function ApplicationPage({ loaderData, actionData }: Route.Compon
               company={application.company}
               role={application.role}
               setup={coverLetter}
+              active={tab === "cover-letter"}
             />
           </TabsContent>
         )}

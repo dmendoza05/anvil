@@ -592,6 +592,7 @@ export const ja: Messages = {
       askHint: "任意です。書き直すのはこの段落だけで、Anvil に伝えた内容だけを使います。",
       rewriteWith: "{agent} で書き直す",
       rewriting: "{agent} がこの段落を書き直しています…",
+      rewritingResumed: "{agent} が段落を書き直しています。完了すると編集できます。",
       rewriteFailed: "書き直せませんでした：{error}",
       removeSentence: "この文を削除",
       nextStepLine: "{company} で何をつくる力になれるか、ぜひお話しさせてください。",

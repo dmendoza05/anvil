@@ -26,6 +26,8 @@ export const COVER_LETTER_LIMITS = {
   writingSample: 1500,
   /** What happened behind a resume line: as long as the bullet context it can start from. */
   happened: 2000,
+  /** A resume line picked as proof: as long as a project description can be. */
+  bullet: 2000,
   maxAvoidWords: 20,
   avoidWord: 40,
   talkingPoint: 400,
@@ -156,7 +158,7 @@ export const ONSITE = ["local", "relocate", "omit"] as const;
  * letter: Work History isn't changed.
  */
 const linePickSchema = z.object({
-  bullet: optionalText(COVER_LETTER_LIMITS.answer),
+  bullet: optionalText(COVER_LETTER_LIMITS.bullet),
   happened: optionalText(COVER_LETTER_LIMITS.happened),
 });
 

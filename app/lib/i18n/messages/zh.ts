@@ -567,6 +567,7 @@ export const zh: Messages = {
       askHint: "选填。只重写这一段，并且只用你告诉 Anvil 的内容。",
       rewriteWith: "用 {agent} 重写",
       rewriting: "{agent} 正在重写这一段…",
+      rewritingResumed: "{agent} 正在重写一个段落。完成后即可编辑。",
       rewriteFailed: "无法重写：{error}",
       removeSentence: "删除这句话",
       nextStepLine: "很想和你们聊聊我能帮 {company} 做些什么。",

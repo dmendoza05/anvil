@@ -600,6 +600,7 @@ export const es: Messages = {
       askHint: "Opcional. Solo se reescribe este párrafo, con lo que le has contado a Anvil.",
       rewriteWith: "Reescribir con {agent}",
       rewriting: "{agent} está reescribiendo este párrafo…",
+      rewritingResumed: "{agent} está reescribiendo un párrafo. Podrás editar cuando termine.",
       rewriteFailed: "No se pudo reescribir: {error}",
       removeSentence: "Quitar la frase",
       nextStepLine: "Me encantaría hablar de lo que podría ayudar a construir en {company}.",

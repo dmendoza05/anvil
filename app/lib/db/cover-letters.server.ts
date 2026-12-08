@@ -16,6 +16,8 @@ import {
 } from "../cover-letter";
 import { coverLetterHintsSchema, postingHash, ruleHints, type CoverLetterHints } from "../cover-letter-hints";
 import { splitLetter } from "../cover-letter-check";
+import { jobPostingText } from "../job-posting";
+import { getApplication } from "./applications.server";
 import { getProfile, notesOf, type Profile } from "./profile.server";
 
 /**
@@ -188,11 +190,12 @@ const NO_HINTS = (jobDescription: string): CoverLetterHints => ({
  * stored). Null when there's no such application.
  */
 export function getCoverLetterHints(id: number): CoverLetterHints | null {
-  const row = getDb().prepare("SELECT job_description, cover_letter_hints FROM applications WHERE id = ?").get(id) as
-    | { job_description: string | null; cover_letter_hints: string | null }
-    | undefined;
-  if (!row) return null;
-  const jobDescription = row.job_description ?? "";
+  const app = getApplication(id);
+  if (!app) return null;
+  const row = getDb().prepare("SELECT cover_letter_hints FROM applications WHERE id = ?").get(id) as {
+    cover_letter_hints: string | null;
+  };
+  const jobDescription = jobPostingText(app) ?? "";
   if (row.cover_letter_hints) {
     const saved = coverLetterHintsSchema.safeParse(JSON.parse(row.cover_letter_hints));
     if (saved.success && saved.data.postingHash === postingHash(jobDescription)) return saved.data;
@@ -206,13 +209,11 @@ export function getCoverLetterHints(id: number): CoverLetterHints | null {
  * Returns them, or null when there's no such application.
  */
 export function saveCoverLetterHints(id: number, input: unknown): CoverLetterHints | null {
-  const row = getDb().prepare("SELECT job_description FROM applications WHERE id = ?").get(id) as
-    | { job_description: string | null }
-    | undefined;
-  if (!row) return null;
+  const app = getApplication(id);
+  if (!app) return null;
   const hints = parse(
     coverLetterHintsSchema,
-    { ...(input as object), postingHash: postingHash(row.job_description ?? ""), source: "ai" },
+    { ...(input as object), postingHash: postingHash(jobPostingText(app) ?? ""), source: "ai" },
     "suggestions",
   );
   getDb().prepare("UPDATE applications SET cover_letter_hints = ? WHERE id = ?").run(JSON.stringify(hints), id);

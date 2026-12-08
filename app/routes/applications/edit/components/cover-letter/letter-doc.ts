@@ -13,7 +13,9 @@ export function toDoc(letter: string): LetterDoc {
 }
 
 export function fromDoc(doc: LetterDoc): string {
-  return [doc.greeting, ...doc.paragraphs, doc.signOff]
+  // A blank line in the sign-off is dropped, as splitLetter does: otherwise the
+  // saved letter never matches the editor and it keeps saving.
+  return [doc.greeting, ...doc.paragraphs, doc.signOff.replace(/\n\s*\n/g, "\n")]
     .map((b) => b.trim())
     .filter(Boolean)
     .join("\n\n")

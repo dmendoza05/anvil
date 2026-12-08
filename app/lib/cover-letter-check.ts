@@ -113,9 +113,12 @@ export type LetterParts = {
   signOff: string | null;
 };
 
+// Greetings and sign-offs in the interface languages: English, Spanish, French, Japanese, Chinese.
 // "Sincerely," and friends, alone on a line.
-const SIGN_OFF = /^(sincerely|best|best regards|best wishes|kind regards|warm regards|warmly|regards|respectfully|thank you|thanks|cheers|with gratitude|all the best),?$/i;
-const GREETING = /^(dear|hi|hello|greetings|to)\b/i;
+const SIGN_OFF =
+  /^((sincerely|best|best regards|best wishes|kind regards|warm regards|warmly|regards|respectfully|thank you|thanks|cheers|with gratitude|all the best|atentamente|cordialmente|sinceramente|saludos|saludos cordiales|un saludo|un cordial saludo|muchas gracias|gracias|cordialement|bien cordialement|sincèrement|respectueusement|bien à vous|salutations distinguées|敬具|よろしくお願いいたします|よろしくお願い致します|よろしくお願い申し上げます|何卒よろしくお願い申し上げます|此致|敬礼|祝好|顺祝商祺)\s*[,，、。.!！]?|(veuillez agréer|je vous prie d['’]agréer)\b.*)$/i;
+const GREETING =
+  /^((dear|hi|hello|greetings|to|estimad(o|a|os|as)|querid(o|a|os|as)|apreciad(o|a|os|as)|hola|a quien corresponda|bonjour|cher|chère|chers|madame|monsieur|à qui de droit)(?!\p{L})|拝啓|尊敬的|亲爱的|您好|敬启者|関係者各位|.{0,60}(様|御中)[、,：:]?(\n|$))/iu;
 
 /** Opening Don'ts. */
 const CLICHE_OPENINGS: [RegExp, string, string][] = [
@@ -131,11 +134,15 @@ const CLICHE_CLOSINGS: [RegExp, string, string][] = [
   [/\bavailable (for an interview )?at your (earliest )?convenience\b/i, '"At your convenience" reads as eager. Suggest a conversation with confidence instead.', "atYourConvenience"],
 ];
 
-const CALL_TO_ACTION = /\b(discuss|talk|conversation|meet|meeting|chat|call|connect|interview|speak|share more|walk you through)\b/i;
+const CALL_TO_ACTION =
+  /(?<!\p{L})(discuss|talk|conversation|meet|meeting|chat|call|connect|interview|speak|share more|walk you through|conversar|conversación|conversemos|hablar|hablemos|reunión|reunirnos|entrevista|llamada|comentar|charlar|discuter|échanger|échange|entretien|rencontrer|rencontre|parler|appel)(?!\p{L})|面接|面談|お話|ご相談|お会い|面试|面谈|面聊|交流|沟通|详谈|讨论|聊/iu;
 
 const short = (text: string, max = 70) => (text.length > max ? `${text.slice(0, max - 1)}…` : text);
 
 const LEGAL_SUFFIX = /[,.]?\s+(inc|incorporated|corp|corporation|co|company|llc|ltd|limited|plc|gmbh|s\.?a|ag|group|holdings)\.?$/i;
+
+/** A Japanese or Chinese character (not their punctuation). */
+const CJK = /[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}ー]/u;
 
 /**
  * Whether the letter names the company the way people do: "Zymo" or "Zymo's"
@@ -153,11 +160,19 @@ export function namesCompany(text: string, company: string): boolean {
 /** The phrase as whole words: "Shop" isn't in "Shopify". */
 function hasWords(text: string, phrase: string): boolean {
   const escaped = phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  return new RegExp(`(^|[^\\p{L}])${escaped}(?=$|[^\\p{L}])`, "iu").test(text);
+  // Japanese and Chinese don't put spaces around a name, so their characters bound a word too.
+  const edge = `(?:[^\\p{L}]|${CJK.source})`;
+  return new RegExp(`(^|${edge})${escaped}(?=$|${edge})`, "iu").test(text);
 }
 
+/**
+ * Words, for the length range. Japanese and Chinese aren't spaced into words:
+ * about two of their characters count as one (an estimate).
+ */
 export function countWords(text: string): number {
-  return text.trim() ? text.trim().split(/\s+/).length : 0;
+  const characters = text.match(new RegExp(CJK, "gu"))?.length ?? 0;
+  const rest = text.replace(new RegExp(CJK, "gu"), " ").match(/\S*[\p{L}\p{N}]\S*/gu)?.length ?? 0;
+  return rest + Math.round(characters / 2);
 }
 
 /** Splits a letter into its greeting, paragraphs and sign-off (blank lines between paragraphs). */
@@ -232,7 +247,7 @@ export function checkCoverLetter(letter: string, context: LetterContext = {}): C
 
   if (!greeting) {
     add("greeting", "suggestion", "Greeting", 'Start with a greeting: "Dear [name]," or "Dear Hiring Manager,".', { id: "greetingMissing" });
-  } else if (/to whom it may concern/i.test(greeting)) {
+  } else if (/to whom it may concern|a quien corresponda|à qui de droit|敬启者|関係者各位/i.test(greeting)) {
     add("greeting", "fix", "Greeting", '"To Whom It May Concern" is too impersonal. Use a name, "Dear Hiring Manager," or "Dear [Team] Team,".', { id: "greetingImpersonal" }, greeting);
   }
 
@@ -283,7 +298,7 @@ export function checkCoverLetter(letter: string, context: LetterContext = {}): C
 
   if (!signOff) {
     add("sign-off", "suggestion", "Sign-off", 'End with a sign-off and your name: "Sincerely," then your name.', { id: "signOffMissing" });
-  } else if (!signOff.includes("\n")) {
+  } else if (signOff.split("\n").every((l) => SIGN_OFF.test(l.trim()))) {
     add("sign-off", "suggestion", "Sign-off", "Put your name under the sign-off.", { id: "signOffName" }, signOff);
   }
 

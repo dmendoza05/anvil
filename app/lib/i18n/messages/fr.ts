@@ -603,6 +603,7 @@ export const fr: Messages = {
       askHint: "Facultatif. Seul ce paragraphe est réécrit, avec ce que vous avez dit à Anvil.",
       rewriteWith: "Réécrire avec {agent}",
       rewriting: "{agent} réécrit ce paragraphe…",
+      rewritingResumed: "{agent} réécrit un paragraphe. Vous pourrez modifier la lettre ensuite.",
       rewriteFailed: "Impossible de le réécrire : {error}",
       removeSentence: "Supprimer la phrase",
       nextStepLine: "J'aimerais beaucoup parler de ce que je pourrais aider {company} à construire.",

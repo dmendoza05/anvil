@@ -35,7 +35,7 @@ export const coverLetterHintsSchema = z.object({
     .default([]),
   /** Short chip labels for long resume bullets (the full bullet stays the answer). */
   bulletLabels: z
-    .array(z.object({ bullet: chip(1000), label: chip(HINT_LIMITS.bulletLabel) }))
+    .array(z.object({ bullet: chip(2000), label: chip(HINT_LIMITS.bulletLabel) }))
     .max(HINT_LIMITS.bulletLabels)
     .default([]),
   /** "My move from QA to engineering", when the profile shows a clear change of field. */
@@ -80,9 +80,26 @@ const OTHER_HEADING =
 
 const BULLET = /^\s*([-*•·▪◦–]|\d+[.)])\s+/;
 
-/** A line that looks like a heading: short, no bullet, not ending like a sentence. */
-function isHeading(line: string): boolean {
-  return line.length > 0 && line.length <= 60 && !BULLET.test(line) && !/[.;,]$/.test(line);
+/** What may follow a known heading's words: "Required skills", "Responsibilities and duties". */
+const HEADING_TAIL =
+  /^( (qualifications|skills|experience|requirements|points))?( \([^)]*\))?( (and|&|\/) [\w' -]+)?( (for|at|if) .+)?$/i;
+
+/**
+ * Whether a line is a heading rather than an item: short, no bullet, not ending
+ * like a sentence, and either ending in a colon, sitting above a bulleted list,
+ * or naming a section and nothing more. A short requirement pasted without a
+ * bullet ("Experience with Kubernetes") is none of those.
+ */
+function isHeading(line: string, next: string): boolean {
+  if (line.length > 60 || BULLET.test(line) || /[.;,]$/.test(line)) return false;
+  if (line.endsWith(":") || BULLET.test(next)) return true;
+  // "Location: Remote", and "About Acme" or "Why join us", whatever follows.
+  if (/^(location|work type|salary|compensation|pay):|^(about|why (join|work))\b/i.test(line)) return true;
+  const heading = line.replace(/^\W+|\s+$/g, "");
+  return [...HEADINGS.map(([, re]) => re), OTHER_HEADING].some((re) => {
+    const found = heading.match(re);
+    return found !== null && HEADING_TAIL.test(heading.slice(found[0].length));
+  });
 }
 
 /**
@@ -93,10 +110,9 @@ function isHeading(line: string): boolean {
 export function postingSections(jobDescription: string): { kind: SectionKind; text: string }[] {
   const items: { kind: SectionKind; text: string }[] = [];
   let kind: SectionKind = "other";
-  for (const raw of jobDescription.split(/\r?\n/)) {
-    const line = raw.trim();
-    if (!line) continue;
-    if (isHeading(line)) {
+  const lines = jobDescription.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  for (const [i, line] of lines.entries()) {
+    if (isHeading(line, lines[i + 1] ?? "")) {
       const heading = line.replace(/^\W+|[:\s]+$/g, "");
       const known = HEADINGS.find(([, re]) => re.test(heading));
       if (known) kind = known[0];

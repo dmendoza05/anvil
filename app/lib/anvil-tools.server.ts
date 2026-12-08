@@ -497,12 +497,13 @@ export const ANVIL_TOOLS = {
     annotations: { readOnlyHint: true },
     run: ({ id }) => {
       const app = db.getApplication(id) ?? notFound(id);
-      if (!app.jobDescription) throw new ToolError("That application has no job description, so there's nothing to suggest from.");
+      const posting = jobPostingText(app);
+      if (!posting) throw new ToolError("That application has no job description, so there's nothing to suggest from.");
       const resume = app.resume ?? db.getProfile();
       return {
         application: { id: app.id, company: app.company, role: app.role },
         hints: db.getCoverLetterHints(id),
-        proofBullets: resume ? rankProof(db.parseProfile(resume), app.jobDescription).slice(0, PROOF_CHIPS).map((b) => b.text) : [],
+        proofBullets: resume ? rankProof(db.parseProfile(resume), posting).slice(0, PROOF_CHIPS).map((b) => b.text) : [],
       };
     },
   }),

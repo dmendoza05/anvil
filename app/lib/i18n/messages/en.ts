@@ -591,6 +591,7 @@ export const en = {
       askHint: "Optional. Only this paragraph is rewritten, using what you've told Anvil.",
       rewriteWith: "Rewrite with {agent}",
       rewriting: "{agent} is rewriting this paragraph…",
+      rewritingResumed: "{agent} is rewriting a paragraph. You can edit when it’s done.",
       rewriteFailed: "Couldn't rewrite it: {error}",
       removeSentence: "Remove the sentence",
       nextStepLine: "I'd love to talk about what I could help {company} build.",

@@ -36,11 +36,11 @@ export function tokens(text: string): Token[] {
   });
 }
 
-/** Sentences, splitting only at a stop followed by a space (not in "e.g." or "Node.js"). */
+/** Sentences, splitting at a stop followed by a space (not in "e.g." or "Node.js"), or at 。！？. */
 export function sentences(paragraph: string): string[] {
   const out: string[] = [];
   let buffer = "";
-  for (const m of paragraph.matchAll(/[^.!?]+(?:[.!?]+(?=\s|$)|$)/g)) {
+  for (const m of paragraph.matchAll(/(?:[^.!?。！？]|[.!?]+(?![.!?\s]|$))+(?:[.!?]+(?=\s|$)|[。！？]+[」』”）]*|$)/g)) {
     buffer += m[0];
     if (/(?:\b(?:e\.g|i\.e|etc|Dr|Mr|Ms|Mrs|vs|Inc|Jr|Sr)\.)$/.test(buffer.trimEnd())) continue;
     if (buffer.trim()) out.push(buffer.trim());

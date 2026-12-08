@@ -20,7 +20,7 @@ function firstTry(applicationId: number, hints: CoverLetterHints): boolean {
 
 /**
  * The AI pass over the questionnaire's suggestions: while the chips are the
- * rule-based ones, it starts on its own (with the agent picked for this
+ * rule-based ones, it starts on its own once the tab is open (with the agent picked for this
  * browser), shows one quiet line while it runs, and reloads the chips when
  * it's done. If it fails, the rule-based chips stay and it offers a retry.
  */
@@ -28,11 +28,14 @@ export function SuggestionsRun({
   applicationId,
   hints,
   runningJobId,
+  active,
 }: {
   applicationId: number
   hints: CoverLetterHints | null
   /** A suggestions run already going (another tab, or before a reload). */
   runningJobId: string | null
+  /** The Cover letter tab is open: it stays mounted when it isn't, and a run can cost money. */
+  active: boolean
 }) {
   const t = useT()
   const canRun = useCanRunAgent()
@@ -42,9 +45,9 @@ export function SuggestionsRun({
 
   // Start on its own, once per posting.
   useEffect(() => {
-    if (needed && run.usable && !run.status && !run.busy && hints && firstTry(applicationId, hints)) start()
+    if (active && needed && run.usable && !run.status && !run.busy && hints && firstTry(applicationId, hints)) start()
     // start() reads the agent choice, which `usable` already waits on.
-  }, [needed, run.usable, run.status, run.busy, applicationId, hints])
+  }, [active, needed, run.usable, run.status, run.busy, applicationId, hints])
 
   if (!hints || !canRun) return null
   const agent = run.job?.agent ?? run.agentName

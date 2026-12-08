@@ -59,11 +59,14 @@ export function CoverLetterTab({
   company,
   role,
   setup,
+  active,
 }: {
   applicationId: number
   company: string
   role: string
   setup: CoverLetterSetup
+  /** The tab is the one open. */
+  active: boolean
 }) {
   const t = useT()
   const applicationPath = `/applications/${applicationId}/edit`
@@ -135,7 +138,43 @@ export function CoverLetterTab({
 
   const change = (patch: Partial<CoverLetterAnswers>) => setAnswers((a) => ({ ...a, ...patch }))
 
+  // What was last sent to be saved: typing is saved once it stops or the box loses focus.
+  const answersJson = JSON.stringify(answers)
+  const aboutJson = JSON.stringify(about)
+  const sent = useRef({ answers: answersJson, about: aboutJson })
+  const unsent = useRef(false)
+  unsent.current = answersJson !== sent.current.answers || aboutJson !== sent.current.about
+
+  function saveChanges() {
+    if (aboutJson !== sent.current.about) {
+      sent.current.about = aboutJson
+      aboutFetcher.submit({ intent: "about-you", aboutYou: aboutJson }, { method: "post", action: applicationPath })
+    }
+    if (answersJson !== sent.current.answers) {
+      sent.current.answers = answersJson
+      answersFetcher.submit(
+        { intent: "cover-letter-answers", answers: answersJson },
+        { method: "post", action: applicationPath },
+      )
+    }
+  }
+
+  useEffect(() => {
+    const timer = setTimeout(saveChanges, 1200)
+    return () => clearTimeout(timer)
+  }, [answersJson, aboutJson])
+
+  // Warn before closing or reloading with something not sent yet.
+  useEffect(() => {
+    const warn = (e: BeforeUnloadEvent) => {
+      if (unsent.current) e.preventDefault()
+    }
+    window.addEventListener("beforeunload", warn)
+    return () => window.removeEventListener("beforeunload", warn)
+  }, [])
+
   function save() {
+    sent.current = { answers: answersJson, about: step === "about-you" ? aboutJson : sent.current.about }
     if (step === "about-you") {
       aboutFetcher.submit(
         { intent: "about-you", aboutYou: JSON.stringify(about) },
@@ -162,6 +201,8 @@ export function CoverLetterTab({
     if (setup.saved === null && hadSaved.current) {
       const fresh = firstAnswers(setup)
       setAnswers(fresh)
+      // Nothing to save until they change something.
+      sent.current.answers = JSON.stringify(fresh)
       setStep(firstStep(setup.aboutYou, fresh))
       setFurthest(0)
       setShowLetter(false)
@@ -246,6 +287,7 @@ export function CoverLetterTab({
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-8 xl:grid-cols-2">
         <section
           aria-labelledby="cover-letter-step"
+          onBlur={saveChanges}
           className="flex min-w-0 flex-col gap-6 rounded-2xl border px-5 py-6 sm:px-6.5"
         >
           <header className="flex flex-col gap-1">
@@ -258,7 +300,7 @@ export function CoverLetterTab({
             </h2>
             {/* Mounted on every step, so a run keeps being followed; it shows only where there are chips. */}
             <div className={step === "why" || step === "extra" ? "mt-1" : "hidden"}>
-              <SuggestionsRun applicationId={applicationId} hints={setup.hints} runningJobId={setup.hintsJobId} />
+              <SuggestionsRun applicationId={applicationId} hints={setup.hints} runningJobId={setup.hintsJobId} active={active} />
             </div>
           </header>
 
