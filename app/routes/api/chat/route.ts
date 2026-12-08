@@ -102,8 +102,9 @@ function describePermission(request: ChatPermission) {
 
 export type ChatPermissionView = ReturnType<typeof describePermission>;
 
-function view(chat: Chat | null, error: string | null = null) {
-  if (!chat) return { chat: null, messages: [], running: false, permissions: [] as ChatPermissionView[], error };
+/** `gone`: the chat asked for no longer exists (say, its application was deleted). */
+function view(chat: Chat | null, error: string | null = null, gone = false) {
+  if (!chat) return { chat: null, messages: [], running: false, permissions: [] as ChatPermissionView[], error, gone };
   const running = isChatRunning(chat.id);
   failOrphanedChatMessages(chat.id, running);
   const liveTurn = getLiveTurn(chat.id);
@@ -117,6 +118,7 @@ function view(chat: Chat | null, error: string | null = null) {
     permissions: running ? listPendingPermissions(chat.id).map(describePermission) : [],
     /** Why the last request didn't go through, to show in the panel. */
     error,
+    gone,
   };
 }
 
@@ -181,7 +183,11 @@ export async function loader({ request }: Route.LoaderArgs) {
   const params = new URL(request.url).searchParams;
   if (params.get("chats")) return tabsView(parseIds(params.get("ids")));
   const chatId = params.get("chat");
-  if (chatId) return view(requireChat(chatId));
+  if (chatId) {
+    // A tab or window the browser kept may name a deleted chat: say so instead of failing the page.
+    const chat = getChat(Number(chatId));
+    return chat ? view(chat) : view(null, null, true);
+  }
   return view(getLatestChat(parseApplicationId(params.get("applicationId"))));
 }
 

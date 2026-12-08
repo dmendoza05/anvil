@@ -755,6 +755,12 @@ function Conversation({
     load(`/api/chat?chat=${chatId}`)
   }, [chatId, load])
 
+  // The chat was deleted since its tab opened: close the tab.
+  const gone = view?.gone ?? false
+  useEffect(() => {
+    if (gone) onClose()
+  }, [gone, onClose])
+
   const messages = view?.messages ?? []
   const applicationId = view?.chat?.applicationId ?? null
   const context: ChatContext = { applicationId, label }
@@ -1214,7 +1220,8 @@ function FloatingConversation({
 }) {
   const session = useChatSession()
   const { fetcher, view, running, sending, post } = session
-  const chatId = session.chatId ?? existing ?? null
+  // A deleted chat isn't gone on with: the first message starts a new one.
+  const chatId = session.chatId ?? (view?.gone ? null : existing) ?? null
   const { load } = fetcher
   // The message the button stands for, typed in for the user to send or change.
   const [draft, setDraft] = useState(message)
