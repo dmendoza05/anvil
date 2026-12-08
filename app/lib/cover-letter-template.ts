@@ -7,7 +7,7 @@
  *
  * Relative imports only: the MCP server may load this outside Vite.
  */
-import type { Approach, CoverLetterAnswers, GeneratedLetter, LinePick } from "./cover-letter";
+import type { Approach, CoverLetterAnswers, GeneratedLetter } from "./cover-letter";
 import { recipientParts } from "./cover-letter";
 import type { Profile } from "./db/profile.server";
 
@@ -29,26 +29,9 @@ function sentence(text: string): string {
   return /[.!?]$/.test(t) ? t : `${t}.`;
 }
 
-/** The role a bullet comes from, for "As a Senior Engineer at Acme, I…". */
-function roleOf(profile: Profile, bullet: string): { title: string; company: string } | null {
-  const e = profile.experience.find((x) => x.bullets.includes(bullet));
-  return e ? { title: e.title, company: e.company } : null;
-}
-
 export function draftCoverLetter({ profile, company, role, answers, approach }: Input): GeneratedLetter {
-  /**
-   * A picked line in the letter: what happened behind it, in the user's words,
-   * saying where it was. The bullet itself isn't pasted in (the reader has the
-   * resume), so without what happened it's a placeholder.
-   */
-  const told = (pick: LinePick, what: string) => {
-    const at = pick.bullet ? roleOf(profile, pick.bullet)?.company : null;
-    if (!pick.happened) return `[${at ? `At ${at}: ` : ""}${what}]`;
-    const text = pick.happened.trim().split(/\n+/).map(sentence).join(" ");
-    if (!at || text.toLowerCase().includes(at.toLowerCase())) return text;
-    // "I rebuilt…" takes the lead-in; a fragment is left for the user to finish.
-    return /^(I|We)\b/.test(text) ? `At ${at}, ${lowerFirst(text)}` : `[At ${at}:] ${text}`;
-  };
+  /** The user's story as sentences. */
+  const told = (story: string) => story.trim().split(/\n+/).map(sentence).join(" ");
 
   // ---------- opening: the hook the approach calls for, then the role ----------
   // Answers are often fragments ("Their open-source tools"), so they get a lead-in.
@@ -68,23 +51,24 @@ export function draftCoverLetter({ profile, company, role, answers, approach }: 
   } else if (approach.opening === "achievement") {
     // An achievement body 1 doesn't use: only the user knows which.
     opening = `[Your most impressive result that fits this role, other than the one in the next paragraph.] I'd like to bring that to ${company} as your next ${role}. ${why}${part}`;
+  } else if (approach.opening === "problem-solver" && answers.roleParts[0]) {
+    const need = lowerFirst(answers.roleParts[0].replace(/[.…]+$/, ""));
+    opening = `${company}'s ${role} role calls for this: ${need}. [How you've handled that, with one result the next paragraph doesn't use.]${
+      answers.roleWhy ? ` ${sentence(answers.roleWhy)}` : ""
+    }`;
   } else {
     opening = `${why}${part}`;
   }
 
   // ---------- body 1: Direct Match, their need + your exact experience + the result ----------
   const body1 = answers.match
-    ? told(answers.match, "what happened, and the result. Tie it to their top requirement.")
+    ? told(answers.match)
     : answers.proofStory
       ? sentence(answers.proofStory)
-      : "[Your strongest experience for this role's top requirement, with a specific result.]";
+      : "[A time you met their top requirement: the problem, what you did and what changed.]";
 
   // ---------- body 2: Broader Value + Gap Handling ----------
-  const extra = answers.extra
-    ? told(answers.extra, "another skill this role needs, and what it let you do.")
-    : answers.bringStory
-      ? sentence(answers.bringStory)
-      : "";
+  const extra = answers.extra ? told(answers.extra) : answers.bringStory ? sentence(answers.bringStory) : "";
   const gaps = answers.gaps.length
     ? answers.gapsHow
       ? `On ${answers.gaps.slice(0, 2).join(" and ")}: ${lowerFirst(sentence(answers.gapsHow))}`
@@ -97,7 +81,7 @@ export function draftCoverLetter({ profile, company, role, answers, approach }: 
         ? "I'm ready to relocate for the role."
         : "";
   const body2Parts = [extra, gaps, where].filter(Boolean);
-  const body2 = body2Parts.length ? body2Parts.join(" ") : "[Another skill or result that fits the role.]";
+  const body2 = body2Parts.length ? body2Parts.join(" ") : "[Something they should know that your resume doesn't say.]";
 
   // ---------- closing: SKILL.md's closing lines ----------
   const closing = `I'm excited about the opportunity to bring my [specific skill] experience to ${company}'s [specific initiative or product]. I'd welcome the chance to discuss how my background in [key area] could contribute to your team's goals. Thank you for considering my application.`;

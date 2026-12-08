@@ -9,7 +9,6 @@ import { Textarea } from "~/components/ui/textarea"
 import { Toggle } from "~/components/ui/toggle"
 import {
   COVER_LETTER_LIMITS,
-  SKILL_CLOSING_WORDS,
   WHY_NOW_REASONS,
   type AboutYou,
   type WhyNowReason,
@@ -176,8 +175,6 @@ function AvoidWords({ value, onChange }: { value: string[]; onChange: (value: st
   const [draft, setDraft] = useState("")
   const has = (word: string) => value.some((w) => w.toLowerCase() === word.toLowerCase())
   const full = value.length >= COVER_LETTER_LIMITS.maxAvoidWords
-  // SKILL.md's closing lines keep their wording: say so for any word they use.
-  const kept = value.filter((w) => SKILL_CLOSING_WORDS.has(w.toLowerCase()))
 
   const add = () => {
     const word = draft.trim().slice(0, COVER_LETTER_LIMITS.avoidWord)
@@ -225,11 +222,6 @@ function AvoidWords({ value, onChange }: { value: string[]; onChange: (value: st
           {t("aboutYou.avoid.addButton")}
         </Button>
       </div>
-      {kept.map((word) => (
-        <p key={word} className="text-xs text-muted-foreground">
-          {t("aboutYou.avoid.closingKept", { word })}
-        </p>
-      ))}
     </Section>
   )
 }

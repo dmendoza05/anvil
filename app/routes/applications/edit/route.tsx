@@ -32,7 +32,6 @@ import {
   getProfile,
   saveAboutYou,
   saveCoverLetterAnswers,
-  bulletNotesByText,
   saveGeneratedCoverLetter,
   saveCoverLetterText,
   clearCoverLetter,
@@ -48,7 +47,7 @@ import { formatDate } from "~/lib/format-date"
 import { matchJob, prioritizeForJob } from "~/lib/job-match"
 import { jobPostingText } from "~/lib/job-posting"
 import { guessApproach } from "~/lib/cover-letter-guess"
-import { asksOnsite, postingRequirements, rankProof } from "~/lib/cover-letter-hints"
+import { asksOnsite, postingRequirements } from "~/lib/cover-letter-hints"
 import { draftCoverLetter } from "~/lib/cover-letter-template"
 
 /**
@@ -111,11 +110,8 @@ export async function loader({ params, request }: Route.LoaderArgs) {
         ? {
             saved: coverLetter,
             aboutYou,
-            /** Each work-history line's context: what the letter's box for it starts with. */
-            notes: bulletNotesByText(profile),
             /** Chips for the questions: the agent's if it saved some for this posting, else rule-based. */
             hints: getCoverLetterHints(app.id),
-            candidates: rankProof(letterResume, posting),
             onsite: asksOnsite(posting),
             requirements: postingRequirements(posting),
             /** For the letter check: phrases copied from the posting or the resume. */

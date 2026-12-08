@@ -18,7 +18,7 @@ import { coverLetterHintsSchema, postingHash, ruleHints, type CoverLetterHints }
 import { splitLetter } from "../cover-letter-check";
 import { jobPostingText } from "../job-posting";
 import { getApplication } from "./applications.server";
-import { getProfile, notesOf, type Profile } from "./profile.server";
+import { getProfile, type Profile } from "./profile.server";
 
 /**
  * Cover letters (one per application, in applications.cover_letter) and the
@@ -158,21 +158,6 @@ export function saveAboutYou(input: unknown): AboutYou {
   return about;
 }
 
-// ---------- bullet notes ----------
-
-/**
- * Each work-history line's context, by its text ("" for none): what the
- * letter's box for that line starts with. The letter never writes it back.
- */
-export function bulletNotesByText(profile: Profile | null): Record<string, string> {
-  const notes: Record<string, string> = {};
-  for (const e of profile?.experience ?? []) {
-    const n = notesOf(e);
-    e.bullets.forEach((b, i) => (notes[b.trim()] = n[i]));
-  }
-  return notes;
-}
-
 // ---------- suggestions ----------
 
 const NO_HINTS = (jobDescription: string): CoverLetterHints => ({
@@ -180,7 +165,6 @@ const NO_HINTS = (jobDescription: string): CoverLetterHints => ({
   source: "rules",
   duties: [],
   gaps: [],
-  bulletLabels: [],
   careerChange: null,
 });
 

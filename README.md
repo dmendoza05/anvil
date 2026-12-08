@@ -37,9 +37,9 @@ no API key to set up.
   - **Before and after** shows your resume and the tailored one side by side, with what
     was added and left out highlighted.
   - **Cover letter** asks five short sets of questions: why this job, your proof, what you
-    bring, gaps and fit, and a line in your own words. Each starts from suggestions you can pick
-    (the job's duties, your best bullets, the requirements your resume doesn't show), with room
-    to answer in your own words; an outline beside them shows which answer feeds which part of
+    bring, gaps and fit, and a line in your own words. You can pick from suggestions
+    (the job's duties, the requirements your resume doesn't show), and you tell your own
+    stories for the body paragraphs; an outline beside them shows which answer feeds which part of
     the letter. With an AI agent, it improves the suggestions on its own when you open the tab.
     The first time, it also asks about you (your voice, why you're looking, a story), which
     every letter reuses. Your answers save as you go. Then **Write with Claude** (or one of your

@@ -1,4 +1,4 @@
-# Architecture
+C# Architecture
 
 How Anvil is put together. For where each file lives, see
 [project-structure.md](project-structure.md).
@@ -57,23 +57,21 @@ like any other issue.
 
 The questionnaire has one step per part of SKILL.md's template: Why this job feeds the opening
 and closing; Your strongest match follows body paragraph 1's
-"Direct Match" formula: which of the posting's requirements to answer, then the experience (a
-resume line, or something not on the resume; lines closest to that requirement come first) and
-what came of it; What else you bring picks another line for
-body paragraph 2 (an additional skill) and the gaps to address; the Write step asks who the
-letter is for. Each picked line has a box for what you did and its result. It
-starts with that bullet's context from Work History, and what's written there stays with the
-letter.
+"Direct Match" formula: which of the posting's requirements to answer, then a box for a time
+you did it; What else you bring asks what the reader should know that the resume doesn't say,
+and which gaps to address; the Write step asks who the letter is for. Both boxes take the
+user's own words, with no resume lines to pick from, and either can be left empty: the agent
+then makes one short point from the resume.
 
 The agent writes each letter in two passes: first by the skill's SKILL.md template, filling its
 parts from the questionnaire (the writing instructions in `app/lib/claude-prompts.ts` say which
-answer feeds which part, and to keep the result but tell what happened rather than copy the
-resume), then a
+answer feeds which part, to tell the user's story, and to use the resume only to support it),
+then a
 polish of the wording with the humanizer (`references/humanizer.md`), matched to the writing
-sample in About you, that keeps the paragraphs, parts, facts and SKILL.md's closing lines. About
+sample in About you, that keeps the paragraphs, parts and facts. About
 you (`app/components/about-you-form.tsx`) is answered once for every letter, and is only about how the user sounds: the writing sample,
 why they're looking now (used only for SKILL.md's career-change and overqualified scenarios),
-and words they'd never use (left out everywhere but SKILL.md's closing lines). The check
+and words they'd never use (left out of the whole letter). The check
 also holds the letter to the template's shape (`app/lib/cover-letter-template-check.ts`): each
 paragraph's sentence count and anything said in two paragraphs. It also flags text copied word for
 word from the resume or the posting (`app/lib/cover-letter-copy-check.ts`), and the words the user would

@@ -1,4 +1,4 @@
-import { recipientParts, type AboutYou, type CoverLetterAnswers, type LinePick } from "~/lib/cover-letter"
+import { recipientParts, type AboutYou, type CoverLetterAnswers } from "~/lib/cover-letter"
 import { useT, type MessageKey } from "~/lib/i18n"
 import type { OutlinePart } from "./steps"
 
@@ -20,7 +20,6 @@ export function LetterOutline({
   aboutYou,
   active,
   name,
-  bulletLabel,
 }: {
   answers: CoverLetterAnswers
   aboutYou: AboutYou | null
@@ -28,12 +27,9 @@ export function LetterOutline({
   active: OutlinePart[]
   /** The sender's name, for the sign-off. */
   name: string
-  bulletLabel: (bullet: string) => string
 }) {
   const t = useT()
   const join = (...parts: (string | null | undefined | false)[]) => parts.filter(Boolean).join(" · ")
-  // A body paragraph's experience: the resume bullet, then what the user wrote about it.
-  const describe = (pick: LinePick | null) => [pick?.bullet ? bulletLabel(pick.bullet) : "", pick?.happened ?? ""]
   // Each part's lines, empty ones dropped.
   const lines = (...all: (string | null | undefined)[]) => all.filter((l): l is string => Boolean(l))
 
@@ -50,9 +46,9 @@ export function LetterOutline({
         answers.foundStory,
       ),
     ),
-    match: answers.match ? lines(...describe(answers.match)) : lines(answers.proofStory),
+    match: lines(answers.match ?? answers.proofStory),
     extra: lines(
-      ...describe(answers.extra),
+      answers.extra,
       join(
         !answers.extra && answers.bringStory,
         ...answers.gaps,

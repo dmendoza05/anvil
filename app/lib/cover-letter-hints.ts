@@ -4,9 +4,8 @@
  *
  * - duties: what the job involves, for "Which parts of the job interest you most?"
  * - gaps: what the posting asks for that the resume doesn't show, required first
- * - proof: the resume's bullets, best evidence first
- * - bulletLabels, careerChange: short chip labels and a "My move from X to Y"
- *   chip, which only the AI pass can write well (rules leave them empty)
+ * - careerChange: a "My move from X to Y" chip, which only the AI pass can
+ *   write well (rules leave it empty)
  *
  * Rules (this file) work without AI, from the posting's sections and the
  * job-match vocabulary. An agent can save better hints for the same posting
@@ -16,11 +15,10 @@
  */
 import { z } from "zod";
 
-import { STOPWORDS, tokens } from "./cover-letter-template-check";
 import type { Profile } from "./db/profile.server";
-import { rankBulletsForJob, termsInLine, type RankedBullet } from "./job-match";
+import { termsInLine } from "./job-match";
 
-export const HINT_LIMITS = { duties: 8, gaps: 8, chip: 120, bulletLabel: 80, bulletLabels: 20 } as const;
+export const HINT_LIMITS = { duties: 8, gaps: 8, chip: 120 } as const;
 
 const chip = (max: number) => z.string().trim().min(1).max(max);
 
@@ -32,11 +30,6 @@ export const coverLetterHintsSchema = z.object({
   gaps: z
     .array(z.object({ label: chip(HINT_LIMITS.chip), level: z.enum(["required", "preferred"]) }))
     .max(HINT_LIMITS.gaps)
-    .default([]),
-  /** Short chip labels for long resume bullets (the full bullet stays the answer). */
-  bulletLabels: z
-    .array(z.object({ bullet: chip(2000), label: chip(HINT_LIMITS.bulletLabel) }))
-    .max(HINT_LIMITS.bulletLabels)
     .default([]),
   /** "My move from QA to engineering", when the profile shows a clear change of field. */
   careerChange: chip(HINT_LIMITS.chip).nullable().default(null),
@@ -200,46 +193,11 @@ export function ruleHints(jobDescription: string, resume: Profile): CoverLetterH
     source: "rules",
     duties,
     gaps: gaps.slice(0, HINT_LIMITS.gaps),
-    bulletLabels: [],
     careerChange: null,
   };
 }
 
-// ---------- proof ----------
-
-/** How many resume lines the body paragraph steps offer. */
-export const PROOF_CHIPS = 6;
-
-/** Every bullet and project description on a resume: what a proof pick or label can name. */
-export function resumeBullets(resume: Profile): string[] {
-  return [
-    ...(resume.experience ?? []).flatMap((e) => e.bullets),
-    ...(resume.projects ?? []).map((p) => p.description ?? ""),
-  ]
-    .map((b) => b.trim())
-    .filter(Boolean);
-}
-
-/**
- * A result the reader can picture: money, a percentage or multiple, "100+", a
- * count of something ("3 products", "40 schools"), or a count word. Not a digit
- * inside a name or range ("K–5", "Python 3", "Q4").
- */
-const HAS_RESULT =
-  /\$\s?\d|(?<![\p{L}\d–-])\d[\d,.]*\s?(%|x\b|\+)|(?<![\p{L}\d–.-])\d[\d,]*\s+(?!(?:am|pm)\b)\p{L}|\b(dozens|hundreds|thousands|millions|doubled|tripled|halved)\b/iu;
-
-/**
- * The resume's bullets for "Which accomplishment should lead?": ones with a
- * result first, then by how well they fit the posting, nudged toward the most
- * recent roles (projects count as recent). Ties keep the resume's order.
- */
-export function rankProof(resume: Profile, jobDescription: string): RankedBullet[] {
-  const recency = (b: RankedBullet) => (b.roleIndex === null ? 0.5 : Math.max(0, 1 - b.roleIndex * 0.5));
-  return rankBulletsForJob(resume, jobDescription)
-    .map((b, order) => ({ b, order, result: HAS_RESULT.test(b.text) ? 1 : 0, fit: b.score + recency(b) }))
-    .sort((x, y) => y.result - x.result || y.fit - x.fit || x.order - y.order)
-    .map(({ b }) => b);
-}
+// ---------- requirements ----------
 
 /** A requirement about schooling: real, but not what a paragraph about experience answers. */
 const EDUCATION = /\b(bachelor|master['’]?s|ph\.?d|degree|diploma|b\.?s\.?c?\b|m\.?s\.?c\b)/i;
@@ -253,47 +211,6 @@ export function postingRequirements(jobDescription: string): string[] {
     .filter((s) => s.kind === "required")
     .sort((a, b) => Number(EDUCATION.test(a.text)) - Number(EDUCATION.test(b.text)));
   return [...new Set(lines.map((s) => shortenDuty(s.text, 160)))].slice(0, HINT_LIMITS.duties);
-}
-
-/** Words requirements are padded with: sharing one says nothing about a line. */
-const REQUIREMENT_FILLER = new Set(
-  "ability able create creating development experience experienced familiarity framework knowledge proficiency proficient related skill strong such tool understanding use used using work working year".split(
-    " ",
-  ),
-);
-
-/** A text's telling words, singular. */
-function tellingWords(text: string): Set<string> {
-  return new Set(
-    tokens(text)
-      .map((t) => t.word.replace(/(?<=\w{3})s$/, ""))
-      .filter((w) => w.length > 2 && !STOPWORDS.has(w) && !REQUIREMENT_FILLER.has(w)),
-  );
-}
-
-/**
- * The resume lines for one requirement, closest first: lines naming its skills,
- * then lines from a role whose technologies list them, then lines sharing its
- * words. Ties keep the order given. `matched` counts the lines with any of
- * these, which come first.
- */
-export function rankForNeed(
-  candidates: RankedBullet[],
-  need: string | null,
-  resume: Profile,
-): { lines: RankedBullet[]; matched: number } {
-  if (!need) return { lines: candidates, matched: 0 };
-  const terms = new Set(termsInLine(need, resume).map((t) => t.term));
-  const words = tellingWords(need);
-  const hits = (text: string) => termsInLine(text, resume).filter((t) => terms.has(t.term)).length;
-  const scored = candidates.map((line, order) => {
-    const role = line.roleIndex === null ? null : resume.experience?.[line.roleIndex];
-    const shared = [...tellingWords(line.text)].filter((w) => words.has(w)).length;
-    const score = hits(line.text) * 4 + hits((role?.technologies ?? []).join(", ")) * 2 + shared;
-    return { line, order, score };
-  });
-  scored.sort((a, b) => b.score - a.score || a.order - b.order);
-  return { lines: scored.map((s) => s.line), matched: scored.filter((s) => s.score > 0).length };
 }
 
 /** The posting asks for on-site or hybrid work, so "Mention where you'd work?" is worth asking. */

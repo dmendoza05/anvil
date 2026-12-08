@@ -11,7 +11,7 @@
  * Shared by the check_cover_letter tool and the letter editor in the app.
  * Relative imports only: the MCP server loads this outside Vite.
  */
-import { COVER_LETTER_LIMITS, SKILL_CLOSING_LINES } from "./cover-letter";
+import { COVER_LETTER_LIMITS } from "./cover-letter";
 import { copyFindings, type CopySources } from "./cover-letter-copy-check";
 import { sentences, templateFindings, type TemplateFinding } from "./cover-letter-template-check";
 import type { Finding, Severity } from "./resume-check";
@@ -30,22 +30,7 @@ export type LetterContext = {
   avoidWords?: string[];
 };
 
-/** SKILL.md's closing lines as patterns: their bracketed parts match anything. */
-const CLOSING_PATTERNS = SKILL_CLOSING_LINES.map(
-  (line) =>
-    new RegExp(
-      "^" +
-        line
-          .replace(/[’]/g, "'")
-          .split(/\[[^\]]*\]/)
-          .map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
-          .join(".+") +
-        "$",
-      "i",
-    ),
-);
-
-/** Where the letter uses a word the user would never use, except in SKILL.md's closing lines, which keep their wording. */
+/** Where the letter uses a word the user would never use. */
 export function avoidWordFindings(paragraphs: string[], words: string[]): TemplateFinding[] {
   const found: TemplateFinding[] = [];
   for (const word of words) {
@@ -57,7 +42,6 @@ export function avoidWordFindings(paragraphs: string[], words: string[]): Templa
       for (const sentence of sentences(paragraph)) {
         const match = sentence.match(re);
         if (!match) continue;
-        if (CLOSING_PATTERNS.some((p) => p.test(sentence.trim().replace(/[’]/g, "'")))) continue;
         found.push({
           rule: "Your words",
           note: { id: "avoidWord", vars: { word: match[0] } },

@@ -24,7 +24,7 @@ export const COVER_LETTER_LIMITS = {
   story: 600,
   /** About you: a few sentences the user wrote, for the letter to copy their style. */
   writingSample: 1500,
-  /** What happened behind a resume line: as long as the bullet context it can start from. */
+  /** A body paragraph's story. */
   happened: 2000,
   /** A resume line picked as proof: as long as a project description can be. */
   bullet: 2000,
@@ -92,27 +92,6 @@ const optionalText = (max: number) =>
     .transform((v) => v || null);
 
 /**
- * SKILL.md's closing lines ("Strong Closing Example"), which the letter keeps as
- * they are. Words the user would never use still appear in these lines.
- */
-export const SKILL_CLOSING_LINES = [
-  "I'm excited about the opportunity to bring my [specific skill] experience to [Company]'s [specific initiative or product].",
-  "I'd welcome the chance to discuss how my background in [key area] could contribute to your team's goals.",
-  "Thank you for considering my application.",
-] as const;
-
-/** The words the closing lines are built from, lowercased: "excited", "opportunity", "welcome"… */
-export const SKILL_CLOSING_WORDS: ReadonlySet<string> = new Set(
-  SKILL_CLOSING_LINES.flatMap(
-    (line) =>
-      line
-        .replace(/\[[^\]]*\]/g, " ")
-        .toLowerCase()
-        .match(/[a-z]+/g) ?? [],
-  ).filter((w) => w.length > 4),
-);
-
-/**
  * Answered once and reused in every letter: how the user sounds, not what
  * they did (that's the resume and its bullet notes). Kept apart from the
  * profile, so it never prints on a resume.
@@ -152,17 +131,6 @@ export const BRING_KINDS = ["past-field", "side-project", "people", "hard-lesson
 export const ONSITE = ["local", "relocate", "omit"] as const;
 
 /**
- * The experience for a body paragraph, with what happened: a resume line, or
- * (bullet null) something that isn't on the resume. For a line in the work
- * history, `happened` starts as that bullet's context, and stays with the
- * letter: Work History isn't changed.
- */
-const linePickSchema = z.object({
-  bullet: optionalText(COVER_LETTER_LIMITS.bullet),
-  happened: optionalText(COVER_LETTER_LIMITS.happened),
-});
-
-/**
  * The questionnaire's answers for one application, one group per part of
  * SKILL.md's template. Everything is optional until the letter is written.
  */
@@ -177,11 +145,11 @@ const answersObject = z.object({
   // 2. Your strongest match: body paragraph 1, [Their Need] + [Your Experience] + [Result]
   /** The requirement they chose to answer; null: the posting's primary one. */
   need: optionalText(COVER_LETTER_LIMITS.shortAnswer),
-  match: linePickSchema.nullable().default(null),
-  // 3. What else you bring: body paragraph 2, another skill, the gaps and on-site work
-  extra: linePickSchema.nullable().default(null),
-  /** The body paragraph steps they've moved past: until then, the lines there are only suggestions. */
-  accepted: z.array(z.enum(["match", "extra"])).default([]),
+  /** A time they did what `need` asks for, in their own words; null: take a point from the resume. */
+  match: optionalText(COVER_LETTER_LIMITS.happened),
+  // 3. What else you bring: body paragraph 2, another story, the gaps and on-site work
+  /** What they should know that the resume doesn't say, in their own words. */
+  extra: optionalText(COVER_LETTER_LIMITS.happened),
   // Older questionnaires: the story and a detail behind the first pick, and what they bring.
   proofStory: optionalText(COVER_LETTER_LIMITS.answer),
   proofDetail: optionalText(COVER_LETTER_LIMITS.answer),
@@ -205,23 +173,21 @@ const answersObject = z.object({
 });
 
 /**
- * Answers saved while the proof was one ordered list of picks: its first
- * resume line becomes body 1's match, the second body 2's extra.
+ * Answers saved while the body paragraphs were resume lines with "What
+ * happened?" (one ordered list of picks at first): what the user wrote is kept
+ * as their story, and the picked line is dropped.
  */
-function upgradeProof(raw: unknown): unknown {
-  if (!raw || typeof raw !== "object" || !("proof" in raw) || "match" in raw || "extra" in raw) return raw;
-  const { proof, ...rest } = raw as { proof: unknown };
-  const lines = (Array.isArray(proof) ? proof : []).flatMap((p) =>
-    p && typeof p === "object" && typeof (p as { bullet?: unknown }).bullet === "string"
-      ? [{ bullet: (p as { bullet: string }).bullet, happened: (p as { happened?: unknown }).happened ?? null }]
-      : [],
-  );
-  return { ...rest, match: lines[0] ?? null, extra: lines[1] ?? null };
+function upgradePicks(raw: unknown): unknown {
+  if (!raw || typeof raw !== "object") return raw;
+  const { proof, ...answers } = raw as Record<string, unknown>;
+  const story = (pick: unknown) =>
+    pick && typeof pick === "object" ? ((pick as { happened?: unknown }).happened ?? null) : pick;
+  const [first, second] = Array.isArray(proof) ? proof : [];
+  return { ...answers, match: story(answers.match ?? first), extra: story(answers.extra ?? second) };
 }
 
-export const coverLetterAnswersSchema = z.preprocess(upgradeProof, answersObject);
+export const coverLetterAnswersSchema = z.preprocess(upgradePicks, answersObject);
 
-export type LinePick = z.infer<typeof linePickSchema>;
 export type BringPick = z.infer<typeof coverLetterAnswersSchema>["bring"][number];
 
 /** "Jane Doe, Engineering Manager" → name and title. */
@@ -244,7 +210,6 @@ function upgradeAnswers(old: Record<string, unknown>): unknown {
   return {
     foundVia: product ? "used-product" : why ? "other" : null,
     foundStory: [why, product].filter((v): v is string => Boolean(v)).map((v) => (/[.!?]$/.test(v) ? v : `${v}.`)).join(" ") || null,
-    proof: Array.isArray(old.strengths) ? old.strengths.filter((b) => str(b)).map((bullet) => ({ bullet })) : [],
     gaps: gaps.map((g) => str(g.keyword)).filter(Boolean),
     gapsHow:
       gaps
@@ -263,11 +228,11 @@ export function parseAnswers(raw: unknown): CoverLetterAnswers | null {
   return parsed.success ? withProofStory(parsed.data) : null;
 }
 
-/** The story and detail an older questionnaire asked for, moved into the match's "What happened?". */
+/** The story and detail an older questionnaire asked for, moved into body 1's story. */
 function withProofStory(a: CoverLetterAnswers): CoverLetterAnswers {
   const told = [a.proofStory, a.proofDetail].filter(Boolean).join(" ");
-  if (!told || !a.match || a.match.happened) return a;
-  return { ...a, match: { ...a.match, happened: told.slice(0, COVER_LETTER_LIMITS.happened) }, proofStory: null, proofDetail: null };
+  if (!told || a.match) return a;
+  return { ...a, match: told.slice(0, COVER_LETTER_LIMITS.happened), proofStory: null, proofDetail: null };
 }
 
 /** What an agent (or the template) produces. */

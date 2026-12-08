@@ -1,20 +1,18 @@
-import { useId, useMemo } from "react"
+import { useId } from "react"
 
 import { Field } from "~/components/resume-section/entry-card"
 import { Input } from "~/components/ui/input"
 import { Textarea } from "~/components/ui/textarea"
 import { Toggle } from "~/components/ui/toggle"
-import { COVER_LETTER_LIMITS, FOUND_VIA, ONSITE, type CoverLetterAnswers, type LinePick } from "~/lib/cover-letter"
-import { rankForNeed, type GapHint } from "~/lib/cover-letter-hints"
-import type { Profile } from "~/lib/db/profile.server"
+import { COVER_LETTER_LIMITS, FOUND_VIA, ONSITE, type CoverLetterAnswers } from "~/lib/cover-letter"
+import type { GapHint } from "~/lib/cover-letter-hints"
 import { useT } from "~/lib/i18n"
-import { LinePicker, pickLine, type LineSource } from "./line-pick"
 
 /**
  * The questionnaire's screens (About you lives elsewhere), one per part of
  * SKILL.md's template: the opening (Why this job), body paragraph 1 (Your
- * strongest match) and body paragraph 2 (What else you bring). Questions offer
- * what Anvil suggests, with a box for the user's own words.
+ * strongest match) and body paragraph 2 (What else you bring). The body
+ * paragraphs ask for the user's own stories, without resume lines to lean on.
  */
 
 type StepProps = {
@@ -91,6 +89,7 @@ const FIELD = "rounded-[10px] border-input bg-transparent dark:bg-input/30"
 
 function TextBox({
   label,
+  hint,
   value,
   onChange,
   placeholder,
@@ -98,24 +97,35 @@ function TextBox({
   max = COVER_LETTER_LIMITS.answer,
 }: {
   label: string
+  /** Stays in view under the label while they type. */
+  hint?: string
   value: string | null
   onChange: (value: string | null) => void
   placeholder?: string
   rows?: number
   max?: number
 }) {
+  const hintId = useId()
   return (
     <Field label={label}>
       {(id) => (
-        <Textarea
-          id={id}
-          rows={rows}
-          maxLength={max}
-          placeholder={placeholder}
-          value={value ?? ""}
-          onChange={(e) => onChange(e.target.value || null)}
-          className={FIELD}
-        />
+        <>
+          {hint && (
+            <p id={hintId} className="text-sm text-muted-foreground">
+              {hint}
+            </p>
+          )}
+          <Textarea
+            id={id}
+            aria-describedby={hint ? hintId : undefined}
+            rows={rows}
+            maxLength={max}
+            placeholder={placeholder}
+            value={value ?? ""}
+            onChange={(e) => onChange(e.target.value || null)}
+            className={FIELD}
+          />
+        </>
       )}
     </Field>
   )
@@ -178,99 +188,55 @@ export function WhyStep({ answers, onChange, company, duties }: StepProps & { co
 
 /**
  * Body paragraph 1, SKILL.md's "Direct Match": [Their Need] + [Your Exact
- * Experience] + [Specific Result], asked in that order.
+ * Experience] + [Specific Result]: the need, then their story of meeting it.
  */
 export function MatchStep({
   answers,
   onChange,
-  source,
   requirements,
   duties,
-  resume,
-}: StepProps & { source: LineSource; requirements: string[]; duties: string[]; resume: Profile }) {
+}: StepProps & { requirements: string[]; duties: string[] }) {
   const t = useT()
-  const experienceId = useId()
   // A posting with no requirements section still has duties to answer.
   const needs = requirements.length > 0 ? requirements : duties
   const chips = withPicked(
     needs.map((n) => ({ value: n, label: n })),
     answers.need ? [answers.need] : [],
   )
-  // The lines closest to the chosen requirement come first.
-  const ranked = useMemo(
-    () => rankForNeed(source.candidates, answers.need, resume),
-    [source.candidates, answers.need, resume],
-  )
-
-  /** Sets body 1's experience. Taking body 2's line swaps the two, so neither's text is lost. */
-  const setMatch = (match: LinePick | null, patch: Partial<CoverLetterAnswers> = {}) => {
-    if (match?.bullet && match.bullet === answers.extra?.bullet) {
-      onChange({ ...patch, match: answers.extra, extra: answers.match?.bullet ? answers.match : null })
-    } else {
-      onChange({ ...patch, match })
-    }
-  }
-
-  /** A new requirement also changes the suggested line, unless the user picked or wrote their own. */
-  const chooseNeed = (need: string | null) => {
-    const { bullet, happened } = answers.match ?? {}
-    const suggested =
-      bullet && bullet === ranked.lines[0]?.text && (!happened || happened === source.notes[bullet.trim()])
-    const next = rankForNeed(source.candidates, need, resume)
-    if (suggested && next.matched > 0 && next.lines[0].text !== bullet) {
-      setMatch(pickLine(next.lines[0].text, source.notes), { need })
-    } else {
-      onChange({ need })
-    }
-  }
   return (
     <div className="flex flex-col gap-6">
-      <p className="text-sm text-muted-foreground">{t("coverLetter.match.intro")}</p>
       {chips.length > 0 && (
         <ChipGroup
           single
           label={t(requirements.length > 0 ? "coverLetter.match.need" : "coverLetter.match.needDuty")}
           chips={chips}
           picked={answers.need ? [answers.need] : []}
-          onChange={([need]) => chooseNeed(need ?? null)}
+          onChange={([need]) => onChange({ need: need ?? null })}
         />
       )}
-      <section aria-labelledby={experienceId} className="flex flex-col gap-3">
-        <h3 id={experienceId} className="text-sm font-medium">
-          {t("coverLetter.match.experience")}
-        </h3>
-        {answers.need && source.candidates.length > 0 && (
-          <p aria-live="polite" className="-mt-2 text-sm text-muted-foreground">
-            {t(ranked.matched > 0 ? "coverLetter.match.closestFirst" : "coverLetter.match.noneMention")}
-          </p>
-        )}
-        <LinePicker
-          allowOwn
-          value={answers.match}
-          onChange={(match) => setMatch(match)}
-          source={{ ...source, candidates: ranked.lines }}
-          exclude={null}
-          empty={t(source.candidates.length ? "coverLetter.line.empty" : "coverLetter.match.nothing")}
-          resultHint={t("coverLetter.match.resultHint")}
-        />
-      </section>
+      <TextBox
+        label={t(chips.length > 0 ? "coverLetter.match.story" : "coverLetter.match.storyNoPick")}
+        hint={t("coverLetter.match.storyHint")}
+        rows={6}
+        max={COVER_LETTER_LIMITS.happened}
+        value={answers.match}
+        onChange={(match) => onChange({ match })}
+      />
     </div>
   )
 }
 
 /**
- * Body paragraph 2, SKILL.md's "Broader Value + Gap Handling": another skill
- * they'd want, then the gaps the user chooses to address, and on-site work.
+ * Body paragraph 2, SKILL.md's "Broader Value + Gap Handling": what the resume
+ * doesn't say, then the gaps the user chooses to address, and on-site work.
  */
 export function ExtraStep({
   answers,
   onChange,
-  source,
   gaps,
   onsite,
-}: StepProps & { source: LineSource; gaps: GapHint[]; onsite: boolean }) {
+}: StepProps & { gaps: GapHint[]; onsite: boolean }) {
   const t = useT()
-  const skillId = useId()
   const chips = withPicked(
     gaps.map((g) => ({
       value: g.label,
@@ -282,22 +248,13 @@ export function ExtraStep({
   return (
     <div className="flex flex-col gap-6">
       <p className="text-sm text-muted-foreground">{t("coverLetter.extra.intro")}</p>
-      <section aria-labelledby={skillId} className="flex flex-col gap-3">
-        <div className="flex flex-col gap-1">
-          <h3 id={skillId} className="text-sm font-medium">
-            {t("coverLetter.extra.skill")}
-          </h3>
-          <p className="text-sm text-muted-foreground">{t("coverLetter.extra.skillHint")}</p>
-        </div>
-        <LinePicker
-          value={answers.extra}
-          onChange={(extra) => onChange({ extra })}
-          source={source}
-          exclude={answers.match?.bullet ?? null}
-          empty={t("coverLetter.extra.empty")}
-          resultHint={t("coverLetter.extra.resultHint")}
-        />
-      </section>
+      <TextBox
+        label={t("coverLetter.extra.story")}
+        rows={4}
+        max={COVER_LETTER_LIMITS.happened}
+        value={answers.extra}
+        onChange={(extra) => onChange({ extra })}
+      />
       <div className="flex flex-col gap-6 border-t pt-5">
         {chips.length > 0 ? (
           <div className="flex flex-col gap-3">

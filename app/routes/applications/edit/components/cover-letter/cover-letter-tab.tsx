@@ -4,10 +4,9 @@ import { useFetcher } from "react-router"
 import { aboutIsEmpty, AboutYouFields, EMPTY_ABOUT_YOU } from "~/components/about-you-form"
 import { Button } from "~/components/ui/button"
 import { EMPTY_ANSWERS, type AboutYou, type CoverLetter, type CoverLetterAnswers } from "~/lib/cover-letter"
-import { rankForNeed, type CoverLetterHints } from "~/lib/cover-letter-hints"
+import type { CoverLetterHints } from "~/lib/cover-letter-hints"
 import type { Profile } from "~/lib/db/profile.server"
 import { useT } from "~/lib/i18n"
-import type { RankedBullet } from "~/lib/job-match"
 import { GenerateLetter } from "./generate-letter"
 import { LetterEditor } from "./letter-editor"
 import type { Sender } from "./letter-export"
@@ -15,9 +14,7 @@ import { LetterOutline } from "./letter-outline"
 import { SuggestionsRun } from "./suggestions-run"
 import { unaddressedGaps } from "~/lib/cover-letter-check"
 import { resumeLinesOf } from "~/lib/cover-letter-copy-check"
-
-import { pickLine, type LineSource } from "./line-pick"
-import { firstStep, matchAnswered, stepAnswered, stepsFor, thinParts, whyAnswered, type StepId } from "./steps"
+import { firstStep, stepAnswered, stepsFor, thinParts, whyAnswered, type StepId } from "./steps"
 import { ExtraStep, MatchStep, WhoFor, WhyStep } from "./wizard-steps"
 
 /** What the page's loader prepares for the Cover letter tab. */
@@ -26,11 +23,7 @@ export type CoverLetterSetup = {
   aboutYou: AboutYou | null
   /** The posting's requirements: what body paragraph 1 can answer. */
   requirements: string[]
-  /** Each work-history line's context, by its text: what its box starts with. */
-  notes: Record<string, string>
-  /** Resume lines for the body paragraphs, best evidence first. */
-  candidates: RankedBullet[]
-  /** Chips for the questions: the job's duties and gaps, short bullet labels. */
+  /** Chips for the questions: the job's duties and gaps. */
   hints: CoverLetterHints | null
   /** The posting mentions working on site or hybrid. */
   onsite: boolean
@@ -121,20 +114,10 @@ export function CoverLetterTab({
     [company, role, requiredGaps, answers.gaps, setup.resume, setup.jobDescription, about.avoidWords],
   )
 
-  const labels = useMemo(
-    () => new Map((setup.hints?.bulletLabels ?? []).map((l) => [l.bullet, l.label])),
-    [setup.hints],
-  )
-  const bulletLabel = (bullet: string) => labels.get(bullet) ?? bullet
-  const lines: LineSource = useMemo(
-    () => ({ candidates: setup.candidates, labels, notes: setup.notes }),
-    [setup.candidates, labels, setup.notes],
-  )
-
   const index = steps.findIndex((s) => s.id === step)
   const current = steps[index]
   const last = index === steps.length - 1
-  const ready = whyAnswered(answers) && matchAnswered(answers)
+  const ready = whyAnswered(answers)
 
   const change = (patch: Partial<CoverLetterAnswers>) => setAnswers((a) => ({ ...a, ...patch }))
 
@@ -190,28 +173,11 @@ export function CoverLetterTab({
 
   function goTo(next: StepId, from = answers) {
     const i = steps.findIndex((s) => s.id === next)
-    // Moving past a body paragraph's step accepts what's there.
-    const passed = (["match", "extra"] as const).filter(
-      (id) => !from.accepted.includes(id) && steps.findIndex((s) => s.id === id) < i,
-    )
-    const updated = passed.length ? { ...from, accepted: [...from.accepted, ...passed] } : from
-    setAnswers(updated)
-    save(updated)
+    setAnswers(from)
+    save(from)
     setStep(next)
     setFurthest((f) => Math.max(f, i))
     setScrollUp(true)
-  }
-
-  /** Skipping leaves out a suggested line the user never accepted, changed or added to. */
-  function skip(next: StepId) {
-    const { bullet, happened } = answers.extra ?? {}
-    const untouched =
-      step === "extra" &&
-      !answers.accepted.includes("extra") &&
-      bullet &&
-      bullet === firstAnswers(setup).extra?.bullet &&
-      (!happened || happened === setup.notes[bullet.trim()])
-    goTo(next, untouched ? { ...answers, extra: null } : answers)
   }
 
   // Start over deleted the letter and the answers: start afresh.
@@ -271,12 +237,8 @@ export function CoverLetterTab({
               s.id === "about-you"
                 ? !aboutIsEmpty(about)
                 : stepAnswered(s.id, answers)
-            // Body paragraphs start with suggested lines: those count once accepted, or used in a letter.
-            const done =
-              answered &&
-              ((s.id !== "match" && s.id !== "extra") || answers.accepted.includes(s.id) || Boolean(setup.saved?.letter))
             // Solid once done; hollow for a step passed without answers, so skipped ones stand out.
-            const bar = done
+            const bar = answered
               ? "bg-primary"
               : here
                 ? "bg-primary/30"
@@ -337,17 +299,14 @@ export function CoverLetterTab({
             <MatchStep
               answers={answers}
               onChange={change}
-              source={lines}
               requirements={setup.requirements}
               duties={setup.hints?.duties ?? []}
-              resume={setup.resume}
             />
           )}
           {step === "extra" && (
             <ExtraStep
               answers={answers}
               onChange={change}
-              source={lines}
               gaps={setup.hints?.gaps ?? []}
               onsite={setup.onsite}
             />
@@ -391,7 +350,7 @@ export function CoverLetterTab({
                 {(skipping || !current.required) && (
                   <button
                     type="button"
-                    onClick={() => skip(nextStep.id)}
+                    onClick={() => goTo(nextStep.id)}
                     className="text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
                   >
                     {skipping ? t("coverLetter.skipForNow") : t("coverLetter.skipStep")}
@@ -414,7 +373,6 @@ export function CoverLetterTab({
             aboutYou={about}
             active={current.feeds}
             name={setup.sender.name}
-            bulletLabel={bulletLabel}
           />
         </div>
       </div>
@@ -422,20 +380,9 @@ export function CoverLetterTab({
   )
 }
 
-/**
- * A fresh start, with their context: for body paragraph 1 the line closest to
- * the first requirement, for body paragraph 2 the best other line.
- */
+/** A fresh start: the first requirement chosen, the boxes empty. */
 function firstAnswers(setup: CoverLetterSetup): CoverLetterAnswers {
-  const need = setup.requirements[0] ?? null
-  const best = rankForNeed(setup.candidates, need, setup.resume).lines[0]
-  const next = setup.candidates.find((c) => c.text !== best?.text)
-  return {
-    ...EMPTY_ANSWERS,
-    need,
-    match: best ? pickLine(best.text, setup.notes) : null,
-    extra: next ? pickLine(next.text, setup.notes) : null,
-  }
+  return { ...EMPTY_ANSWERS, need: setup.requirements[0] ?? null }
 }
 
 /** Saved answers, with the first requirement if none is chosen. */

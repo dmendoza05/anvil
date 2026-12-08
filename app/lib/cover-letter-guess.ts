@@ -41,11 +41,15 @@ export function guessApproach(
     stage: startup > enterprise ? "startup" : enterprise > startup ? "enterprise" : null,
     // Career change and overqualified need judgment the agent (or the user) makes.
     scenario: matchScore !== null && matchScore < 40 ? "underqualified" : "standard",
+    // The first that applies. Finding the posting is no link to the company, and
+    // nothing asks for a view on their market, so never "industry-insight".
     opening: answers.referral
       ? "mutual-connection"
-      : answers.foundStory || answers.foundVia
+      : answers.foundVia !== "posting" && (answers.foundVia || answers.foundStory)
         ? "company-knowledge"
-        : "achievement",
+        : answers.roleParts.length && answers.match
+          ? "problem-solver"
+          : "achievement",
   };
   return guess;
 }
