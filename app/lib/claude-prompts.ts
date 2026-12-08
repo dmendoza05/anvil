@@ -29,7 +29,7 @@ export function importResumePrompt(): string {
     "",
     "1. Read the imported text with get_resume_import. If there is none, tell me to upload a resume on the Resume page (or paste my resume here) and stop.",
     "2. Read my current profile with get_profile. It may be empty or partly filled in; keep anything I already entered unless the resume clearly has a newer version.",
-    "3. Build the complete profile from the resume: contact details, headline, summary, skill groups, every position (title, company, location, dates, accomplishments as separate bullets, technologies), projects, education and spoken languages. Copy facts exactly; don't invent, embellish or 'improve' anything. Fix only obvious text-extraction problems (broken lines, stray characters), and write dates as month and year, with \"Present\" for a current role.",
+    "3. Build the complete profile from the resume: contact details, headline, summary, skill groups, every position (title, company, location, dates, accomplishments as separate bullets, technologies), projects, education, and spoken languages as a \"Languages\" section in customSections (one entry per language, its level as the subtitle). Copy facts exactly; don't invent, embellish or 'improve' anything. Fix only obvious text-extraction problems (broken lines, stray characters), and write dates as month and year, with \"Present\" for a current position.",
     "4. Save it with update_profile, then call finish_resume_import.",
     "5. Run check_resume. Give me a short summary of what you imported, anything you couldn't read or weren't sure about, and how many checklist issues it found. Suggest /mcp__anvil__improve_resume to work on them.",
   ].join("\n")
@@ -47,7 +47,7 @@ export function tailorResumePrompt(application: string, estimates = false): stri
     "3. Extract the posting's requirements: required and preferred technologies, domain keywords, seniority signals (mentoring, architecture, cross-team work).",
     "4. Map each requirement to where my profile shows it. Where a skill I list isn't in any bullet, work it into the most relevant one, but only if the bullet's facts already support it. My skill explanations and the context on my bullets (bulletNotes in get_profile) count as facts from me: use them to find and word that support.",
     "5. Build the Skills section from my skill list (get_skills), the list I keep on Anvil's Skills page. Pick the groups and skills this job needs and lead with the most relevant group; among the skills the posting asks for, put the ones I rated highest first, and leave out ones I rated 1-2 unless the posting requires them. You may reword a skill to the posting's term when it's the same thing (\"Postgres\" as \"PostgreSQL\"), or make it more specific when my context backs it up (\"AWS (S3, Lambda)\"). Add a skill that isn't on my list only when my experience or context clearly shows it, and tell me which ones you added.",
-    "6. Reorder rather than rewrite: put the most relevant bullets first in each role, use the posting's terminology where it truthfully describes what I did, and trim roles and projects that don't help. Adjust the headline to the role.",
+    "6. Reorder rather than rewrite: put the most relevant bullets first in each position, use the posting's terminology where it truthfully describes what I did, and trim positions and projects that don't help. Adjust the headline to the role.",
     `7. Never add experience, employers or dates I don't have, or technologies my profile and skill context don't show. ${numbersRule(estimates)}`,
     "8. Run check_resume on your draft (pass it as `resume`) and fix what it finds where the facts allow. Run match_job with the draft too. Never add a keyword just to raise the score.",
     "9. Show me what you changed and why, any numbers you estimated, the keyword score before and after, and the posting's requirements my profile doesn't cover. Then save with save_tailored_resume.",
@@ -135,9 +135,9 @@ export function improveResumePrompt(estimates = false): string {
     "",
     "1. Read my profile with get_profile and run check_resume.",
     "2. Give me a short review: the 3-5 changes that would help most, then the checklist findings grouped by section.",
-    "3. Before rewriting, ask me what you need and can't know, role by role: the industry or domain, what kind of data or users the system had, the scale (users, requests, records, team size), and results I can quantify. Ask a few questions at a time, starting with my most recent role.",
+    "3. Before rewriting, ask me what you need and can't know, position by position: the industry or domain, what kind of data or users the system had, the scale (users, requests, records, team size), and results I can quantify. Ask a few questions at a time, starting with my most recent position.",
     `4. Rewrite the bullets with the XYZ formula (action verb + what + technical context + impact), using only what's in my profile (including the context on my bullets, bulletNotes) or what I told you. ${numbersRule(estimates)}`,
-    "5. Show me the before and after for each role and wait for my OK before saving.",
+    "5. Show me the before and after for each position and wait for my OK before saving.",
     "6. Save with update_profile, run check_resume again, and tell me what's left.",
     "",
     "Leave my skill list as it is (send the skills back exactly as get_profile returned them): I manage it on Anvil's Skills page. Suggest changes to it instead, and make them only if I ask.",
@@ -164,18 +164,18 @@ export function writeBulletPrompt(
   flagged: string[] = [],
 ): string {
   return [
-    `Help me write a bullet for my ${role} role on my Anvil resume.`,
+    `Help me write a bullet for my ${role} position on my Anvil resume.`,
     "",
     draft
       ? `Here's my draft:\n\n"${draft}"`
       : "I haven't written it yet. Ask me what I did that's worth a bullet.",
     ...(context ? ["", `My context on it (facts from me, not for the resume itself):\n\n"${context}"`] : []),
     ...(flagged.length > 0 ? ["", "Anvil's resume check flags this in it; fix these:", ...flagged.map((m) => `- ${m}`)] : []),
-    ...(others.length > 0 ? ["", "The role's other bullets, so we don't repeat them:", ...others.map((b) => `- ${b}`)] : []),
+    ...(others.length > 0 ? ["", "The position's other bullets, so we don't repeat them:", ...others.map((b) => `- ${b}`)] : []),
     "",
-    `Follow ${SKILL}/references/bullet-writing-guide.md: action verb + what + technical context + impact. Read my profile with get_profile and my skill context with get_skills for facts about this role.`,
+    `Follow ${SKILL}/references/bullet-writing-guide.md: action verb + what + technical context + impact. Read my profile with get_profile and my skill context with get_skills for facts about this position.`,
     `Use only those facts and what I tell you. Ask me for anything you need (the domain, the scale, a result I can quantify). ${numbersRule(estimates)}`,
-    "Give me 2-3 options. Don't save anything: I'm editing this role in Anvil and will paste the one I pick.",
+    "Give me 2-3 options. Don't save anything: I'm editing this position in Anvil and will paste the one I pick.",
   ].join("\n")
 }
 

@@ -25,7 +25,16 @@ type ExperienceDraft = {
 }
 type SkillDraft = { label: string; items: string }
 type ProjectDraft = { name: string; description: string; url: string; technologies: string }
-type EducationDraft = { institution: string; degree: string; location: string; date: string }
+type EducationDraft = {
+  institution: string
+  degree: string
+  location: string
+  date: string
+  gpa: string
+  honors: string
+  minor: string
+  coursework: string
+}
 
 type Draft = {
   name: string
@@ -38,7 +47,6 @@ type Draft = {
   summary: string
   experience: ExperienceDraft[]
   skills: SkillDraft[]
-  languages: string
   projects: ProjectDraft[]
   education: EducationDraft[]
 }
@@ -46,7 +54,16 @@ type Draft = {
 const emptyExperience: ExperienceDraft = { company: "", title: "", location: "", start: "", end: "", bullets: "", technologies: "", skillsLabel: "" }
 const emptySkill: SkillDraft = { label: "", items: "" }
 const emptyProject: ProjectDraft = { name: "", description: "", url: "", technologies: "" }
-const emptyEducation: EducationDraft = { institution: "", degree: "", location: "", date: "" }
+const emptyEducation: EducationDraft = {
+  institution: "",
+  degree: "",
+  location: "",
+  date: "",
+  gpa: "",
+  honors: "",
+  minor: "",
+  coursework: "",
+}
 
 function toDraft(p: Partial<Profile>): Draft {
   return {
@@ -73,7 +90,6 @@ function toDraft(p: Partial<Profile>): Draft {
     skills: p.skills?.length
       ? p.skills.map((s) => ({ label: s.label, items: s.items.join(", ") }))
       : [emptySkill],
-    languages: (p.languages ?? []).join(", "),
     projects: p.projects?.length
       ? p.projects.map((pr) => ({
           name: pr.name,
@@ -88,6 +104,10 @@ function toDraft(p: Partial<Profile>): Draft {
           degree: ed.degree ?? "",
           location: ed.location ?? "",
           date: ed.date ?? "",
+          gpa: ed.gpa ?? "",
+          honors: ed.honors ?? "",
+          minor: ed.minor ?? "",
+          coursework: (ed.coursework ?? []).join(", "),
         }))
       : [emptyEducation],
   }
@@ -119,7 +139,6 @@ function fromDraft(d: Draft): Profile {
       skillsLabel: opt(e.skillsLabel),
     })),
     skills: d.skills.filter((s) => !isBlank(s)).map((s) => ({ label: s.label.trim(), items: list(s.items, ",") })),
-    languages: list(d.languages, ","),
     projects: d.projects.filter((p) => !isBlank(p)).map((p) => ({
       name: p.name.trim(),
       description: opt(p.description),
@@ -131,6 +150,10 @@ function fromDraft(d: Draft): Profile {
       degree: opt(ed.degree),
       location: opt(ed.location),
       date: opt(ed.date),
+      gpa: opt(ed.gpa),
+      honors: opt(ed.honors),
+      minor: opt(ed.minor),
+      coursework: list(ed.coursework, ","),
     })),
   }
 }
@@ -159,7 +182,13 @@ export function ProfileEditor({
   onChange?: (profile: Profile) => void
 }) {
   const [draft, setDraft] = useState(() => toDraft(initial))
-  const profile = useMemo(() => fromDraft(draft), [draft])
+  // The form doesn't edit the user's own sections (Languages, Certifications...) or whether
+  // Projects shows: they stay as the resume has them.
+  const [kept] = useState(() => ({
+    ...(initial.customSections && { customSections: initial.customSections }),
+    ...(initial.projectsSection && { projectsSection: initial.projectsSection }),
+  }))
+  const profile = useMemo(() => ({ ...fromDraft(draft), ...kept }), [draft, kept])
   useEffect(() => onChange?.(profile), [profile, onChange])
   const navigation = useNavigation()
   // Only this form's submission: a page can hold other forms (the application page does).
@@ -315,16 +344,22 @@ export function ProfileEditor({
               <Field label="Graduated" hint="Month and year only">
                 <Input value={ed.date} onChange={(e) => updateRow("education", i, { date: e.target.value })} placeholder="May 2015" />
               </Field>
+              <Field label="Minor">
+                <Input value={ed.minor} onChange={(e) => updateRow("education", i, { minor: e.target.value })} placeholder="Mathematics" />
+              </Field>
+              <Field label="GPA">
+                <Input value={ed.gpa} onChange={(e) => updateRow("education", i, { gpa: e.target.value })} placeholder="3.8/4.0" />
+              </Field>
+              <Field label="Honors">
+                <Input value={ed.honors} onChange={(e) => updateRow("education", i, { honors: e.target.value })} placeholder="Magna cum laude" />
+              </Field>
+              <Field label="Relevant coursework" hint="Separated by commas">
+                <Input value={ed.coursework} onChange={(e) => updateRow("education", i, { coursework: e.target.value })} placeholder="Algorithms, Databases" />
+              </Field>
             </div>
           </Row>
         ))}
         <AddButton onClick={() => addRow("education", emptyEducation)}>Add school</AddButton>
-      </Section>
-
-      <Section title="Languages" id="languages">
-        <Field label="Languages you speak" hint="Separate with commas">
-          <Input value={draft.languages} onChange={(e) => set("languages", e.target.value)} placeholder="English, Spanish" />
-        </Field>
       </Section>
 
       {/* The shadow covers the scroll area's bottom padding, so nothing shows below the bar. */}

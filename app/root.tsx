@@ -66,6 +66,8 @@ export async function loader({ request }: Route.LoaderArgs) {
     customSections: (profile?.customSections ?? [])
       .filter((s) => !s.hidden || s.entries.length > 0)
       .map(({ id, title }) => ({ id, title })),
+    /** Whether the user removed Projects: the sidebar's Add section offers it back. */
+    projectsRemoved: profile?.projectsSection === "removed",
     /** Whether the sidebar links to Projects: not once the section is removed, or hidden with nothing in it. */
     projectsLink: !(
       profile?.projectsSection === "removed" ||

@@ -11,11 +11,15 @@ import { AboutYouSection } from "~/routes/resume/components/about-you-section"
 import { ContactForm, ContactSection } from "~/routes/resume/components/contact-section"
 import { CollapsibleSection } from "~/routes/resume/components/collapsible-section"
 import { ManageButton } from "~/routes/resume/components/manage-button"
-import { AddExperienceDialog } from "~/routes/resume/components/add-experience-dialog"
-import { AddSectionDialog } from "~/routes/resume/components/add-section-dialog"
+import { AddWorkHistoryDialog } from "~/components/add-work-history/add-work-history-dialog"
+import { AddSectionDialog } from "~/components/add-section-dialog"
+import { AddEducationDialog } from "~/routes/resume/components/add-education-dialog"
+import { AddCustomEntryDialog } from "~/routes/resume/components/add-custom-entry-dialog"
+import { entryContext } from "~/lib/custom-entry-fields"
+import { educationDetails } from "~/lib/education"
 import { HiddenBadge, HideSectionButton } from "~/components/resume-section/section-visibility"
 import { count as plural } from "~/components/resume-section/section-page"
-import { Diagnostics, RerunDiagnosticsButton } from "~/routes/resume/components/diagnostics"
+import { findingsIn, ResumeFindingsBanner, SectionFindings, type FindingSection } from "~/routes/resume/components/resume-findings"
 import { ResumePreviewPanel } from "~/components/resume-preview/resume-preview-panel"
 import { Button } from "~/components/ui/button"
 import { Input } from "~/components/ui/input"
@@ -153,7 +157,7 @@ export async function action({ request }: Route.ActionArgs) {
         saveAboutYou(JSON.parse(String(form.get("aboutYou") ?? "{}")))
         return { intent, error: null }
       case "diagnose":
-        // Nothing to change: the reload after an action runs the diagnostics again.
+        // Nothing to change: the reload after an action runs the resume check again.
         return { intent, error: null }
       default:
         return data({ intent, error: "Unknown action." }, { status: 400 })
@@ -369,34 +373,39 @@ function ProfileOverview({
   findings: Finding[]
 }) {
   const education = profile.education ?? []
+  const alertFor = (section: FindingSection) => <SectionFindings findings={findingsIn(findings, section)} />
 
   return (
     <div className="grid grid-cols-1 items-start gap-8 xl:grid-cols-2">
       <h1 className="sr-only">Resume</h1>
-      {findings.length > 0 && (
-        <div className="xl:col-span-2">
-          <Diagnostics findings={findings} />
-        </div>
-      )}
+      {/* Rendered with no findings too: it stays while its chat is open, and hides itself otherwise. */}
+      <div className="empty:hidden xl:col-span-2">
+        <ResumeFindingsBanner findings={findings} />
+      </div>
 
       <div className="flex flex-col gap-4">
-        <ContactSection
-          profile={profile}
-          // With nothing found there's no Diagnostics panel, so its button lives here.
-          actions={findings.length === 0 && <RerunDiagnosticsButton variant="outline" size="sm" />}
-        />
+        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-dashed p-3">
+          <AddSectionDialog
+            taken={(profile.customSections ?? []).map((s) => s.title)}
+            projectsRemoved={profile.projectsSection === "removed"}
+          />
+          <p className="text-sm text-muted-foreground">Certifications, awards, volunteering: add a section of your own.</p>
+        </div>
+
+        <ContactSection profile={profile} alert={alertFor("Basics")} />
 
         <SummarySection summary={profile.summary} />
 
-        <SkillsTable groups={skills} />
+        <SkillsTable groups={skills} alert={alertFor("Skills")} />
 
         <OverviewSection
           id="experience"
           title="Work History"
           count={profile.experience.length}
-          noun="role"
+          noun="position"
+          alert={alertFor("Work History")}
           add={
-            <AddExperienceDialog
+            <AddWorkHistoryDialog
               hasRoles={profile.experience.length > 0}
               skills={profile.skills.flatMap((group) => group.items)}
             />
@@ -438,6 +447,7 @@ function ProfileOverview({
             title="Projects"
             count={profile.projects.length}
             noun="project"
+            alert={alertFor("Projects")}
             empty="Optional. With no projects, this section is left off your resume."
             hidden={profile.projectsSection === "hidden"}
             visibility={
@@ -478,6 +488,7 @@ function ProfileOverview({
             noun="entry"
             nouns="entries"
             empty="No entries yet. With none, this section is left off your resume."
+            add={<AddCustomEntryDialog section={section} />}
             hidden={Boolean(section.hidden)}
             visibility={
               <HideSectionButton
@@ -494,43 +505,51 @@ function ProfileOverview({
                   <div className="flex flex-wrap items-baseline justify-between gap-x-4">
                     <p className="font-medium break-words">
                       {entry.title}
-                      {entry.subtitle && <span className="font-normal text-muted-foreground"> – {entry.subtitle}</span>}
+                      {entryContext(entry) && <span className="font-normal text-muted-foreground"> – {entryContext(entry)}</span>}
+                      {entry.url && <span className="font-normal text-muted-foreground"> | {entry.url}</span>}
                     </p>
                     {entry.date && <p className="text-muted-foreground">{entry.date}</p>}
                   </div>
                   {entry.description && <p className="text-muted-foreground">{entry.description}</p>}
+                  {entry.technologies && entry.technologies.length > 0 && (
+                    <p className="text-xs text-muted-foreground italic">
+                      <span className="font-semibold">Technologies:</span> {entry.technologies.join(", ")}
+                    </p>
+                  )}
                 </li>
               ))}
             </ul>
           </OverviewSection>
         ))}
 
-        <OverviewSection id="education" title="Education" count={education.length} noun="school">
-          <ul className="flex flex-col gap-2 text-sm">
+        <OverviewSection
+          id="education"
+          title="Education"
+          count={education.length}
+          noun="school"
+          alert={alertFor("Education")}
+          add={<AddEducationDialog hasSchools={education.length > 0} />}
+        >
+          <ul className="flex flex-col gap-3 text-sm">
             {education.map((ed, i) => (
-              <li key={i} className="flex flex-wrap items-baseline justify-between gap-x-4">
-                <p>
-                  <span className="font-medium">{ed.degree ?? ed.institution}</span>
-                  {ed.degree && `, ${ed.institution}`}
-                  {ed.location && <span className="text-muted-foreground"> – {ed.location}</span>}
-                </p>
-                {ed.date && <p className="text-muted-foreground">{ed.date}</p>}
+              <li key={i}>
+                <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+                  <p>
+                    <span className="font-medium">{ed.degree ?? ed.institution}</span>
+                    {ed.degree && `, ${ed.institution}`}
+                    {ed.location && <span className="text-muted-foreground"> – {ed.location}</span>}
+                  </p>
+                  {ed.date && <p className="text-muted-foreground">{ed.date}</p>}
+                </div>
+                {educationDetails(ed).map((line) => (
+                  <p key={line} className="text-muted-foreground">
+                    {line}
+                  </p>
+                ))}
               </li>
             ))}
           </ul>
         </OverviewSection>
-
-        <OverviewSection id="languages" title="Languages" count={profile.languages.length} noun="language">
-          <p className="text-sm">{profile.languages.join(", ")}</p>
-        </OverviewSection>
-
-        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-dashed p-3">
-          <AddSectionDialog
-            taken={(profile.customSections ?? []).map((s) => s.title)}
-            projectsRemoved={profile.projectsSection === "removed"}
-          />
-          <p className="text-sm text-muted-foreground">Certifications, awards, volunteering: add a section of your own.</p>
-        </div>
         <AboutYouSection about={aboutYou} />
       </div>
 
@@ -554,6 +573,7 @@ function OverviewSection({
   empty = "Nothing here yet.",
   hidden = false,
   visibility,
+  alert,
   children,
 }: {
   id: string
@@ -574,12 +594,15 @@ function OverviewSection({
   hidden?: boolean
   /** Its Hide / Show button, for the sections that can be hidden. */
   visibility?: React.ReactNode
+  /** The resume check's findings for the section, at the top of its content. */
+  alert?: React.ReactNode
   children: React.ReactNode
 }) {
   return (
     <CollapsibleSection
       id={id}
       title={title}
+      alert={alert}
       meta={
         (count > 0 || hidden) && (
           <span className="inline-flex items-center gap-2">

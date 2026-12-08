@@ -16,11 +16,12 @@ import { SKILL_RATING_LABELS, SKILL_RATINGS } from "~/lib/skill-ratings"
  * skills as chips. Hovering (or tapping) a group or skill that has a rating or
  * context shows them. Chips can be dragged to reorder them within their group.
  */
-export function SkillsTable({ groups }: { groups: RatedSkillGroup[] }) {
+export function SkillsTable({ groups, alert }: { groups: RatedSkillGroup[]; alert?: React.ReactNode }) {
   return (
     <CollapsibleSection
       id="skills"
       title="Skills"
+      alert={alert}
       meta={groups.length > 0 && `${groups.length} ${groups.length === 1 ? "group" : "groups"}`}
       actions={
         <>

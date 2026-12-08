@@ -17,7 +17,7 @@ const FIELDS = [
 ] as const
 
 /** The resume's name, headline and contact details, in a collapsible section, with an Edit button that edits them in place. */
-export function ContactSection({ profile, actions }: { profile: Profile; actions?: React.ReactNode }) {
+export function ContactSection({ profile, alert }: { profile: Profile; alert?: React.ReactNode }) {
   const [editing, setEditing] = useState(false)
   const fields = FIELDS.filter(([, key]) => profile[key])
 
@@ -25,16 +25,14 @@ export function ContactSection({ profile, actions }: { profile: Profile; actions
     <CollapsibleSection
       id="contact"
       title="Contact Information"
+      alert={alert}
       actions={
-        <>
-          {actions}
-          {!editing && (
-            <Button variant="outline" size="sm" onClick={() => setEditing(true)}>
-              <IconPencil />
-              Edit
-            </Button>
-          )}
-        </>
+        !editing && (
+          <Button variant="outline" size="sm" onClick={() => setEditing(true)}>
+            <IconPencil />
+            Edit
+          </Button>
+        )
       }
     >
       {editing ? (

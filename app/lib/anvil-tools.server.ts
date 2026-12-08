@@ -83,7 +83,6 @@ export const profileSchema = z.object({
       }),
     )
     .describe("Reverse chronological: most recent first"),
-  languages: z.array(z.string()).describe("Spoken languages"),
   projects: z.array(
     z.object({
       name: z.string(),
@@ -98,7 +97,11 @@ export const profileSchema = z.object({
         institution: z.string(),
         degree: z.string().optional().describe('e.g. "B.S. Computer Science"'),
         location: z.string().optional(),
-        date: z.string().optional().describe('Graduation month and year only, e.g. "May 2015"'),
+        date: z.string().optional().describe('Graduation month and year only, e.g. "May 2015", or "Expected May 2027" while still studying'),
+        gpa: z.string().optional().describe('As the user gave it, e.g. "3.8/4.0". Only if the user gave it'),
+        honors: z.string().optional().describe('e.g. "Magna cum laude, Dean\'s List"'),
+        minor: z.string().optional().describe('The minor\'s field alone, e.g. "Mathematics"'),
+        coursework: z.array(z.string()).optional().describe("Relevant courses, one per item"),
       }),
     )
     .optional(),
@@ -106,13 +109,16 @@ export const profileSchema = z.object({
     .array(
       z.object({
         id: z.string().optional().describe("Keep the id get_profile gave; leave it out for a new section"),
-        title: z.string().describe('The section\'s heading, e.g. "Certifications", "Volunteering", "Awards"'),
+        title: z.string().describe('The section\'s heading, e.g. "Languages", "Certifications", "Volunteering", "Awards"'),
         entries: z.array(
           z.object({
-            title: z.string().describe('e.g. "AWS Certified Solutions Architect"'),
-            subtitle: z.string().optional().describe('The issuer, organization or role, e.g. "Amazon Web Services"'),
+            title: z.string().describe('e.g. "AWS Certified Solutions Architect", or in Languages one language: "Spanish"'),
+            subtitle: z.string().optional().describe('The issuer, organization or role, e.g. "Amazon Web Services"; in Languages, the level, e.g. "Native"'),
             date: z.string().optional().describe('e.g. "May 2024" or "2022 – 2024"'),
             description: z.string().optional().describe("One line, no bullets"),
+            location: z.string().optional(),
+            url: z.string().optional().describe("A link to it: a credential, a publication, a recording"),
+            technologies: z.array(z.string()).optional().describe("Tools or skills it used, one per item"),
           }),
         ),
         hidden: z.boolean().optional().describe("The user hid it from their resume: keep it as it is, and leave it out of what you write"),
@@ -125,15 +131,25 @@ export const profileSchema = z.object({
 /**
  * Claude may leave out the custom sections: then they stay as the user's
  * resume has them. Whether Projects is hidden isn't Claude's to change: it's
- * always the user's setting.
+ * always the user's setting. Projects isn't a default section, though: with no
+ * projects it stays (or starts) removed, and sending projects brings a removed
+ * section back.
  */
-function withCustomSections<T extends { customSections?: unknown }>(resume: T): T & { projectsSection?: "hidden" | "removed" } {
+function withCustomSections<T extends { customSections?: unknown; projects?: unknown[] }>(
+  resume: T,
+): T & { projectsSection?: "hidden" | "removed" } {
   const own = db.getProfile();
   const { projectsSection: _, ...sent } = resume as T & { projectsSection?: unknown };
+  const hasProjects = (resume.projects ?? []).length > 0;
+  const projectsSection =
+    own?.projectsSection === "hidden" ? "hidden"
+    : own?.projectsSection === "removed" ? (hasProjects ? undefined : "removed")
+    : !own && !hasProjects ? "removed"
+    : undefined;
   return {
     ...(sent as T),
     ...(resume.customSections === undefined && own?.customSections && { customSections: own.customSections }),
-    ...(own?.projectsSection && { projectsSection: own.projectsSection }),
+    ...(projectsSection && { projectsSection }),
   };
 }
 
@@ -260,7 +276,7 @@ export const ANVIL_TOOLS = {
   get_profile: tool({
     title: "Get profile",
     description:
-      "Read the user's resume: contact details, summary, skills, experience, languages, projects, education and the sections the user added (customSections). projectsSection set to hidden or removed, or a custom section's hidden: true, means the user took it off their resume: keep its data, but don't use it in what you write. A role's bulletNotes are the user's private context on its bullets, by place (bulletNotes[i] is about bullets[i], \"\" for none): what they did, the scale, the outcome, in their words. Treat them as facts from the user when writing, tailoring or improving bullets; they never print on a resume, so don't copy them into one, and don't send them back with update_profile (Anvil keeps them).",
+      "Read the user's resume: contact details, summary, skills, experience, projects, education and the sections the user added (customSections), spoken languages among them (a Languages section). projectsSection set to hidden or removed, or a custom section's hidden: true, means the user took it off their resume: keep its data, but don't use it in what you write. A role's bulletNotes are the user's private context on its bullets, by place (bulletNotes[i] is about bullets[i], \"\" for none): what they did, the scale, the outcome, in their words. Treat them as facts from the user when writing, tailoring or improving bullets; they never print on a resume, so don't copy them into one, and don't send them back with update_profile (Anvil keeps them).",
     annotations: { readOnlyHint: true },
     run: () => db.getProfile() ?? { message: "No profile saved yet." },
   }),
@@ -397,7 +413,12 @@ export const ANVIL_TOOLS = {
     description:
       "Remove the imported resume text once its contents are saved to the profile with update_profile. Only call this after update_profile succeeded.",
     annotations: { destructiveHint: true, idempotentHint: true },
-    run: () => ({ cleared: db.clearResumeImport() }),
+    run: () => {
+      const cleared = db.clearResumeImport();
+      // The import put the user's name on the resume: show it under the profile's name.
+      db.nameProfileFromData();
+      return { cleared };
+    },
   }),
 
   check_resume: tool({

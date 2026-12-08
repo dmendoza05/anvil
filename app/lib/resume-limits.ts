@@ -25,4 +25,4 @@ export const MAX_CUSTOM_SECTIONS = 10
 export const MAX_SECTION_TITLE = 50
 
 /** Headings the resume already has: a custom section can't take one. */
-export const BUILT_IN_SECTIONS = ["Summary", "Skills", "Work History", "Experience", "Projects", "Education", "Languages"]
+export const BUILT_IN_SECTIONS = ["Summary", "Skills", "Work History", "Experience", "Projects", "Education"]

@@ -4,12 +4,14 @@ import { isTimeZone, type TimeZoneSetting } from "../locale";
 import { TARGET_ROLE_MAX } from "../target-role";
 import { DEFAULT_LIST_LAYOUT, isListLayout, type ListLayout } from "../application-list";
 import { DEFAULT_CHAT_BUTTONS, isChatBubble, isChatButtons, type ChatBubble, type ChatButtons } from "../chat-buttons";
+import { DEFAULT_CHAT_SETTINGS, isChatModel, isChatWriteTool, type ChatSettings } from "../chat-settings";
 
 // Settings for this Anvil, stored with the data rather than in a cookie, so the
 // web app, background agent runs and the MCP server agree on them. Relative
 // imports only: the MCP server loads the db layer outside Vite.
 
-type Key = "timezone" | "timezone_detected" | "language" | "estimate_numbers" | "target_role" | "chat_buttons" | "chat_bubble" | "status_layout";
+type Key = "timezone" | "timezone_detected" | "language" | "estimate_numbers" | "target_role" | "chat_buttons" | "chat_bubble" | "status_layout"
+  | "chat_model" | "chat_short_answers" | "chat_minimal_actions" | "chat_auto_allow";
 
 function read(key: Key): string | null {
   const row = getDb().prepare("SELECT value FROM app_settings WHERE key = ?").get(key) as { value: string } | undefined;
@@ -97,6 +99,38 @@ export function getChatBubble(): ChatBubble | null {
 
 export function setChatBubble(bubble: ChatBubble) {
   write("chat_bubble", bubble);
+}
+
+/** How chats with Claude run (the chat panel's Settings tab). */
+export function getChatSettings(): ChatSettings {
+  const model = read("chat_model");
+  const short = read("chat_short_answers");
+  const minimal = read("chat_minimal_actions");
+  let autoAllow: ChatSettings["autoAllow"] = [];
+  try {
+    const parsed: unknown = JSON.parse(read("chat_auto_allow") ?? "[]");
+    if (Array.isArray(parsed)) autoAllow = parsed.filter(isChatWriteTool);
+  } catch {
+    // A broken value means nothing is allowed without asking.
+  }
+  return {
+    model: isChatModel(model) ? model : DEFAULT_CHAT_SETTINGS.model,
+    shortAnswers: short === null ? DEFAULT_CHAT_SETTINGS.shortAnswers : short === "1",
+    minimalActions: minimal === null ? DEFAULT_CHAT_SETTINGS.minimalActions : minimal === "1",
+    autoAllow,
+  };
+}
+
+/** Changes the given chat settings; the rest stay. Unset when back at the default. */
+export function setChatSettings(next: Partial<ChatSettings>) {
+  const flag = (value: boolean, fallback: boolean) => (value === fallback ? null : value ? "1" : "0");
+  if (next.model !== undefined) write("chat_model", next.model === DEFAULT_CHAT_SETTINGS.model ? null : next.model);
+  if (next.shortAnswers !== undefined) write("chat_short_answers", flag(next.shortAnswers, DEFAULT_CHAT_SETTINGS.shortAnswers));
+  if (next.minimalActions !== undefined) write("chat_minimal_actions", flag(next.minimalActions, DEFAULT_CHAT_SETTINGS.minimalActions));
+  if (next.autoAllow !== undefined) {
+    const tools = [...new Set(next.autoAllow.filter(isChatWriteTool))];
+    write("chat_auto_allow", tools.length ? JSON.stringify(tools) : null);
+  }
 }
 
 /** The layout status pages open in, list or grid (Settings → General). */

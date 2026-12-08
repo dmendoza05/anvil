@@ -11,13 +11,13 @@ import { RoleDatesFields } from "~/components/role-dates-fields"
 import { SkillSuggestionsInput } from "~/components/skill-suggestions-input"
 import { Input } from "~/components/ui/input"
 import { Label } from "~/components/ui/label"
-import { ResponsibilitiesInput } from "~/routes/resume/components/responsibilities-input"
+import { ResponsibilitiesInput } from "~/components/add-work-history/responsibilities-input"
 import type { SectionAction } from "~/lib/resume-section-action.server"
 import { DEFAULT_SKILLS_LABEL, MAX_SKILLS_LABEL } from "~/lib/resume-limits"
 
 /**
- * The Manual way to add a role, a view of the Add role popup
- * (add-experience-dialog.tsx): the whole form at once, with the role's
+ * The Manual way to add a role, a view of the Add work history popup
+ * (add-work-history-dialog.tsx): the whole form at once, with the role's
  * details, its bullets (pasted all at once or added one by one) and
  * highlighted skills (a heading, like "Technologies", and a list), saved
  * through the Experience page's action. New roles go to the top unless
@@ -61,7 +61,7 @@ export function ManualRoleForm({
   return (
     <>
       <PinnedDialogHeader>
-        <DialogTitle>Add a role</DialogTitle>
+        <DialogTitle>Add work history</DialogTitle>
         <DialogDescription>A job, internship or other position you held.</DialogDescription>
       </PinnedDialogHeader>
 
@@ -95,7 +95,7 @@ export function ManualRoleForm({
               <IconCheck className="size-4 shrink-0 text-primary" />
               <span>
                 Added <span className="font-medium">{saved.at(-1)}</span>
-                {saved.length > 1 && ` (${saved.length} roles so far)`}.
+                {saved.length > 1 && ` (${saved.length} positions so far)`}.
               </span>
             </p>
           )}
@@ -169,7 +169,7 @@ export function ManualRoleForm({
           {hasRoles && (
             <Label className="flex items-center gap-2 text-sm font-normal">
               <Checkbox checked={first} onCheckedChange={(checked) => setFirst(checked === true)} disabled={saving} />
-              Put it at the top (it's my most recent role)
+              Put it at the top (it's my most recent position)
             </Label>
           )}
 
@@ -194,7 +194,7 @@ export function ManualRoleForm({
               {saved.length > 0 ? "Done" : "Cancel"}
             </DialogClose>
             <Button type="submit" disabled={saving}>
-              {saving ? "Saving…" : "Add role"}
+              {saving ? "Saving…" : "Add to work history"}
             </Button>
           </div>
         </PinnedDialogFooter>

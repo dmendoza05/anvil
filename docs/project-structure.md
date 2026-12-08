@@ -43,7 +43,6 @@ app/routes/
 │   └── components/             the role card and form, the bullets editor
 ├── projects/                   /projects  (projects on the resume)
 ├── education/                  /education  (schools on the resume)
-├── languages/                  /languages  (spoken languages on the resume)
 ├── settings/                   /settings  (AI agents, API keys for other AI services, storage and backups)
 │   ├── route.tsx
 │   ├── components/             the agents and storage sections
@@ -86,7 +85,7 @@ app/components/
 │   ├── resume-preview.tsx      the resume as it will look, with before/after highlights
 │   ├── resume-preview-panel.tsx  the preview pane with the Download PDF button
 │   └── resume-pdf.tsx          the PDF version, loaded when you download
-├── resume-section/             what the Experience, Projects, Education and Languages pages share
+├── resume-section/             what the Work History, Projects, Education and custom section pages share
 │   ├── section-page.tsx        the page frame, with the "set up your profile first" state
 │   └── entry-card.tsx          an entry's card (edit, move, delete), its form and the Add box
 ├── add-application-dialog.tsx  the "Add application" popup: URL, Text and Manual tabs; "Save job" or "Add & tailor resume" (Dashboard, Job Applications)

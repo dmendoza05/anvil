@@ -3,7 +3,7 @@ import { Form, Link, useNavigation } from "react-router"
 import { Button } from "~/components/ui/button"
 import { Label } from "~/components/ui/label"
 import { ErrorText } from "./error-text"
-import { RoleInput } from "./role-input"
+import { RoleInput } from "~/components/role-input"
 
 /** Onboarding step 1: the role or job the user is looking for. */
 export function RoleStep({ role, error }: { role: string | null; error: string | null }) {

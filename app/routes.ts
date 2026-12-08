@@ -22,7 +22,6 @@ export default [
   route("experience", "routes/experience/route.tsx"),
   route("projects", "routes/projects/route.tsx"),
   route("education", "routes/education/route.tsx"),
-  route("languages", "routes/languages/route.tsx"),
   route("sections/:id", "routes/sections/route.tsx"),
   route("settings", "routes/settings/route.tsx"),
   route("settings/backup", "routes/settings/backup/route.ts"),

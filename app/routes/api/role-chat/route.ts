@@ -28,7 +28,7 @@ export async function action({ request }: Route.ActionArgs) {
     }
     const parsed = roleChatRequestSchema.safeParse(raw);
     if (!parsed.success) {
-      throw new ValidationError("Fill in the role's title and company first, and keep messages under 4,000 characters.");
+      throw new ValidationError("Fill in the position's title and company first, and keep messages under 4,000 characters.");
     }
     const agent = await agentFromForm(form, request);
     return { ok: true, ...(await chatAboutRole(parsed.data, agent, getAllowEstimates())) } satisfies RoleChatResult;

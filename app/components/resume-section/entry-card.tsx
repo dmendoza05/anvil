@@ -130,12 +130,15 @@ export function EntryForm({
   index,
   onDone,
   submitText = "Save",
+  first = false,
   className,
   children,
 }: {
   index: EntryIndex
   onDone: () => void
   submitText?: string
+  /** A new entry goes at the top of the list instead of the end. */
+  first?: boolean
   className?: string
   children: React.ReactNode
 }) {
@@ -158,6 +161,7 @@ export function EntryForm({
     >
       <input type="hidden" name="intent" value="save" />
       <input type="hidden" name="index" value={String(index)} />
+      {first && <input type="hidden" name="position" value="first" />}
       {children}
       <div className="flex flex-wrap items-center gap-2">
         <Button type="submit" size="sm" disabled={saving}>
@@ -201,13 +205,25 @@ export function Field({
 /** A dashed "Add …" box at the end of a section that opens an empty entry form in its place. */
 export function AddEntry({ label, editor }: { label: string; editor: (onDone: () => void) => React.ReactNode }) {
   const [adding, setAdding] = useState(false)
-  if (adding) return <section className="rounded-xl border border-primary/40 p-4">{editor(() => setAdding(false))}</section>
+  if (adding) return <AddEntryEditor>{editor(() => setAdding(false))}</AddEntryEditor>
   return (
     <div className="rounded-xl border border-dashed p-3">
-      <Button variant="outline" onClick={() => setAdding(true)}>
-        <IconPlus />
-        {label}
-      </Button>
+      <AddEntryButton label={label} onClick={() => setAdding(true)} />
     </div>
   )
+}
+
+/** The "Add …" button on its own, for a page that places it (and its form) itself. */
+export function AddEntryButton({ label, onClick }: { label: string; onClick: () => void }) {
+  return (
+    <Button variant="outline" onClick={onClick}>
+      <IconPlus />
+      {label}
+    </Button>
+  )
+}
+
+/** The frame around an empty entry form being filled in. */
+export function AddEntryEditor({ children }: { children: React.ReactNode }) {
+  return <section className="rounded-xl border border-primary/40 p-4">{children}</section>
 }

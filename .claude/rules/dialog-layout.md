@@ -33,8 +33,8 @@ what they chose: leave out the parts they don't want, and don't pin what they as
 ## Build it with `~/components/pinned-dialog`
 
 Don't lay a popup out by hand: `app/components/pinned-dialog.tsx` does it, for both `Dialog` and
-`AlertDialog`. The model is the "Add role" popup
-(`app/routes/resume/components/add-experience-dialog.tsx`): read it before building a new one.
+`AlertDialog`. The model is the "Add work history" popup
+(`app/components/add-work-history/add-work-history-dialog.tsx`): read it before building a new one.
 
 ```tsx
 import { Dialog, DialogClose, DialogDescription, DialogTitle, DialogTrigger } from "~/components/ui/dialog"

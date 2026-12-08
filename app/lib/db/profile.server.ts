@@ -43,7 +43,20 @@ export type Project = { name: string; description?: string; url?: string; techno
  * Volunteering...): a title, and optionally a subtitle (the issuer or
  * organization), a date and a one-line description.
  */
-export type CustomEntry = { title: string; subtitle?: string; date?: string; description?: string };
+/**
+ * An entry of a custom section. `title` (shown as its name) and `description`
+ * are every entry's fields; the rest are optional, added per entry.
+ */
+export type CustomEntry = {
+  title: string;
+  subtitle?: string;
+  date?: string;
+  description?: string;
+  location?: string;
+  /** A link to it: a credential, a publication, a talk's recording. */
+  url?: string;
+  technologies?: string[];
+};
 /**
  * A section of the user's own, printed after Projects. `id` is made from its
  * first title ("certifications") and stays when it's renamed: it's the
@@ -60,8 +73,16 @@ export type Education = {
   institution: string;
   degree?: string;
   location?: string;
-  /** Graduation date only, e.g. "May 2015". */
+  /** Graduation date only, e.g. "May 2015", or "Expected May 2027" while still studying. */
   date?: string;
+  /** As the user writes it, e.g. "3.8/4.0". */
+  gpa?: string;
+  /** e.g. "Magna cum laude, Dean's List". */
+  honors?: string;
+  /** The minor's field alone: "Mathematics". */
+  minor?: string;
+  /** Relevant courses, one per item. */
+  coursework?: string[];
 };
 
 /** Your resume: everything Anvil tailors from. */
@@ -76,7 +97,6 @@ export type Profile = {
   summary?: string;
   skills: SkillGroup[];
   experience: Experience[];
-  languages: string[];
   projects: Project[];
   /** Optional because profiles saved before it existed don't have it. */
   education?: Education[];
@@ -99,6 +119,12 @@ function list<T>(value: unknown, field: string, parse: (item: unknown, field: st
 function record(value: unknown, field: string): Record<string, unknown> {
   if (!isRecord(value)) throw new ValidationError(`${field} must be an object.`);
   return value;
+}
+
+/** A list of short items (a school's courses, an entry's technologies), trimmed, or undefined when empty (so it isn't stored). */
+function courseList(courses: string[]): string[] | undefined {
+  const list = courses.map((c) => c.trim()).filter(Boolean);
+  return list.length ? list : undefined;
 }
 
 function opt(value: unknown, field: string, max?: number): string | undefined {
@@ -212,6 +238,9 @@ function customSections(value: unknown): CustomSection[] | undefined {
           subtitle: opt(e.subtitle, `${g}.subtitle`, 200),
           date: opt(e.date, `${g}.date`, 100),
           description: opt(oneLine(e.description), `${g}.description`, MAX_PROJECT_DESCRIPTION),
+          location: opt(e.location, `${g}.location`, 200),
+          url: opt(e.url, `${g}.url`, 2000),
+          technologies: courseList(stringArray(e.technologies, `${g}.technologies`)),
         };
       }),
       ...(s.hidden === true && { hidden: true }),
@@ -264,7 +293,6 @@ export function parseProfile(input: unknown): Profile {
         skillsLabel: opt(e.skillsLabel, `${f}.skillsLabel`, MAX_SKILLS_LABEL),
       };
     }),
-    languages: stringArray(p.languages, "languages"),
     projects: list(p.projects, "projects", (item, f) => {
       const pr = record(item, f);
       return {
@@ -281,6 +309,10 @@ export function parseProfile(input: unknown): Profile {
         degree: opt(ed.degree, `${f}.degree`),
         location: opt(ed.location, `${f}.location`),
         date: opt(ed.date, `${f}.date`),
+        gpa: opt(ed.gpa, `${f}.gpa`, 20),
+        honors: opt(ed.honors, `${f}.honors`),
+        minor: opt(ed.minor, `${f}.minor`),
+        coursework: courseList(stringArray(ed.coursework, `${f}.coursework`)),
       };
     }),
     customSections: customSections(p.customSections),

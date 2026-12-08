@@ -252,7 +252,51 @@ const migrations: Array<(db: DatabaseSync) => void> = [
     `);
   },
 
-  // 11: cover letters. Safe to run again: early builds of this feature
+  // 11: how long a chat's replies are, picked in its menu
+  (db) => {
+    db.exec(`
+      -- 'short' or 'long'; NULL follows the chat settings (Short answers).
+      ALTER TABLE chats ADD COLUMN reply_length TEXT;
+    `);
+  },
+
+  // 12: Languages becomes a section of the user's own, like Certifications
+  (db) => {
+    // The resume and each tailored copy: the spoken languages, if any, move to
+    // a "Languages" custom section, one entry each, after the user's own.
+    const move = (json: string): string => {
+      const resume = JSON.parse(json) as { languages?: unknown; customSections?: { id: string }[] };
+      const languages = Array.isArray(resume.languages)
+        ? resume.languages.filter((l): l is string => typeof l === "string" && l.trim() !== "")
+        : [];
+      delete resume.languages;
+      if (languages.length > 0) {
+        const sections = resume.customSections ?? [];
+        const ids = new Set(sections.map((s) => s.id));
+        let id = "languages";
+        for (let n = 2; ids.has(id); n++) id = `languages-${n}`;
+        resume.customSections = [...sections, { id, title: "Languages", entries: languages.map((title) => ({ title })) } as never];
+      }
+      return JSON.stringify(resume);
+    };
+    const profile = db.prepare("SELECT data FROM profile WHERE id = 1").get() as { data: string } | undefined;
+    if (profile) db.prepare("UPDATE profile SET data = ? WHERE id = 1").run(move(profile.data));
+    const tailored = db.prepare("SELECT id, resume FROM applications WHERE resume IS NOT NULL").all() as { id: number; resume: string }[];
+    const update = db.prepare("UPDATE applications SET resume = ? WHERE id = ?");
+    for (const row of tailored) update.run(move(row.resume), row.id);
+
+    // The dashboard calendar's past Languages edits count as edits to the user's own sections.
+    db.exec(`
+      INSERT INTO profile_activity (day, section, edits, last_changed_at)
+        SELECT day, 'custom', edits, last_changed_at FROM profile_activity WHERE section = 'languages' AND true
+      ON CONFLICT (day, section) DO UPDATE SET
+        edits = edits + excluded.edits,
+        last_changed_at = max(last_changed_at, excluded.last_changed_at);
+      DELETE FROM profile_activity WHERE section = 'languages';
+    `);
+  },
+
+  // 13: cover letters. Safe to run again: early builds of this feature
   // numbered it 8 or 9, so a database from one may already have the
   // cover-letter tables but not app_settings (8 above). Add only what's missing.
   (db) => {
@@ -285,7 +329,7 @@ const migrations: Array<(db: DatabaseSync) => void> = [
     }
   },
 
-  // 12: cover-letter suggestions
+  // 14: cover-letter suggestions
   (db) => {
     db.exec(`
       -- Suggestions an agent wrote for the cover-letter questions (the job's

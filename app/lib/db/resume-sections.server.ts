@@ -4,18 +4,17 @@ import { optionalString, requireString, ValidationError } from "./validate.serve
 import { MAX_BULLET, MAX_BULLET_NOTE, MAX_PROJECT_DESCRIPTION, MAX_SKILLS_LABEL } from "../resume-limits";
 import { formatMonth, isPresent, monthIndex, parseMonth, PRESENT } from "../resume-dates";
 
-// The Experience, Projects, Education and Languages pages each edit one list of
+// The Work History, Projects and Education pages each edit one list of
 // the resume, an entry at a time. Entries have no ids: they're found by
 // their place in the list, which the page posts back.
 
-export type ResumeSection = "experience" | "projects" | "education" | "languages";
+export type ResumeSection = "experience" | "projects" | "education";
 
 
 type Entries = {
   experience: Experience;
   projects: Project;
   education: Education;
-  languages: string;
 };
 
 const opt = (value: FormDataEntryValue | null, field: string, max?: number) =>
@@ -72,10 +71,26 @@ const parsers: { [S in ResumeSection]: (form: FormData) => Entries[S] } = {
     institution: req(form.get("institution"), "School", 200),
     degree: opt(form.get("degree"), "Degree", 200),
     location: opt(form.get("location"), "Location", 200),
-    date: opt(form.get("date"), "Date", 100),
+    date: graduation(form.get("date"), form.get("expected") === "on"),
+    gpa: opt(form.get("gpa"), "GPA", 20),
+    honors: opt(form.get("honors"), "Honors", 200),
+    minor: opt(form.get("minor"), "Minor", 200),
+    coursework: (() => {
+      const courses = commaList(form.get("coursework"));
+      return courses.length ? courses.map((c, i) => requireString(c, `Course ${i + 1}`, 200)) : undefined;
+    })(),
   }),
-  languages: (form) => req(form.get("language"), "Language", 200),
 };
+
+/**
+ * A school's graduation date: "May 2015", or "Expected May 2027" when the
+ * form says the user is still studying (ticking it twice doesn't add it twice).
+ */
+function graduation(value: FormDataEntryValue | null, expected: boolean): string | undefined {
+  const date = opt(value, "Date", 100);
+  if (!expected || !date) return date;
+  return /^expected\b/i.test(date) ? date : `Expected ${date}`;
+}
 
 /** A project's one-line description: line breaks become spaces. Empty clears it. */
 function projectDescription(value: FormDataEntryValue | null): string | undefined {
@@ -93,6 +108,8 @@ function editSection<S extends ResumeSection>(section: S, change: (entries: Entr
     const profile = getProfile();
     if (!profile) throw new ValidationError("Set up your resume first.");
     change(list(profile, section));
+    // Adding a project brings a removed Projects section back.
+    if (section === "projects" && profile.projects.length > 0 && profile.projectsSection === "removed") delete profile.projectsSection;
     saveProfile(profile);
   });
 }
@@ -103,14 +120,6 @@ function parseIndex(value: unknown, length: number): number {
     throw new ValidationError("That entry isn't there any more. Reload the page and try again.");
   }
   return index;
-}
-
-/** Throws if another language in the list has the same name. */
-function checkLanguage(languages: string[], language: string, except?: number) {
-  const lower = language.toLowerCase();
-  if (languages.some((l, i) => i !== except && l.toLowerCase() === lower)) {
-    throw new ValidationError(`${language} is already on your list.`);
-  }
 }
 
 /**
@@ -145,7 +154,6 @@ export function saveEntry(section: ResumeSection, index: unknown, form: FormData
   const entry = parsers[section](form);
   editSection(section, (entries) => {
     const at = index === "new" ? undefined : parseIndex(index, entries.length);
-    if (section === "languages") checkLanguage(entries as string[], entry as string, at);
     const position = form.get("position");
     if (at === undefined && position === "first") entries.unshift(entry);
     else if (at === undefined && position === "date" && section === "experience") {

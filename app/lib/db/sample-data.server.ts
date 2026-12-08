@@ -1,10 +1,9 @@
-import type { Profile } from "./profile.server";
-
 /**
  * The fictional profile early databases were seeded with. Kept only so
- * migration 2 can recognize and remove an unedited copy. Don't change it.
+ * migration 2 can recognize and remove an unedited copy. Don't change it:
+ * it's the old shape of a profile (with `languages`), compared as JSON.
  */
-export const sampleProfile: Profile = {
+export const sampleProfile = {
   name: "Alex Rivera",
   headline: "Software Engineer",
   location: "Anytown, USA",

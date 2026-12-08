@@ -50,13 +50,25 @@ function parseIndex(value: unknown, length: number): number {
 
 const opt = (value: unknown, field: string, max: number) => optionalString(value, field, max) ?? undefined;
 
-/** An entry from its form: title, subtitle, date and a one-line description. */
+/**
+ * An entry from its form: its name (posted as `title`) and one-line
+ * description, and whichever optional fields the form has. A field left out
+ * of the form is cleared.
+ */
 function parseEntry(form: FormData): CustomEntry {
+  const technologies = String(form.get("technologies") ?? "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .map((s, i) => requireString(s, `Technology ${i + 1}`, 200));
   return {
-    title: requireString(form.get("title"), "Title", 200),
+    title: requireString(form.get("title"), "Name", 200),
     subtitle: opt(form.get("subtitle"), "Subtitle", 200),
     date: opt(form.get("date"), "Date", 100),
     description: opt(oneLine(form.get("description")), "Description", MAX_PROJECT_DESCRIPTION),
+    location: opt(form.get("location"), "Location", 200),
+    url: opt(form.get("url"), "Link", 2000),
+    technologies: technologies.length ? technologies : undefined,
   };
 }
 
@@ -98,11 +110,15 @@ export function removeCustomSection(id: unknown): void {
   });
 }
 
-/** Replace the entry at `index`, or add one at the end when `index` is "new". */
+/**
+ * Replace the entry at `index`, or add one when `index` is "new": at the end,
+ * or at the top when the form has position=first.
+ */
 export function saveCustomEntry(id: unknown, index: unknown, form: FormData): void {
   const entry = parseEntry(form);
   editEntries(id, (entries) => {
-    if (index === "new") entries.push(entry);
+    if (index === "new" && form.get("position") === "first") entries.unshift(entry);
+    else if (index === "new") entries.push(entry);
     else entries[parseIndex(index, entries.length)] = entry;
   });
 }

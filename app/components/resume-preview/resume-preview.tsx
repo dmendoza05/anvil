@@ -1,6 +1,8 @@
 import type { CustomSection, Experience, Profile, Project } from "~/lib/db/profile.server"
 import { cn } from "~/lib/utils"
 import { skillsLabel } from "~/lib/resume-limits"
+import { educationDetails } from "~/lib/education"
+import { entryContext } from "~/lib/custom-entry-fields"
 
 /**
  * A resume drawn as a page, the way recruiters see it.
@@ -166,13 +168,19 @@ export function ResumePreview({
                         <Mark kind={c?.entry(entry.title)}>
                           <span className="font-semibold">{entry.title}</span>
                         </Mark>
-                        {entry.subtitle && <span className="text-neutral-600"> – {entry.subtitle}</span>}
+                        {entryContext(entry) && <span className="text-neutral-600"> – {entryContext(entry)}</span>}
+                        {entry.url && <span className="text-neutral-600"> | {entry.url}</span>}
                       </p>
                       {entry.date && <p className="text-xs text-neutral-600">{entry.date}</p>}
                     </div>
                     {entry.description && (
                       <p>
                         <Mark kind={c?.description(entry.description)}>{entry.description}</Mark>
+                      </p>
+                    )}
+                    {entry.technologies && entry.technologies.length > 0 && (
+                      <p className="text-xs text-neutral-600 italic">
+                        <span className="font-semibold">Technologies:</span> {entry.technologies.join(", ")}
                       </p>
                     )}
                   </div>
@@ -186,31 +194,25 @@ export function ResumePreview({
         <Section title="Education">
           <ul className="space-y-1">
             {education.map((ed, i) => (
-              <li key={i} className="flex flex-wrap items-baseline justify-between gap-x-4">
-                <p>
-                  <Mark kind={diff?.education(ed.institution)}>
-                    <span className="font-semibold">{ed.degree ?? ed.institution}</span>
-                    {ed.degree && `, ${ed.institution}`}
-                  </Mark>
-                  {ed.location && <span className="text-neutral-600"> – {ed.location}</span>}
-                </p>
-                {ed.date && <p className="text-xs text-neutral-600">{ed.date}</p>}
+              <li key={i}>
+                <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+                  <p>
+                    <Mark kind={diff?.education(ed.institution)}>
+                      <span className="font-semibold">{ed.degree ?? ed.institution}</span>
+                      {ed.degree && `, ${ed.institution}`}
+                    </Mark>
+                    {ed.location && <span className="text-neutral-600"> – {ed.location}</span>}
+                  </p>
+                  {ed.date && <p className="text-xs text-neutral-600">{ed.date}</p>}
+                </div>
+                {educationDetails(ed).map((line) => (
+                  <p key={line} className="text-neutral-700">
+                    {line}
+                  </p>
+                ))}
               </li>
             ))}
           </ul>
-        </Section>
-      )}
-
-      {profile.languages.length > 0 && (
-        <Section title="Languages">
-          <p>
-            {profile.languages.map((lang, i) => (
-              <span key={i}>
-                {i > 0 && ", "}
-                <Mark kind={diff?.language(lang)}>{lang}</Mark>
-              </span>
-            ))}
-          </p>
         </Section>
       )}
     </article>
@@ -293,7 +295,6 @@ function makeDiff(other: Profile, side: "before" | "after") {
     kind,
     label: has(other.skills.map((g) => g.label)),
     skill: has(other.skills.flatMap((g) => g.items)),
-    language: has(other.languages),
     education: has((other.education ?? []).map((e) => e.institution)),
     role(exp: Experience) {
       const match = roles.get(roleKey(exp))

@@ -98,6 +98,7 @@ export default function Skills({ loaderData }: Route.ComponentProps) {
             print on a resume.
           </p>
         </div>
+        {hasProfile && groups.length > 0 && <AddGroupForm className="border-none p-0" />}
       </header>
 
       {!hasProfile ? (
@@ -112,13 +113,17 @@ export default function Skills({ loaderData }: Route.ComponentProps) {
       ) : (
         <div className="flex flex-col gap-3">
           {groups.length === 0 ? (
-            <p className="rounded-xl border p-6 text-center text-sm text-muted-foreground">
-              No skills yet. Add a group, like "Languages" or "Cloud", then the skills in it.
-            </p>
+            <section className="flex flex-col items-center gap-3 rounded-xl border p-10 text-center">
+              <p className="text-sm text-muted-foreground">
+                No skills yet. Add a group, like "Languages" or "Cloud", then the skills in it.
+              </p>
+              <AddGroupForm center className="w-full border-none p-0" />
+            </section>
           ) : (
             <SkillGroupsTable groups={groups} />
           )}
-          <AddGroupForm />
+          {/* Repeat the header's add form at the bottom only once the list is long enough to scroll past it. */}
+          {groups.length >= 2 && <AddGroupForm />}
         </div>
       )}
     </AppShell>

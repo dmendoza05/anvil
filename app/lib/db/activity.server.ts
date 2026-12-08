@@ -19,11 +19,10 @@ const parts: { [S in ResumeActivitySection]: (p: Profile) => unknown } = {
   experience: (p) => p.experience,
   projects: (p) => p.projects,
   education: (p) => p.education ?? [],
-  languages: (p) => p.languages,
   custom: (p) => p.customSections ?? [],
 };
 
-const EMPTY: Profile = { name: "", skills: [], experience: [], languages: [], projects: [], education: [], customSections: [] };
+const EMPTY: Profile = { name: "", skills: [], experience: [], projects: [], education: [], customSections: [] };
 
 /** The sections that differ between two versions of the profile (none before it counts as empty). */
 function changedSections(before: Profile | null, after: Profile): ResumeActivitySection[] {

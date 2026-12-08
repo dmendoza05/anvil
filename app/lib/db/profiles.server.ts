@@ -106,10 +106,19 @@ function cleanName(name: string): string {
   return trimmed.slice(0, PROFILE_NAME_MAX);
 }
 
+function cleanLabel(label: string): string | null {
+  return label.trim().replace(/\s+/g, " ").slice(0, PROFILE_LABEL_MAX) || null;
+}
+
 /** Adds a profile (an empty database, made on first use) and returns it. Doesn't switch to it. */
-export function createProfile(name: string): ProfileEntry {
+export function createProfile(name: string, label = ""): ProfileEntry {
   const registry = readRegistry();
-  const entry: ProfileEntry = { id: randomUUID().slice(0, 8), name: cleanName(name), createdAt: new Date().toISOString() };
+  const entry: ProfileEntry = {
+    id: randomUUID().slice(0, 8),
+    name: cleanName(name),
+    label: cleanLabel(label),
+    createdAt: new Date().toISOString(),
+  };
   writeRegistry({ ...registry, profiles: [...registry.profiles, entry] });
   return entry;
 }
@@ -135,9 +144,8 @@ export function renameProfile(id: string, name: string, label: string) {
   const registry = readRegistry();
   if (!registry.profiles.some((p) => p.id === id)) throw new Error("That profile doesn't exist.");
   const clean = cleanName(name);
-  const cleanLabel = label.trim().replace(/\s+/g, " ").slice(0, PROFILE_LABEL_MAX) || null;
   writeRegistry({
     ...registry,
-    profiles: registry.profiles.map((p) => (p.id === id ? { ...p, name: clean, label: cleanLabel } : p)),
+    profiles: registry.profiles.map((p) => (p.id === id ? { ...p, name: clean, label: cleanLabel(label) } : p)),
   });
 }

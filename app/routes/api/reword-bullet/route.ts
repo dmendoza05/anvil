@@ -26,7 +26,7 @@ export async function action({ request }: Route.ActionArgs) {
       raw = null;
     }
     const parsed = rewordRequestSchema.safeParse(raw);
-    if (!parsed.success) throw new ValidationError("Fill in the role's title and company, and write the bullet first.");
+    if (!parsed.success) throw new ValidationError("Fill in the position's title and company, and write the bullet first.");
     const agent = await agentFromForm(form, request);
     return { ok: true, ...(await rewordBullet(parsed.data, agent, getAllowEstimates())) } satisfies RewordResult;
   } catch (error) {

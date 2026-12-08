@@ -12,7 +12,7 @@ import { BulletsTable } from "./bullets-table"
 import { FindingCounts, FindingLines } from "./role-findings"
 
 const roleName = (role: Pick<Experience, "title" | "company">) =>
-  [role.title, role.company].filter(Boolean).join(" at ") || "a new role"
+  [role.title, role.company].filter(Boolean).join(" at ") || "a new position"
 
 /**
  * One role: its title, company, place and dates, then its bullets as a table
@@ -42,7 +42,7 @@ export function RoleCard({
       index={index}
       count={count}
       name={name}
-      removeText="Delete role"
+      removeText="Delete position"
       removeDescription={`This removes ${name} and its ${role.bullets.length} ${role.bullets.length === 1 ? "bullet" : "bullets"} from your resume. Resumes you already tailored keep their own copy.`}
       header={
         <>
@@ -95,7 +95,7 @@ export function RoleForm({
   }
 
   return (
-    <EntryForm index={index} onDone={onDone} submitText={index === "new" ? "Add role" : "Save"}>
+    <EntryForm index={index} onDone={onDone} submitText={index === "new" ? "Add to work history" : "Save"}>
       <div ref={form} className="flex flex-col gap-4">
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Title">

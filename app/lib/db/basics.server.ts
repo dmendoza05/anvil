@@ -10,7 +10,15 @@ const CONTACT_FIELDS = ["name", "headline", "location", "email", "website", "lin
 
 const text = (value: FormDataEntryValue | null) => (typeof value === "string" ? value.trim() : "");
 
-const emptyProfile = (): Profile => ({ name: "", skills: [], experience: [], languages: [], projects: [], education: [] });
+// Projects isn't a default section: it starts removed, and the user adds it from "Add section".
+const emptyProfile = (): Profile => ({
+  name: "",
+  skills: [],
+  experience: [],
+  projects: [],
+  education: [],
+  projectsSection: "removed",
+});
 
 /** Save the contact details from the page's form, starting the profile if there isn't one. */
 export function saveContact(form: FormData): void {
