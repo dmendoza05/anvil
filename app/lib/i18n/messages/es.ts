@@ -631,6 +631,17 @@ export const es: Messages = {
       signOffName: "Pon tu nombre debajo de la despedida.",
       repeated: "Repite lo que ya dice el párrafo {n}. Cada párrafo tiene su función: usa cada historia una sola vez.",
     },
+    guide: {
+      length: "{min}–{max} frases · Tienes {count}",
+      body: "Párrafo central",
+      text: {
+        opening: "Empieza con un dato de la empresa, un contacto o un logro. Nombra el puesto y tu interés.",
+        match: "Relaciona tu mejor experiencia con su requisito principal. Incluye un resultado concreto.",
+        body: "Relaciona tu experiencia con su requisito principal, con un resultado. Explica las carencias.",
+        extra: "Añade otra fortaleza, explica las carencias y muestra que conoces la empresa.",
+        closing: "Muestra entusiasmo por lo que aportarías. Propón un siguiente paso y da las gracias.",
+      },
+    },
     outline: {
       title: "Vista previa de la carta",
       hint: "Las partes sin responder sonarán genéricas",

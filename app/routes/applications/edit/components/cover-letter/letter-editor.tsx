@@ -23,6 +23,7 @@ import {
 } from "./letter-doc"
 import { letterAsText, letterExport, letterFileName, saveBlob, type Sender } from "./letter-export"
 import { NoteCard, type AskFix, type QuickFix } from "./letter-notes"
+import { ParagraphGuide } from "./paragraph-guide"
 import { ParagraphRewrite } from "./paragraph-rewrite"
 import type { StepId } from "./steps"
 import { useAgentRun } from "./use-agent-run"
@@ -106,6 +107,8 @@ export function LetterEditor({
   const saveError = save.data?.intent === "cover-letter-text" ? save.data.error : null
   const [dismissed, setDismissed] = useState<Set<string>>(new Set())
   const paragraphRefs = useRef<(HTMLTextAreaElement | null)[]>([])
+  /** The paragraph being edited, which shows its guide. */
+  const [focused, setFocused] = useState<number | null>(null)
 
   // The opening the letter came with, to switch back to after trying an alternative.
   const [firstOpening] = useState(() => toDoc(saved.letter).paragraphs[0] ?? "")
@@ -385,13 +388,21 @@ export function LetterEditor({
               const rewriting = revising?.doc === i && run.busy
               const mine = revising?.note === `rewrite-${i}`
               return (
-                <div key={i} className="group pt-2">
+                <div
+                  key={i}
+                  className="group pt-2"
+                  onFocus={() => setFocused(i)}
+                  onBlur={(e) => {
+                    if (!e.currentTarget.contains(e.relatedTarget)) setFocused(null)
+                  }}
+                >
                   <Textarea
                     ref={(el) => {
                       paragraphRefs.current[i] = el
                     }}
                     aria-label={t("coverLetter.editor.paragraph", { n: i + 1 })}
                     value={paragraph}
+                    aria-describedby={focused === i ? "paragraph-guide" : undefined}
                     readOnly={rewriting || locked}
                     maxLength={COVER_LETTER_LIMITS.letter}
                     onChange={(e) => setDoc((d) => setParagraph(d, i, e.target.value))}
@@ -413,6 +424,15 @@ export function LetterEditor({
                       busy={mine && run.busy}
                       error={mine && run.status === "failed" ? (run.job?.result ?? "") : null}
                       onRun={(request) => rewriteParagraph(i, request)}
+                    />
+                  )}
+                  {/* Below the paragraph, so the text just clicked doesn't move. */}
+                  {focused === i && (
+                    <ParagraphGuide
+                      id="paragraph-guide"
+                      index={i}
+                      count={doc.paragraphs.length}
+                      paragraph={paragraph}
                     />
                   )}
                 </div>

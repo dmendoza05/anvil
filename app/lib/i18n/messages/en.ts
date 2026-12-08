@@ -621,6 +621,17 @@ export const en = {
       signOffName: "Put your name under the sign-off.",
       repeated: "Says again what paragraph {n} already said. Each paragraph has its own job: use each story once.",
     },
+    guide: {
+      length: "{min}–{max} sentences · You have {count}",
+      body: "Body paragraph",
+      text: {
+        opening: "Lead with a company detail, connection or achievement. Name the role and your interest.",
+        match: "Connect your strongest experience to their top requirement. Include a specific result.",
+        body: "Connect your experience to their top requirement, with a result. Explain any gaps.",
+        extra: "Add another strength, explain any gaps and show you know the company.",
+        closing: "Show excitement about what you'd contribute. Suggest a next step and thank them.",
+      },
+    },
     outline: {
       title: "Letter preview",
       hint: "Unanswered parts will sound generic",

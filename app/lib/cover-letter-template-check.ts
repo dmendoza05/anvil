@@ -68,7 +68,7 @@ export function longestRun(a: string[], b: string[]): [number, number] {
 }
 
 /** SKILL.md's sentences per paragraph: [min, max]. */
-function sentenceRange(index: number, count: number): [number, number] {
+export function sentenceRange(index: number, count: number): [number, number] {
   return index === 0 || index === count - 1 ? [2, 3] : [3, 4];
 }
 

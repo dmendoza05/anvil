@@ -634,6 +634,17 @@ export const fr: Messages = {
       signOffName: "Mettez votre nom sous la formule de politesse.",
       repeated: "Redit ce que le paragraphe {n} dit déjà. Chaque paragraphe a son rôle : racontez chaque histoire une seule fois.",
     },
+    guide: {
+      length: "{min} à {max} phrases · Vous en avez {count}",
+      body: "Paragraphe central",
+      text: {
+        opening: "Commencez par un détail sur l’entreprise, un contact ou une réussite. Nommez le poste et votre intérêt.",
+        match: "Reliez votre meilleure expérience à leur principale exigence. Citez un résultat précis.",
+        body: "Reliez votre expérience à leur principale exigence, avec un résultat. Expliquez vos lacunes.",
+        extra: "Ajoutez un autre atout, expliquez vos lacunes et montrez que vous connaissez l’entreprise.",
+        closing: "Montrez votre enthousiasme pour votre future contribution. Proposez une suite et remerciez-les.",
+      },
+    },
     outline: {
       title: "Aperçu de la lettre",
       hint: "Les parties sans réponse sonneront génériques",
