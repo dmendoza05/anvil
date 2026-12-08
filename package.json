@@ -11,7 +11,9 @@
     "dev": "react-router dev",
     "start": "react-router-serve ./build/server/index.js",
     "typecheck": "react-router typegen && tsc",
-    "mcp": "node mcp/start.mjs"
+    "mcp": "node mcp/start.mjs",
+    "web:dev": "pnpm --filter anvil-web dev --port 5174",
+    "web:build": "pnpm --filter anvil-web build"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

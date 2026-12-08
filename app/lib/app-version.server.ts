@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process"
 
 /**
  * Which Anvil this is, for feedback reports: the git commit it runs from, or
- * null when it isn't a git checkout (a Docker image, say). Read once.
+ * null when it isn't a git checkout (a downloaded copy, say). Read once.
  */
 export const APP_VERSION: string | null = (() => {
   try {

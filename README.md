@@ -61,17 +61,7 @@ pnpm dev
 
 Open http://localhost:5173. The first run creates `data/anvil.sqlite`, an empty database.
 
-### Run with Docker
-
-```bash
-docker build -t anvil .
-docker run -p 3000:3000 -v "$(pwd)/data:/app/data" anvil
-```
-
-The `-v` flag keeps your database on your machine, so it survives rebuilds. Without it your
-data is lost when the container is removed. Open http://localhost:3000.
-
-### Production build without Docker
+### Production build
 
 ```bash
 pnpm build
@@ -100,8 +90,7 @@ Then add jobs on `/applications`.
 
 - **Where it lives:** `data/anvil.sqlite`. To keep it somewhere else, set `DATA_DIR`:
 `DATA_DIR=~/Documents/anvil pnpm dev`.
-- **It stays private:** `data/` is listed in `.gitignore` and `.dockerignore`, so it is never
-committed or copied into a Docker image.
+- **It stays private:** `data/` is listed in `.gitignore`, so it is never committed.
 - **Backups:** stop the app and copy `anvil.sqlite`, or run
 `sqlite3 data/anvil.sqlite ".backup anvil-backup.sqlite"` while it is running.
 - **Start over:** stop the app and delete the `data/` folder.
@@ -162,11 +151,8 @@ models (OpenRouter's with their price). Your choice is saved in this browser.
 Before the first run, Anvil asks you to confirm, because your resume is sent to the service
 (with Ollama it stays on your computer). The service charges your account; for OpenRouter,
 Anvil shows what a run cost when it finishes. Keys stay on the server: `.env` is in
-`.gitignore` and `.dockerignore`, and Settings never shows a key again once saved. With Docker,
-pass keys with `docker run -e OPENAI_API_KEY=...`: a key saved from Settings inside a container
-is lost when the container is removed. An environment variable wins over `.env`, so Settings
-can't change a key set that way. Inside Docker, reach Ollama on the host with
-`OLLAMA_BASE_URL=http://host.docker.internal:11434/v1`.
+`.gitignore`, and Settings never shows a key again once saved. An environment variable wins
+over `.env`, so Settings can't change a key set that way.
 
 ### Storage
 
