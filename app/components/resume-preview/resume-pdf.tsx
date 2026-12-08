@@ -7,6 +7,7 @@ import { Document, Page, StyleSheet, Text, View, pdf } from "@react-pdf/renderer
 
 import type { Profile } from "~/lib/db/profile.server"
 import { skillsLabel } from "~/lib/resume-limits"
+import { educationDetails } from "~/lib/education"
 
 const s = StyleSheet.create({
   page: { paddingVertical: 40, paddingHorizontal: 48, fontFamily: "Helvetica", fontSize: 10, lineHeight: 1.4, color: "#171717" },
@@ -138,13 +139,18 @@ function ResumeDocument({ profile }: { profile: Profile }) {
         {education.length > 0 && (
           <Section title="Education">
             {education.map((ed, i) => (
-              <View key={i} style={s.row} wrap={false}>
-                <Text>
-                  <Text style={s.bold}>{ed.degree ?? ed.institution}</Text>
-                  {ed.degree ? `, ${ed.institution}` : ""}
-                  {ed.location ? <Text style={s.muted}> – {ed.location}</Text> : null}
-                </Text>
-                {ed.date && <Text style={s.date}>{ed.date}</Text>}
+              <View key={i} wrap={false}>
+                <View style={s.row}>
+                  <Text>
+                    <Text style={s.bold}>{ed.degree ?? ed.institution}</Text>
+                    {ed.degree ? `, ${ed.institution}` : ""}
+                    {ed.location ? <Text style={s.muted}> – {ed.location}</Text> : null}
+                  </Text>
+                  {ed.date && <Text style={s.date}>{ed.date}</Text>}
+                </View>
+                {educationDetails(ed).map((line) => (
+                  <Text key={line}>{line}</Text>
+                ))}
               </View>
             ))}
           </Section>

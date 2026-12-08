@@ -60,8 +60,16 @@ export type Education = {
   institution: string;
   degree?: string;
   location?: string;
-  /** Graduation date only, e.g. "May 2015". */
+  /** Graduation date only, e.g. "May 2015", or "Expected May 2027" while still studying. */
   date?: string;
+  /** As the user writes it, e.g. "3.8/4.0". */
+  gpa?: string;
+  /** e.g. "Magna cum laude, Dean's List". */
+  honors?: string;
+  /** The minor's field alone: "Mathematics". */
+  minor?: string;
+  /** Relevant courses, one per item. */
+  coursework?: string[];
 };
 
 /** Your resume: everything Anvil tailors from. */
@@ -98,6 +106,12 @@ function list<T>(value: unknown, field: string, parse: (item: unknown, field: st
 function record(value: unknown, field: string): Record<string, unknown> {
   if (!isRecord(value)) throw new ValidationError(`${field} must be an object.`);
   return value;
+}
+
+/** A school's courses, trimmed, or undefined when there are none (so it isn't stored). */
+function courseList(courses: string[]): string[] | undefined {
+  const list = courses.map((c) => c.trim()).filter(Boolean);
+  return list.length ? list : undefined;
 }
 
 function opt(value: unknown, field: string, max?: number): string | undefined {
@@ -279,6 +293,10 @@ export function parseProfile(input: unknown): Profile {
         degree: opt(ed.degree, `${f}.degree`),
         location: opt(ed.location, `${f}.location`),
         date: opt(ed.date, `${f}.date`),
+        gpa: opt(ed.gpa, `${f}.gpa`, 20),
+        honors: opt(ed.honors, `${f}.honors`),
+        minor: opt(ed.minor, `${f}.minor`),
+        coursework: courseList(stringArray(ed.coursework, `${f}.coursework`)),
       };
     }),
     customSections: customSections(p.customSections),

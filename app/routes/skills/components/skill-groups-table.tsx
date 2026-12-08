@@ -562,8 +562,12 @@ function NewSkillRow({ group }: { group: string }) {
   )
 }
 
-/** Adds a new, empty skill group at the end of the list. */
-export function AddGroupForm() {
+/**
+ * Adds a new, empty skill group at the end of the list. `className` places it:
+ * the default is a dashed panel; the page also uses it bare in its header and
+ * centered in the empty state.
+ */
+export function AddGroupForm({ className, center = false }: { className?: string; center?: boolean }) {
   const fetcher = useFetcher<SkillsAction>()
   const form = useRef<HTMLFormElement>(null)
   const saving = fetcher.state !== "idle"
@@ -573,9 +577,13 @@ export function AddGroupForm() {
   }, [fetcher.state, fetcher.data])
 
   return (
-    <fetcher.Form ref={form} method="post" className="flex flex-col gap-1 rounded-xl border border-dashed p-3">
+    <fetcher.Form
+      ref={form}
+      method="post"
+      className={cn("flex flex-col gap-1 rounded-xl border border-dashed p-3", center && "items-center", className)}
+    >
       <input type="hidden" name="intent" value="add-group" />
-      <div className="flex gap-2">
+      <div className={cn("flex gap-2", center && "justify-center")}>
         <Input name="label" required maxLength={200} placeholder="New group, e.g. Cloud" aria-label="New skill group" className="max-w-xs" />
         <Button type="submit" variant="outline" disabled={saving}>
           <IconPlus />

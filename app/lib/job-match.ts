@@ -355,7 +355,7 @@ function resumeText(resume: Profile) {
     ...(resume.experience ?? []).flatMap((e) => [e.title, ...e.bullets, (e.technologies ?? []).join(", ")]),
     // Hidden sections don't print, so they don't count.
     ...(resume.projectsSection ? [] : (resume.projects ?? [])).flatMap((p) => [p.name, p.description, (p.technologies ?? []).join(", ")]),
-    ...(resume.education ?? []).map((e) => e.degree),
+    ...(resume.education ?? []).flatMap((e) => [e.degree, e.minor, (e.coursework ?? []).join(", ")]),
     ...(resume.customSections ?? [])
       .filter((s) => !s.hidden)
       .flatMap((s) => s.entries.flatMap((e) => [e.title, e.subtitle, e.description])),

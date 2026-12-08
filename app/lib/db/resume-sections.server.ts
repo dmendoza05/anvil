@@ -71,9 +71,26 @@ const parsers: { [S in ResumeSection]: (form: FormData) => Entries[S] } = {
     institution: req(form.get("institution"), "School", 200),
     degree: opt(form.get("degree"), "Degree", 200),
     location: opt(form.get("location"), "Location", 200),
-    date: opt(form.get("date"), "Date", 100),
+    date: graduation(form.get("date"), form.get("expected") === "on"),
+    gpa: opt(form.get("gpa"), "GPA", 20),
+    honors: opt(form.get("honors"), "Honors", 200),
+    minor: opt(form.get("minor"), "Minor", 200),
+    coursework: (() => {
+      const courses = commaList(form.get("coursework"));
+      return courses.length ? courses.map((c, i) => requireString(c, `Course ${i + 1}`, 200)) : undefined;
+    })(),
   }),
 };
+
+/**
+ * A school's graduation date: "May 2015", or "Expected May 2027" when the
+ * form says the user is still studying (ticking it twice doesn't add it twice).
+ */
+function graduation(value: FormDataEntryValue | null, expected: boolean): string | undefined {
+  const date = opt(value, "Date", 100);
+  if (!expected || !date) return date;
+  return /^expected\b/i.test(date) ? date : `Expected ${date}`;
+}
 
 /** A project's one-line description: line breaks become spaces. Empty clears it. */
 function projectDescription(value: FormDataEntryValue | null): string | undefined {

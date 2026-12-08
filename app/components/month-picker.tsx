@@ -10,8 +10,8 @@ import { cn } from "~/lib/utils"
 /**
  * A month of a year picked from a grid, for resume dates: a year with arrows
  * either side, then its twelve months. Submits as `name` in the resume's
- * format, "Mar 2021" (empty when none is picked). Months after this one, or
- * before `min`, can't be picked.
+ * format, "Mar 2021" (empty when none is picked). Months after `max` (this
+ * month unless given), or before `min`, can't be picked.
  */
 export function MonthPicker({
   id,
@@ -19,6 +19,7 @@ export function MonthPicker({
   value,
   onChange,
   min,
+  max: maxProp,
   placeholder = "Pick a month",
   disabled,
   required,
@@ -29,6 +30,8 @@ export function MonthPicker({
   value: YearMonth | null
   onChange: (value: YearMonth) => void
   min?: YearMonth | null
+  /** The latest month that can be picked: this month unless given (a future one for an expected date). */
+  max?: YearMonth
   placeholder?: string
   disabled?: boolean
   /** Checked on submit, like a required input: the browser says to pick a month. */
@@ -36,10 +39,12 @@ export function MonthPicker({
   "aria-describedby"?: string
 }) {
   const today = useToday()
-  const max: YearMonth = { year: Number(today.slice(0, 4)), month: Number(today.slice(5, 7)) - 1 }
+  const thisMonth: YearMonth = { year: Number(today.slice(0, 4)), month: Number(today.slice(5, 7)) - 1 }
+  const max = maxProp ?? thisMonth
   const [open, setOpen] = useState(false)
-  // The year the grid shows: the picked month's, else the latest one allowed.
-  const [year, setYear] = useState(value?.year ?? max.year)
+  // The year the grid shows: the picked month's, else this year (or the latest one allowed, if earlier).
+  const startYear = Math.min(thisMonth.year, max.year)
+  const [year, setYear] = useState(value?.year ?? startYear)
   const allowed = (month: YearMonth) =>
     monthIndex(month) <= monthIndex(max) && (!min || monthIndex(month) >= monthIndex(min))
 
@@ -64,7 +69,7 @@ export function MonthPicker({
       <Popover
         open={open}
         onOpenChange={(next) => {
-          if (next) setYear(value?.year ?? min?.year ?? max.year)
+          if (next) setYear(value?.year ?? min?.year ?? startYear)
           setOpen(next)
         }}
       >

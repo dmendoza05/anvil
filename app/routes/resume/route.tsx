@@ -12,6 +12,8 @@ import { CollapsibleSection } from "~/routes/resume/components/collapsible-secti
 import { ManageButton } from "~/routes/resume/components/manage-button"
 import { AddWorkHistoryDialog } from "~/components/add-work-history/add-work-history-dialog"
 import { AddSectionDialog } from "~/components/add-section-dialog"
+import { AddEducationDialog } from "~/routes/resume/components/add-education-dialog"
+import { educationDetails } from "~/lib/education"
 import { HiddenBadge, HideSectionButton } from "~/components/resume-section/section-visibility"
 import { count as plural } from "~/components/resume-section/section-page"
 import { findingsIn, ResumeFindingsBanner, SectionFindings, type FindingSection } from "~/routes/resume/components/resume-findings"
@@ -492,16 +494,30 @@ function ProfileOverview({ profile, skills, findings }: { profile: Profile; skil
           </OverviewSection>
         ))}
 
-        <OverviewSection id="education" title="Education" count={education.length} noun="school" alert={alertFor("Education")}>
-          <ul className="flex flex-col gap-2 text-sm">
+        <OverviewSection
+          id="education"
+          title="Education"
+          count={education.length}
+          noun="school"
+          alert={alertFor("Education")}
+          add={<AddEducationDialog hasSchools={education.length > 0} />}
+        >
+          <ul className="flex flex-col gap-3 text-sm">
             {education.map((ed, i) => (
-              <li key={i} className="flex flex-wrap items-baseline justify-between gap-x-4">
-                <p>
-                  <span className="font-medium">{ed.degree ?? ed.institution}</span>
-                  {ed.degree && `, ${ed.institution}`}
-                  {ed.location && <span className="text-muted-foreground"> – {ed.location}</span>}
-                </p>
-                {ed.date && <p className="text-muted-foreground">{ed.date}</p>}
+              <li key={i}>
+                <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+                  <p>
+                    <span className="font-medium">{ed.degree ?? ed.institution}</span>
+                    {ed.degree && `, ${ed.institution}`}
+                    {ed.location && <span className="text-muted-foreground"> – {ed.location}</span>}
+                  </p>
+                  {ed.date && <p className="text-muted-foreground">{ed.date}</p>}
+                </div>
+                {educationDetails(ed).map((line) => (
+                  <p key={line} className="text-muted-foreground">
+                    {line}
+                  </p>
+                ))}
               </li>
             ))}
           </ul>

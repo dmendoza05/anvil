@@ -92,7 +92,11 @@ export const profileSchema = z.object({
         institution: z.string(),
         degree: z.string().optional().describe('e.g. "B.S. Computer Science"'),
         location: z.string().optional(),
-        date: z.string().optional().describe('Graduation month and year only, e.g. "May 2015"'),
+        date: z.string().optional().describe('Graduation month and year only, e.g. "May 2015", or "Expected May 2027" while still studying'),
+        gpa: z.string().optional().describe('As the user gave it, e.g. "3.8/4.0". Only if the user gave it'),
+        honors: z.string().optional().describe('e.g. "Magna cum laude, Dean\'s List"'),
+        minor: z.string().optional().describe('The minor\'s field alone, e.g. "Mathematics"'),
+        coursework: z.array(z.string()).optional().describe("Relevant courses, one per item"),
       }),
     )
     .optional(),

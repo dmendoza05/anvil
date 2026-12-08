@@ -25,7 +25,16 @@ type ExperienceDraft = {
 }
 type SkillDraft = { label: string; items: string }
 type ProjectDraft = { name: string; description: string; url: string; technologies: string }
-type EducationDraft = { institution: string; degree: string; location: string; date: string }
+type EducationDraft = {
+  institution: string
+  degree: string
+  location: string
+  date: string
+  gpa: string
+  honors: string
+  minor: string
+  coursework: string
+}
 
 type Draft = {
   name: string
@@ -45,7 +54,16 @@ type Draft = {
 const emptyExperience: ExperienceDraft = { company: "", title: "", location: "", start: "", end: "", bullets: "", technologies: "", skillsLabel: "" }
 const emptySkill: SkillDraft = { label: "", items: "" }
 const emptyProject: ProjectDraft = { name: "", description: "", url: "", technologies: "" }
-const emptyEducation: EducationDraft = { institution: "", degree: "", location: "", date: "" }
+const emptyEducation: EducationDraft = {
+  institution: "",
+  degree: "",
+  location: "",
+  date: "",
+  gpa: "",
+  honors: "",
+  minor: "",
+  coursework: "",
+}
 
 function toDraft(p: Partial<Profile>): Draft {
   return {
@@ -86,6 +104,10 @@ function toDraft(p: Partial<Profile>): Draft {
           degree: ed.degree ?? "",
           location: ed.location ?? "",
           date: ed.date ?? "",
+          gpa: ed.gpa ?? "",
+          honors: ed.honors ?? "",
+          minor: ed.minor ?? "",
+          coursework: (ed.coursework ?? []).join(", "),
         }))
       : [emptyEducation],
   }
@@ -128,6 +150,10 @@ function fromDraft(d: Draft): Profile {
       degree: opt(ed.degree),
       location: opt(ed.location),
       date: opt(ed.date),
+      gpa: opt(ed.gpa),
+      honors: opt(ed.honors),
+      minor: opt(ed.minor),
+      coursework: list(ed.coursework, ","),
     })),
   }
 }
@@ -317,6 +343,18 @@ export function ProfileEditor({
               </Field>
               <Field label="Graduated" hint="Month and year only">
                 <Input value={ed.date} onChange={(e) => updateRow("education", i, { date: e.target.value })} placeholder="May 2015" />
+              </Field>
+              <Field label="Minor">
+                <Input value={ed.minor} onChange={(e) => updateRow("education", i, { minor: e.target.value })} placeholder="Mathematics" />
+              </Field>
+              <Field label="GPA">
+                <Input value={ed.gpa} onChange={(e) => updateRow("education", i, { gpa: e.target.value })} placeholder="3.8/4.0" />
+              </Field>
+              <Field label="Honors">
+                <Input value={ed.honors} onChange={(e) => updateRow("education", i, { honors: e.target.value })} placeholder="Magna cum laude" />
+              </Field>
+              <Field label="Relevant coursework" hint="Separated by commas">
+                <Input value={ed.coursework} onChange={(e) => updateRow("education", i, { coursework: e.target.value })} placeholder="Algorithms, Databases" />
               </Field>
             </div>
           </Row>

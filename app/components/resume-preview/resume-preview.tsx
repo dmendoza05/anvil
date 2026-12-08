@@ -1,6 +1,7 @@
 import type { CustomSection, Experience, Profile, Project } from "~/lib/db/profile.server"
 import { cn } from "~/lib/utils"
 import { skillsLabel } from "~/lib/resume-limits"
+import { educationDetails } from "~/lib/education"
 
 /**
  * A resume drawn as a page, the way recruiters see it.
@@ -186,15 +187,22 @@ export function ResumePreview({
         <Section title="Education">
           <ul className="space-y-1">
             {education.map((ed, i) => (
-              <li key={i} className="flex flex-wrap items-baseline justify-between gap-x-4">
-                <p>
-                  <Mark kind={diff?.education(ed.institution)}>
-                    <span className="font-semibold">{ed.degree ?? ed.institution}</span>
-                    {ed.degree && `, ${ed.institution}`}
-                  </Mark>
-                  {ed.location && <span className="text-neutral-600"> – {ed.location}</span>}
-                </p>
-                {ed.date && <p className="text-xs text-neutral-600">{ed.date}</p>}
+              <li key={i}>
+                <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+                  <p>
+                    <Mark kind={diff?.education(ed.institution)}>
+                      <span className="font-semibold">{ed.degree ?? ed.institution}</span>
+                      {ed.degree && `, ${ed.institution}`}
+                    </Mark>
+                    {ed.location && <span className="text-neutral-600"> – {ed.location}</span>}
+                  </p>
+                  {ed.date && <p className="text-xs text-neutral-600">{ed.date}</p>}
+                </div>
+                {educationDetails(ed).map((line) => (
+                  <p key={line} className="text-neutral-700">
+                    {line}
+                  </p>
+                ))}
               </li>
             ))}
           </ul>
