@@ -51,15 +51,67 @@ More detail for contributors: [architecture](docs/architecture.md) and
 
 ## Getting started
 
-You need [Node.js](https://nodejs.org/) 22.13 or newer.
+### What you need
+
+- [Node.js](https://nodejs.org/) 22.13 or newer.
+- [pnpm](https://pnpm.io/installation). If you don't have it: `npm install -g pnpm`.
+- [Git](https://git-scm.com/) is optional. It lets you update Anvil by running the installer again.
+
+### Install with one command
+
+**macOS or Linux** (in a terminal):
 
 ```bash
-corepack enable   # once, if you don't have pnpm yet
-pnpm install
+curl -fsSL https://raw.githubusercontent.com/dmendoza05/Anvil/main/install.sh | bash
+```
+
+**Windows** (in PowerShell):
+
+```powershell
+irm https://raw.githubusercontent.com/dmendoza05/Anvil/main/install.ps1 | iex
+```
+
+The installer:
+
+1. Checks that Node.js and pnpm are installed. It doesn't install them: if one is missing or
+   too old, it stops before downloading anything and tells you how to get it.
+2. Downloads Anvil into an `Anvil` folder inside the folder you run it from. With git it
+   clones the repository; without git it downloads a zip.
+3. Runs `pnpm install`, then starts Anvil and opens http://localhost:5173.
+
+The first run creates `data/anvil.sqlite`, an empty database. You can read
+[`install.sh`](install.sh) and [`install.ps1`](install.ps1) before you run them.
+
+**Options.** On macOS or Linux, put them before `bash` in the command. On Windows, set them in
+PowerShell first, then run the command:
+
+| Option | What it does | macOS or Linux | Windows |
+| --- | --- | --- | --- |
+| `ANVIL_DIR` | Installs somewhere other than `./Anvil` | `curl … \| ANVIL_DIR=~/anvil bash` | `$env:ANVIL_DIR = "C:\anvil"` |
+| `ANVIL_NO_START` | Installs without starting Anvil | `curl … \| ANVIL_NO_START=1 bash` | `$env:ANVIL_NO_START = "1"` |
+
+### Start it again later
+
+```bash
+cd Anvil
 pnpm dev
 ```
 
-Open http://localhost:5173. The first run creates `data/anvil.sqlite`, an empty database.
+### Update
+
+Run the install command again from the same folder. It pulls the latest version with
+`git pull` and reinstalls the dependencies; your data in `data/` is kept. A copy downloaded
+as a zip (without git) can't be updated this way: back up `data/`, delete the folder, and
+install again.
+
+### Install by hand
+
+```bash
+git clone https://github.com/dmendoza05/Anvil.git
+cd Anvil
+pnpm install
+pnpm dev
+```
 
 ### Production build
 

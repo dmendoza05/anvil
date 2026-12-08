@@ -22,7 +22,8 @@ import { CodeBlock } from "./components/code-block";
 import { ResumeCheckDemo } from "./components/resume-check-demo";
 import { MatchScoreDemo } from "./components/match-score-demo";
 import { ApplicationDemo } from "./components/application-demo";
-import { GITHUB_URL } from "./lib";
+import { InstallCommand } from "./components/install-command";
+import { GITHUB_URL, INSTALL_COMMANDS } from "./lib";
 
 export function App() {
   return (
@@ -30,6 +31,7 @@ export function App() {
       <Nav />
       <main>
         <Hero />
+        <Install />
         <Promises />
         <HowItWorks />
         <Features />
@@ -63,6 +65,14 @@ function Nav() {
         solid ? "border-b border-line bg-page/85 text-ink backdrop-blur-md" : "text-white"
       }`}
     >
+      {/* Over the hero, a shade from the top keeps the white text readable on light parts
+          of the background. It fades out when the bar turns solid. */}
+      <div
+        aria-hidden
+        className={`pointer-events-none absolute inset-x-0 top-0 -z-10 h-28 bg-gradient-to-b from-black/55 via-black/25 to-transparent transition-opacity duration-300 ${
+          solid ? "opacity-0" : "opacity-100"
+        }`}
+      />
       <nav className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-6">
         <a href="#top" className="flex items-center gap-2.5 font-bold tracking-tight">
           <Logo className="size-8" decorative />
@@ -70,7 +80,11 @@ function Nav() {
         </a>
         <div className="hidden items-center gap-7 text-sm font-medium md:flex">
           {NAV_LINKS.map(([label, href]) => (
-            <a key={href} href={href} className="opacity-80 transition-opacity hover:opacity-100">
+            <a
+              key={href}
+              href={href}
+              className={`transition-opacity hover:opacity-100 ${solid ? "opacity-80" : "opacity-90 drop-shadow-sm"}`}
+            >
               {label}
             </a>
           ))}
@@ -121,6 +135,29 @@ function Hero() {
           </a>
         </div>
       </div>
+    </section>
+  );
+}
+
+function Install() {
+  return (
+    <section aria-labelledby="install-title" className="border-b border-line px-6 py-14">
+      <Reveal className="mx-auto flex max-w-3xl flex-col gap-5 text-center">
+        <div>
+          <h2 id="install-title" className="text-2xl font-bold tracking-tight">
+            Install with one command
+          </h2>
+          <p className="mx-auto mt-2 max-w-xl text-muted">
+            Downloads Anvil, installs it and opens it in your browser. Needs Node.js 22.13 or newer and pnpm.
+          </p>
+        </div>
+        <InstallCommand />
+        <p className="text-sm text-muted">
+          <a href="#get-started" className="font-medium text-primary hover:underline">
+            What it does, and how to update
+          </a>
+        </p>
+      </Reveal>
     </section>
   );
 }
@@ -338,21 +375,24 @@ function GetStarted() {
       id="get-started"
       eyebrow="Get started"
       title="Running in a minute"
-      intro={<>You need Node.js 22.13 or newer. The first run creates an empty database in <code className="rounded bg-wash px-1.5 py-0.5 text-base">data/</code>.</>}
+      intro={<>You need Node.js 22.13 or newer and pnpm (<code className="rounded bg-wash px-1.5 py-0.5 text-base">npm install -g pnpm</code>). Then one command downloads Anvil, installs it and opens it in your browser.</>}
       className="bg-wash/60"
     >
-      <Reveal className="mx-auto max-w-2xl">
+      <Reveal className="mx-auto flex max-w-2xl flex-col gap-4">
         <CodeBlock
-          title="terminal"
-          code={[
-            "git clone https://github.com/dmendoza05/Anvil.git",
-            "cd Anvil",
-            "corepack enable   # once, if you don't have pnpm yet",
-            "pnpm install",
-            "pnpm dev          # then open http://localhost:5173",
-          ].join("\n")}
+          title="macOS / Linux: terminal"
+          code={INSTALL_COMMANDS.unix}
         />
-        <div className="mt-8 flex justify-center">
+        <CodeBlock
+          title="Windows: PowerShell"
+          code={INSTALL_COMMANDS.windows}
+        />
+        <p className="text-center text-sm text-muted">
+          Run it again to update. After that, start Anvil with{" "}
+          <code className="rounded bg-wash px-1.5 py-0.5">pnpm dev</code> in the{" "}
+          <code className="rounded bg-wash px-1.5 py-0.5">Anvil</code> folder.
+        </p>
+        <div className="mt-4 flex justify-center">
           <a
             href={GITHUB_URL}
             target="_blank"

@@ -69,8 +69,8 @@ function ResumeTab() {
         <p className="text-xs text-muted">Saved with this application only. Your resume doesn't change.</p>
       </div>
       <div className="rounded-lg border border-black/10 bg-white p-4 font-serif text-[11px] leading-snug text-neutral-900 shadow-inner dark:border-white/10 dark:shadow-none">
-        <p className="text-center text-sm font-bold tracking-wide">ALEX RIVERA</p>
-        <p className="text-center text-[10px] text-neutral-500">alex@example.com · github.com/alexr</p>
+        <p className="text-center text-sm font-bold tracking-wide">DANIEL MENDOZA</p>
+        <p className="text-center text-[10px] text-neutral-500">daniel@example.com · github.com/dmendoza05</p>
         <p className="mt-3 border-b border-black/20 pb-0.5 text-[10px] font-bold tracking-wider">EXPERIENCE</p>
         <p className="mt-1.5 flex flex-wrap justify-between gap-x-3 font-semibold">
           <span>Frontend Engineer, Lumen Foods</span>
