@@ -173,8 +173,9 @@ export function CoverLetterTab({
     return () => window.removeEventListener("beforeunload", warn)
   }, [])
 
-  function save() {
-    sent.current = { answers: answersJson, about: step === "about-you" ? aboutJson : sent.current.about }
+  function save(toSave = answers) {
+    const json = JSON.stringify(toSave)
+    sent.current = { answers: json, about: step === "about-you" ? aboutJson : sent.current.about }
     if (step === "about-you") {
       aboutFetcher.submit(
         { intent: "about-you", aboutYou: JSON.stringify(about) },
@@ -182,17 +183,35 @@ export function CoverLetterTab({
       )
     }
     return answersFetcher.submit(
-      { intent: "cover-letter-answers", answers: JSON.stringify(answers) },
+      { intent: "cover-letter-answers", answers: json },
       { method: "post", action: applicationPath },
     )
   }
 
-  function goTo(next: StepId) {
-    save()
+  function goTo(next: StepId, from = answers) {
     const i = steps.findIndex((s) => s.id === next)
+    // Moving past a body paragraph's step accepts what's there.
+    const passed = (["match", "extra"] as const).filter(
+      (id) => !from.accepted.includes(id) && steps.findIndex((s) => s.id === id) < i,
+    )
+    const updated = passed.length ? { ...from, accepted: [...from.accepted, ...passed] } : from
+    setAnswers(updated)
+    save(updated)
     setStep(next)
     setFurthest((f) => Math.max(f, i))
     setScrollUp(true)
+  }
+
+  /** Skipping leaves out a suggested line the user never accepted, changed or added to. */
+  function skip(next: StepId) {
+    const { bullet, happened } = answers.extra ?? {}
+    const untouched =
+      step === "extra" &&
+      !answers.accepted.includes("extra") &&
+      bullet &&
+      bullet === firstAnswers(setup).extra?.bullet &&
+      (!happened || happened === setup.notes[bullet.trim()])
+    goTo(next, untouched ? { ...answers, extra: null } : answers)
   }
 
   // Start over deleted the letter and the answers: start afresh.
@@ -252,12 +271,16 @@ export function CoverLetterTab({
               s.id === "about-you"
                 ? !aboutIsEmpty(about)
                 : stepAnswered(s.id, answers)
-            // Solid once answered; hollow for a step passed without answers, so skipped ones stand out.
-            const bar = answered
+            // Body paragraphs start with suggested lines: those count once accepted, or used in a letter.
+            const done =
+              answered &&
+              ((s.id !== "match" && s.id !== "extra") || answers.accepted.includes(s.id) || Boolean(setup.saved?.letter))
+            // Solid once done; hollow for a step passed without answers, so skipped ones stand out.
+            const bar = done
               ? "bg-primary"
               : here
                 ? "bg-primary/30"
-                : i <= furthest
+                : !answered && i <= furthest
                   ? "border border-dashed border-primary/60"
                   : "bg-muted"
             return (
@@ -368,7 +391,7 @@ export function CoverLetterTab({
                 {(skipping || !current.required) && (
                   <button
                     type="button"
-                    onClick={() => goTo(nextStep.id)}
+                    onClick={() => skip(nextStep.id)}
                     className="text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
                   >
                     {skipping ? t("coverLetter.skipForNow") : t("coverLetter.skipStep")}

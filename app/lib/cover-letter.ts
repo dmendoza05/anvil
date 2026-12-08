@@ -180,6 +180,8 @@ const answersObject = z.object({
   match: linePickSchema.nullable().default(null),
   // 3. What else you bring: body paragraph 2, another skill, the gaps and on-site work
   extra: linePickSchema.nullable().default(null),
+  /** The body paragraph steps they've moved past: until then, the lines there are only suggestions. */
+  accepted: z.array(z.enum(["match", "extra"])).default([]),
   // Older questionnaires: the story and a detail behind the first pick, and what they bring.
   proofStory: optionalText(COVER_LETTER_LIMITS.answer),
   proofDetail: optionalText(COVER_LETTER_LIMITS.answer),

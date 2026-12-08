@@ -69,10 +69,10 @@ export function thinParts(a: CoverLetterAnswers): ThinPart[] {
   return parts
 }
 
-/** Where to pick up: the first required step still unanswered, else the last. */
+/** Where to pick up: the first required step still unanswered or not accepted, else the last. */
 export function firstStep(about: AboutYou | null, answers: CoverLetterAnswers): StepId {
   if (!about) return "about-you"
   if (!whyAnswered(answers)) return "why"
-  if (!matchAnswered(answers)) return "match"
+  if (!matchAnswered(answers) || !answers.accepted.includes("match")) return "match"
   return "write"
 }
