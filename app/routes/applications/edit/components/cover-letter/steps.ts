@@ -2,15 +2,16 @@ import type { AboutYou, CoverLetterAnswers } from "~/lib/cover-letter"
 import type { MessageKey } from "~/lib/i18n"
 
 /**
- * The cover-letter questionnaire's screens, in order. Each asks what only the
- * user knows, starting from chips Anvil suggests from the posting and resume.
- * About you comes first, only until it's been answered once.
+ * The cover-letter questionnaire's screens, in order: one per part of
+ * SKILL.md's template that needs the user (the opening, body paragraph 1,
+ * body paragraph 2), each starting from what Anvil suggests from the posting
+ * and resume. About you comes first, only until it's been answered once.
  */
 
-export type StepId = "about-you" | "why" | "proof" | "bring" | "gaps" | "words"
+export type StepId = "about-you" | "why" | "match" | "extra" | "write"
 
 /** The parts of the letter the outline shows; each step feeds some of them. */
-export type OutlinePart = "voice" | "opening" | "match" | "apart" | "value" | "closing"
+export type OutlinePart = "voice" | "opening" | "match" | "extra" | "closing"
 
 export type Step = {
   id: StepId
@@ -22,13 +23,12 @@ export type Step = {
 export const STEPS: Step[] = [
   { id: "about-you", label: "coverLetter.steps.aboutYou", required: false, feeds: ["voice"] },
   { id: "why", label: "coverLetter.steps.why", required: true, feeds: ["opening", "closing"] },
-  { id: "proof", label: "coverLetter.steps.proof", required: true, feeds: ["match"] },
-  { id: "bring", label: "coverLetter.steps.bring", required: false, feeds: ["apart"] },
-  { id: "gaps", label: "coverLetter.steps.gaps", required: false, feeds: ["value"] },
-  { id: "words", label: "coverLetter.steps.words", required: false, feeds: ["voice", "opening"] },
+  { id: "match", label: "coverLetter.steps.match", required: true, feeds: ["match"] },
+  { id: "extra", label: "coverLetter.steps.extra", required: false, feeds: ["extra"] },
+  { id: "write", label: "coverLetter.steps.write", required: false, feeds: ["opening"] },
 ]
 
-/** The steps this user sees: About you only until it's been answered once. */
+/** The steps this user sees: About you until it's been answered once. */
 export function stepsFor(hasAboutYou: boolean): Step[] {
   return STEPS.filter((s) => s.id !== "about-you" || !hasAboutYou)
 }
@@ -38,39 +38,34 @@ export function whyAnswered(a: CoverLetterAnswers): boolean {
   return Boolean(a.foundVia || a.foundStory || a.roleParts.length || a.roleWhy)
 }
 
-/** "Your proof" has an answer: a pick, or the story of one. */
-export function proofAnswered(a: CoverLetterAnswers): boolean {
-  return a.proof.length > 0 || Boolean(a.proofStory)
+/** "Your strongest match" has an answer: a resume line, or their own account, for body paragraph 1. */
+export function matchAnswered(a: CoverLetterAnswers): boolean {
+  return Boolean(a.match?.bullet || a.match?.happened)
 }
 
-/**
- * Whether a step has answers, for its progress bar. Gaps with nothing to
- * address counts as answered; About you is judged by the caller.
- */
-export function stepAnswered(id: Exclude<StepId, "about-you">, a: CoverLetterAnswers, hasGaps: boolean): boolean {
+/** Whether a step has answers, for its progress bar. About you is judged by the caller. */
+export function stepAnswered(id: Exclude<StepId, "about-you">, a: CoverLetterAnswers): boolean {
   switch (id) {
     case "why":
       return whyAnswered(a)
-    case "proof":
-      return proofAnswered(a)
-    case "bring":
-      return a.bring.length > 0 || Boolean(a.bringStory)
-    case "gaps":
-      return !hasGaps || a.gaps.length > 0 || a.onsite !== null
-    case "words":
-      return Boolean(a.voiceSample || a.referral || a.recipient)
+    case "match":
+      return matchAnswered(a)
+    case "extra":
+      return Boolean(a.extra || a.gaps.length || a.onsite)
+    case "write":
+      return Boolean(a.referral || a.recipient)
   }
 }
 
-/** The parts the letter fills from the resume alone when they're blank, with the step that asks for each. */
-export type ThinPart = { id: "roleWhy" | "story" | "detail" | "bring"; step: StepId }
+/** Blank answers the letter will fill from the resume alone, with the step that asks for each. */
+export type ThinPart = { id: "roleWhy" | "body1" | "body2"; step: StepId }
 
 export function thinParts(a: CoverLetterAnswers): ThinPart[] {
   const parts: ThinPart[] = []
   if (a.roleParts.length > 0 && !a.roleWhy) parts.push({ id: "roleWhy", step: "why" })
-  if (!a.proofStory) parts.push({ id: "story", step: "proof" })
-  if (!a.proofDetail) parts.push({ id: "detail", step: "proof" })
-  if (!a.bringStory) parts.push({ id: "bring", step: "bring" })
+  // A resume line with nothing about what happened: the letter has only the line to go on.
+  if (a.match?.bullet && !a.match.happened) parts.push({ id: "body1", step: "match" })
+  if (a.extra && !a.extra.happened) parts.push({ id: "body2", step: "extra" })
   return parts
 }
 
@@ -78,6 +73,6 @@ export function thinParts(a: CoverLetterAnswers): ThinPart[] {
 export function firstStep(about: AboutYou | null, answers: CoverLetterAnswers): StepId {
   if (!about) return "about-you"
   if (!whyAnswered(answers)) return "why"
-  if (!proofAnswered(answers)) return "proof"
-  return "words"
+  if (!matchAnswered(answers)) return "match"
+  return "write"
 }

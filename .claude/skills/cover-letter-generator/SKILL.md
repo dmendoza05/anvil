@@ -5,8 +5,7 @@ description: Create personalized, compelling cover letters from resume and job d
 
 # Cover Letter Generator
 
-**Before writing any cover letter, read the reference files:**
-- `references/letter-content.md` — Which of the user's answers fills each part of the template, and how to polish the draft
+**Before writing any cover letter, read the reference file:**
 - `references/humanizer.md` — The polish: rewording what reads as AI-written, in the user's voice, without changing what it says
 
 ## When to Use This Skill
@@ -100,8 +99,6 @@ The opening is critical - you have 5 seconds to grab attention.
 - ❌ Starting with "I" (start with them or a hook)
 
 ## Body Paragraph Frameworks
-
-Read `references/letter-content.md` for which answers fill each paragraph.
 
 ### Body Paragraph 1: Direct Match
 
@@ -269,7 +266,7 @@ When generating a cover letter, provide:
 
 ## Quality Checklist
 
-Polish the draft with `references/humanizer.md`, within the limits in `references/letter-content.md`, then check:
+Polish the draft with `references/humanizer.md`, then check:
 
 Before delivering any cover letter:
 

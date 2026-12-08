@@ -32,6 +32,7 @@ import {
   getProfile,
   saveAboutYou,
   saveCoverLetterAnswers,
+  bulletNotesByText,
   saveGeneratedCoverLetter,
   saveCoverLetterText,
   clearCoverLetter,
@@ -47,7 +48,7 @@ import { formatDate } from "~/lib/format-date"
 import { matchJob, prioritizeForJob } from "~/lib/job-match"
 import { jobPostingText } from "~/lib/job-posting"
 import { guessApproach } from "~/lib/cover-letter-guess"
-import { asksOnsite, PROOF_CHIPS, rankProof } from "~/lib/cover-letter-hints"
+import { asksOnsite, postingRequirements, rankProof } from "~/lib/cover-letter-hints"
 import { draftCoverLetter } from "~/lib/cover-letter-template"
 
 /**
@@ -80,6 +81,7 @@ export async function loader({ params, request }: Route.LoaderArgs) {
   const claudeAvailable = isLocalUser(request)
   // The cover letter works from the tailored resume when there is one.
   const letterResume = resume ?? profile
+  const aboutYou = getAboutYou()
 
   return {
     application,
@@ -108,11 +110,14 @@ export async function loader({ params, request }: Route.LoaderArgs) {
       letterResume && posting
         ? {
             saved: coverLetter,
-            aboutYou: getAboutYou(),
+            aboutYou,
+            /** Each work-history line's context: what the letter's box for it starts with. */
+            notes: bulletNotesByText(profile),
             /** Chips for the questions: the agent's if it saved some for this posting, else rule-based. */
             hints: getCoverLetterHints(app.id),
-            candidates: rankProof(letterResume, posting).slice(0, PROOF_CHIPS),
+            candidates: rankProof(letterResume, posting),
             onsite: asksOnsite(posting),
+            requirements: postingRequirements(posting),
             /** For the letter check: phrases copied from the posting or the resume. */
             jobDescription: posting,
             resume: letterResume,
@@ -186,7 +191,6 @@ export async function action({ params, request }: Route.ActionArgs) {
           const profile = app.resume ?? getProfile()
           const posting = jobPostingText(app)
           if (!profile || !posting) throw new ValidationError("Add your profile and the job description first.")
-          const aboutYou = getAboutYou()
           const score = matchJob(profile, posting)?.score ?? null
           saveGeneratedCoverLetter(
             id,
@@ -195,7 +199,6 @@ export async function action({ params, request }: Route.ActionArgs) {
               company: app.company,
               role: app.role,
               answers: saved.answers,
-              aboutYou,
               approach: guessApproach(posting, saved.answers, score),
             }),
           )

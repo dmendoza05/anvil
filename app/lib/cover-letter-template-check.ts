@@ -20,16 +20,16 @@ export type TemplateFinding = {
   excerpt?: string;
 };
 
-const STOPWORDS = new Set(
+export const STOPWORDS = new Set(
   "a an and are as at be been but by for from has have i i'm in into is it its it's me my of on or our so that the their them they this to us was we were what which who will with you your you'll you're".split(
     " ",
   ),
 );
 
-type Token = { word: string; start: number; end: number };
+export type Token = { word: string; start: number; end: number };
 
 /** Words, lowercased, with their place in the text. Curly apostrophes count as straight. */
-function tokens(text: string): Token[] {
+export function tokens(text: string): Token[] {
   return [...text.matchAll(/[\p{L}\p{N}][\p{L}\p{N}'’+#.-]*/gu)].map((m) => {
     const raw = m[0].replace(/[.-]+$/, "");
     return { word: raw.toLowerCase().replace(/’/g, "'"), start: m.index!, end: m.index! + raw.length };
@@ -51,7 +51,7 @@ export function sentences(paragraph: string): string[] {
 }
 
 /** The longest run of the same words, in order, in both lists: [start in a, length]. */
-function longestRun(a: string[], b: string[]): [number, number] {
+export function longestRun(a: string[], b: string[]): [number, number] {
   let best: [number, number] = [0, 0];
   let prev = new Array<number>(b.length + 1).fill(0);
   for (let i = 1; i <= a.length; i++) {

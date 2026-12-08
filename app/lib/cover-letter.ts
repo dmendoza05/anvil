@@ -22,17 +22,17 @@ export const COVER_LETTER_LIMITS = {
   shortAnswer: 200,
   answer: 1000,
   story: 600,
+  /** About you: a few sentences the user wrote, for the letter to copy their style. */
+  writingSample: 1500,
+  /** What happened behind a resume line: as long as the bullet context it can start from. */
+  happened: 2000,
+  maxAvoidWords: 20,
+  avoidWord: 40,
   talkingPoint: 400,
   maxTalkingPoints: 5,
 } as const;
 
 // ---------- choices ----------
-
-export const VOICE_AXES = {
-  formality: ["formal", "conversational"],
-  energy: ["reserved", "enthusiastic"],
-  style: ["concise", "storytelling"],
-} as const;
 
 export const WHY_NOW_REASONS = {
   growth: "Room to grow",
@@ -89,17 +89,56 @@ const optionalText = (max: number) =>
     .optional()
     .transform((v) => v || null);
 
-export const voiceSchema = z.object({
-  formality: z.enum(VOICE_AXES.formality).nullable().default(null),
-  energy: z.enum(VOICE_AXES.energy).nullable().default(null),
-  style: z.enum(VOICE_AXES.style).nullable().default(null),
-});
+/**
+ * SKILL.md's closing lines ("Strong Closing Example"), which the letter keeps as
+ * they are. Words the user would never use still appear in these lines.
+ */
+export const SKILL_CLOSING_LINES = [
+  "I'm excited about the opportunity to bring my [specific skill] experience to [Company]'s [specific initiative or product].",
+  "I'd welcome the chance to discuss how my background in [key area] could contribute to your team's goals.",
+  "Thank you for considering my application.",
+] as const;
 
-/** Answered once and reused in every letter. Kept apart from the profile, so it never prints on a resume. */
+/** The words the closing lines are built from, lowercased: "excited", "opportunity", "welcome"… */
+export const SKILL_CLOSING_WORDS: ReadonlySet<string> = new Set(
+  SKILL_CLOSING_LINES.flatMap(
+    (line) =>
+      line
+        .replace(/\[[^\]]*\]/g, " ")
+        .toLowerCase()
+        .match(/[a-z]+/g) ?? [],
+  ).filter((w) => w.length > 4),
+);
+
+/** Words people often never want in their letter, offered a click away. None is in SKILL_CLOSING_LINES. */
+export const AVOID_SUGGESTIONS = [
+  "passionate",
+  "leverage",
+  "synergy",
+  "thrilled",
+  "results-driven",
+  "team player",
+  "dynamic",
+] as const;
+
+/**
+ * Answered once and reused in every letter: how the user sounds, not what
+ * they did (that's the resume and its bullet notes). Kept apart from the
+ * profile, so it never prints on a resume.
+ */
 export const aboutYouSchema = z.object({
-  voice: voiceSchema.default({ formality: null, energy: null, style: null }),
-  whyNow: z.array(z.enum(keys(WHY_NOW_REASONS))).max(3).default([]),
-  whyNowNote: optionalText(COVER_LETTER_LIMITS.shortAnswer),
+  writingSample: optionalText(COVER_LETTER_LIMITS.writingSample),
+  /** Used only where SKILL.md asks for motivation: a career change, or overqualified. */
+  whyNow: z
+    .array(z.enum(keys(WHY_NOW_REASONS)))
+    .max(3)
+    .default([]),
+  whyNowNote: optionalText(COVER_LETTER_LIMITS.story),
+  avoidWords: z
+    .array(z.string().trim().min(1).max(COVER_LETTER_LIMITS.avoidWord))
+    .max(COVER_LETTER_LIMITS.maxAvoidWords)
+    .default([]),
+  /** Older About you: a story in the user's words, with no resume line. No longer asked. */
   story: optionalText(COVER_LETTER_LIMITS.story),
 });
 
@@ -122,11 +161,21 @@ export const BRING_KINDS = ["past-field", "side-project", "people", "hard-lesson
 export const ONSITE = ["local", "relocate", "omit"] as const;
 
 /**
- * The questionnaire's answers for one application. Everything is optional
- * until the letter is written; lists keep the order the user picked in, and
- * the first two lead the letter ("2 works best").
+ * The experience for a body paragraph, with what happened: a resume line, or
+ * (bullet null) something that isn't on the resume. For a line in the work
+ * history, `happened` starts as that bullet's context, and stays with the
+ * letter: Work History isn't changed.
  */
-export const coverLetterAnswersSchema = z.object({
+const linePickSchema = z.object({
+  bullet: optionalText(COVER_LETTER_LIMITS.answer),
+  happened: optionalText(COVER_LETTER_LIMITS.happened),
+});
+
+/**
+ * The questionnaire's answers for one application, one group per part of
+ * SKILL.md's template. Everything is optional until the letter is written.
+ */
+const answersObject = z.object({
   // 1. Why this job
   foundVia: z.enum(FOUND_VIA).nullable().default(null),
   /** What happened, and why it matters to them. */
@@ -134,30 +183,27 @@ export const coverLetterAnswersSchema = z.object({
   /** The job's duties they're drawn to (the chips' text, or their own words). */
   roleParts: z.array(text(COVER_LETTER_LIMITS.shortAnswer)).max(8).default([]),
   roleWhy: optionalText(COVER_LETTER_LIMITS.answer),
-  // 2. Your proof
-  /** Resume bullets (their text) to lead with, or a story that isn't on the resume. */
-  proof: z
-    .array(z.union([z.object({ bullet: text(COVER_LETTER_LIMITS.answer) }), z.object({ notOnResume: z.literal(true) })]))
-    .max(8)
-    .default([]),
-  /** The story behind the first pick. */
+  // 2. Your strongest match: body paragraph 1, [Their Need] + [Your Experience] + [Result]
+  /** The requirement they chose to answer; null: the posting's primary one. */
+  need: optionalText(COVER_LETTER_LIMITS.shortAnswer),
+  match: linePickSchema.nullable().default(null),
+  // 3. What else you bring: body paragraph 2, another skill, the gaps and on-site work
+  extra: linePickSchema.nullable().default(null),
+  // Older questionnaires: the story and a detail behind the first pick, and what they bring.
   proofStory: optionalText(COVER_LETTER_LIMITS.answer),
-  /** A detail only they'd know: a name, a number, something someone said. */
   proofDetail: optionalText(COVER_LETTER_LIMITS.answer),
-  // 3. What you bring
   bring: z
     .array(z.union([z.object({ kind: z.enum(BRING_KINDS) }), z.object({ careerChange: text(COVER_LETTER_LIMITS.shortAnswer) })]))
     .max(6)
     .default([]),
   bringStory: optionalText(COVER_LETTER_LIMITS.answer),
-  // 4. Gaps and fit
   /** Requirements the resume doesn't show that they chose to address (the chips' labels). */
   gaps: z.array(text(COVER_LETTER_LIMITS.shortAnswer)).max(8).default([]),
   /** How they've used them or started learning them; null: lean on what transfers. */
   gapsHow: optionalText(COVER_LETTER_LIMITS.answer),
   onsite: z.enum(ONSITE).nullable().default(null),
-  // 5. In your words
-  /** "Why should they talk to you?", written like a text to a friend: how they sound. */
+  // 4. Write: who it's for
+  /** Older questionnaires: "Why should they talk to you?", now About you's writing sample. */
   voiceSample: optionalText(COVER_LETTER_LIMITS.answer),
   /** Who referred them, and how they know them. */
   referral: optionalText(COVER_LETTER_LIMITS.shortAnswer),
@@ -165,7 +211,24 @@ export const coverLetterAnswersSchema = z.object({
   recipient: optionalText(COVER_LETTER_LIMITS.shortAnswer),
 });
 
-export type ProofPick = z.infer<typeof coverLetterAnswersSchema>["proof"][number];
+/**
+ * Answers saved while the proof was one ordered list of picks: its first
+ * resume line becomes body 1's match, the second body 2's extra.
+ */
+function upgradeProof(raw: unknown): unknown {
+  if (!raw || typeof raw !== "object" || !("proof" in raw) || "match" in raw || "extra" in raw) return raw;
+  const { proof, ...rest } = raw as { proof: unknown };
+  const lines = (Array.isArray(proof) ? proof : []).flatMap((p) =>
+    p && typeof p === "object" && typeof (p as { bullet?: unknown }).bullet === "string"
+      ? [{ bullet: (p as { bullet: string }).bullet, happened: (p as { happened?: unknown }).happened ?? null }]
+      : [],
+  );
+  return { ...rest, match: lines[0] ?? null, extra: lines[1] ?? null };
+}
+
+export const coverLetterAnswersSchema = z.preprocess(upgradeProof, answersObject);
+
+export type LinePick = z.infer<typeof linePickSchema>;
 export type BringPick = z.infer<typeof coverLetterAnswersSchema>["bring"][number];
 
 /** "Jane Doe, Engineering Manager" → name and title. */
@@ -173,11 +236,6 @@ export function recipientParts(recipient: string | null): { name: string | null;
   if (!recipient) return { name: null, title: null };
   const [name, ...rest] = recipient.split(",");
   return { name: name.trim() || null, title: rest.join(",").trim() || null };
-}
-
-/** The bullets picked as proof, in order (stories not on the resume left out). */
-export function proofBullets(answers: Pick<CoverLetterAnswers, "proof">): string[] {
-  return answers.proof.flatMap((p) => ("bullet" in p ? [p.bullet] : []));
 }
 
 /**
@@ -205,11 +263,18 @@ function upgradeAnswers(old: Record<string, unknown>): unknown {
   };
 }
 
-/** Stored answers, from either questionnaire, as today's. */
+/** Stored answers, from any questionnaire, as today's. */
 export function parseAnswers(raw: unknown): CoverLetterAnswers | null {
   const old = raw && typeof raw === "object" && ["whyCompany", "strengths", "recipientName"].some((k) => k in raw);
   const parsed = coverLetterAnswersSchema.safeParse(old ? upgradeAnswers(raw as Record<string, unknown>) : raw);
-  return parsed.success ? parsed.data : null;
+  return parsed.success ? withProofStory(parsed.data) : null;
+}
+
+/** The story and detail an older questionnaire asked for, moved into the match's "What happened?". */
+function withProofStory(a: CoverLetterAnswers): CoverLetterAnswers {
+  const told = [a.proofStory, a.proofDetail].filter(Boolean).join(" ");
+  if (!told || !a.match || a.match.happened) return a;
+  return { ...a, match: { ...a.match, happened: told.slice(0, COVER_LETTER_LIMITS.happened) }, proofStory: null, proofDetail: null };
 }
 
 /** What an agent (or the template) produces. */
@@ -225,7 +290,6 @@ export const generatedLetterSchema = z.object({
   talkingPoints: z.array(text(COVER_LETTER_LIMITS.talkingPoint)).max(COVER_LETTER_LIMITS.maxTalkingPoints).default([]),
 });
 
-export type Voice = z.infer<typeof voiceSchema>;
 export type AboutYou = z.infer<typeof aboutYouSchema>;
 export type Approach = z.infer<typeof approachSchema>;
 export type CoverLetterAnswers = z.infer<typeof coverLetterAnswersSchema>;

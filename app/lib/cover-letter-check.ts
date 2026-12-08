@@ -5,13 +5,15 @@
  * number or call to action, leftover placeholders) and leaves judging the
  * writing to people and the agent. It also checks the template's shape: each
  * paragraph's sentence count, and nothing said twice
- * (cover-letter-template-check.ts).
+ * (cover-letter-template-check.ts), and for text copied from the resume or
+ * the posting (cover-letter-copy-check.ts).
  *
  * Shared by the check_cover_letter tool and the letter editor in the app.
  * Relative imports only: the MCP server loads this outside Vite.
  */
-import { COVER_LETTER_LIMITS } from "./cover-letter";
-import { templateFindings } from "./cover-letter-template-check";
+import { COVER_LETTER_LIMITS, SKILL_CLOSING_LINES } from "./cover-letter";
+import { copyFindings, type CopySources } from "./cover-letter-copy-check";
+import { sentences, templateFindings, type TemplateFinding } from "./cover-letter-template-check";
 import type { Finding, Severity } from "./resume-check";
 
 /**
@@ -22,7 +24,54 @@ import type { Finding, Severity } from "./resume-check";
 export type LetterContext = {
   company?: string | null;
   gaps?: { required: string[]; picked: string[] };
+  /** The resume and posting, to catch text copied from them. */
+  copy?: CopySources;
+  /** About you's words the user would never use. */
+  avoidWords?: string[];
 };
+
+/** SKILL.md's closing lines as patterns: their bracketed parts match anything. */
+const CLOSING_PATTERNS = SKILL_CLOSING_LINES.map(
+  (line) =>
+    new RegExp(
+      "^" +
+        line
+          .replace(/[’]/g, "'")
+          .split(/\[[^\]]*\]/)
+          .map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+          .join(".+") +
+        "$",
+      "i",
+    ),
+);
+
+/** Where the letter uses a word the user would never use, except in SKILL.md's closing lines, which keep their wording. */
+export function avoidWordFindings(paragraphs: string[], words: string[]): TemplateFinding[] {
+  const found: TemplateFinding[] = [];
+  for (const word of words) {
+    // "leverage" also catches "leverages", "leveraged"…
+    const escaped = word.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s+");
+    if (!escaped) continue;
+    const re = new RegExp(`(?<![\\p{L}\\p{N}])${escaped}(?:s|es|d|ed|ing|ly)?(?![\\p{L}\\p{N}])`, "iu");
+    paragraphs.forEach((paragraph, i) => {
+      for (const sentence of sentences(paragraph)) {
+        const match = sentence.match(re);
+        if (!match) continue;
+        if (CLOSING_PATTERNS.some((p) => p.test(sentence.trim().replace(/[’]/g, "'")))) continue;
+        found.push({
+          rule: "Your words",
+          note: { id: "avoidWord", vars: { word: match[0] } },
+          severity: "fix",
+          paragraph: i,
+          message: `Uses "${match[0]}", which the user listed under words they'd never use. Reword it.`,
+          excerpt: match[0],
+        });
+        return;
+      }
+    });
+  }
+  return found;
+}
 
 // Capitalized words in a requirement that aren't the tool or field itself.
 const GAP_FILLER = new Set(["a", "an", "the", "building", "degree", "experience", "strong", "with", "in", "or", "and"]);
@@ -244,12 +293,16 @@ export function checkCoverLetter(letter: string, context: LetterContext = {}): C
       "gaps",
       "suggestion",
       "Letter",
-      `The posting requires ${missing.join("; ")}, which the resume doesn't show, and the letter doesn't address it. Hiring managers notice. Don't invent how the user is closing the gap: ask them (Gaps and fit in the questionnaire).`,
+      `The posting requires ${missing.join("; ")}, which the resume doesn't show, and the letter doesn't address it. Hiring managers notice. Don't invent how the user is closing the gap: ask them (What else you bring, in the questionnaire).`,
       { id: "gaps", vars: { gaps: missing.join(" · ") } },
     );
   }
 
-  for (const f of templateFindings(paragraphs)) {
+  for (const f of [
+    ...templateFindings(paragraphs),
+    ...copyFindings(paragraphs, context.copy ?? {}),
+    ...avoidWordFindings(paragraphs, context.avoidWords ?? []),
+  ]) {
     add(f.rule, f.severity, whereIs(f.paragraph), f.message, f.note, f.excerpt, f.paragraph);
   }
 

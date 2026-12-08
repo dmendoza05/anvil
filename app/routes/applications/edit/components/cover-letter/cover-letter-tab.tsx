@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { useFetcher } from "react-router"
 
-import { AboutYouFields, EMPTY_ABOUT_YOU } from "~/components/about-you-form"
+import { aboutIsEmpty, AboutYouFields, EMPTY_ABOUT_YOU } from "~/components/about-you-form"
 import { Button } from "~/components/ui/button"
 import { EMPTY_ANSWERS, type AboutYou, type CoverLetter, type CoverLetterAnswers } from "~/lib/cover-letter"
-import type { CoverLetterHints } from "~/lib/cover-letter-hints"
+import { rankForNeed, type CoverLetterHints } from "~/lib/cover-letter-hints"
 import type { Profile } from "~/lib/db/profile.server"
 import { useT } from "~/lib/i18n"
 import type { RankedBullet } from "~/lib/job-match"
@@ -14,15 +14,21 @@ import type { Sender } from "./letter-export"
 import { LetterOutline } from "./letter-outline"
 import { SuggestionsRun } from "./suggestions-run"
 import { unaddressedGaps } from "~/lib/cover-letter-check"
+import { resumeLinesOf } from "~/lib/cover-letter-copy-check"
 
-import { firstStep, proofAnswered, stepAnswered, stepsFor, thinParts, whyAnswered, type StepId } from "./steps"
-import { BringStep, GapsStep, ProofStep, WhyStep, WordsStep } from "./wizard-steps"
+import { pickLine, type LineSource } from "./line-pick"
+import { firstStep, matchAnswered, stepAnswered, stepsFor, thinParts, whyAnswered, type StepId } from "./steps"
+import { ExtraStep, MatchStep, WhoFor, WhyStep } from "./wizard-steps"
 
 /** What the page's loader prepares for the Cover letter tab. */
 export type CoverLetterSetup = {
   saved: CoverLetter | null
   aboutYou: AboutYou | null
-  /** Resume bullets for "Your proof", best evidence first. */
+  /** The posting's requirements: what body paragraph 1 can answer. */
+  requirements: string[]
+  /** Each work-history line's context, by its text: what its box starts with. */
+  notes: Record<string, string>
+  /** Resume lines for the body paragraphs, best evidence first. */
   candidates: RankedBullet[]
   /** Chips for the questions: the job's duties and gaps, short bullet labels. */
   hints: CoverLetterHints | null
@@ -61,7 +67,9 @@ export function CoverLetterTab({
 }) {
   const t = useT()
   const applicationPath = `/applications/${applicationId}/edit`
-  const [answers, setAnswers] = useState<CoverLetterAnswers>(() => setup.saved?.answers ?? firstAnswers(setup))
+  const [answers, setAnswers] = useState<CoverLetterAnswers>(() =>
+    setup.saved ? withDefaults(setup.saved.answers, setup) : firstAnswers(setup),
+  )
   const [about, setAbout] = useState<AboutYou>(setup.aboutYou ?? EMPTY_ABOUT_YOU)
   // Fixed for this visit: About you stays in the list once it's been answered here.
   const [steps] = useState(() => stepsFor(setup.aboutYou !== null))
@@ -101,8 +109,13 @@ export function CoverLetterTab({
     [setup.hints],
   )
   const checkContext = useMemo(
-    () => ({ company, gaps: { required: requiredGaps, picked: answers.gaps } }),
-    [company, requiredGaps, answers.gaps],
+    () => ({
+      company,
+      gaps: { required: requiredGaps, picked: answers.gaps },
+      copy: { resumeLines: resumeLinesOf(setup.resume), posting: setup.jobDescription, names: [company, role] },
+      avoidWords: about.avoidWords,
+    }),
+    [company, role, requiredGaps, answers.gaps, setup.resume, setup.jobDescription, about.avoidWords],
   )
 
   const labels = useMemo(
@@ -110,11 +123,15 @@ export function CoverLetterTab({
     [setup.hints],
   )
   const bulletLabel = (bullet: string) => labels.get(bullet) ?? bullet
+  const lines: LineSource = useMemo(
+    () => ({ candidates: setup.candidates, labels, notes: setup.notes }),
+    [setup.candidates, labels, setup.notes],
+  )
 
   const index = steps.findIndex((s) => s.id === step)
   const current = steps[index]
   const last = index === steps.length - 1
-  const ready = whyAnswered(answers) && proofAnswered(answers)
+  const ready = whyAnswered(answers) && matchAnswered(answers)
 
   const change = (patch: Partial<CoverLetterAnswers>) => setAnswers((a) => ({ ...a, ...patch }))
 
@@ -193,7 +210,7 @@ export function CoverLetterTab({
             const answered =
               s.id === "about-you"
                 ? !aboutIsEmpty(about)
-                : stepAnswered(s.id, answers, (setup.hints?.gaps ?? []).length > 0)
+                : stepAnswered(s.id, answers)
             // Solid once answered; hollow for a step passed without answers, so skipped ones stand out.
             const bar = answered
               ? "bg-primary"
@@ -240,25 +257,37 @@ export function CoverLetterTab({
               {t(current.label)}
             </h2>
             {/* Mounted on every step, so a run keeps being followed; it shows only where there are chips. */}
-            <div className={step === "about-you" || step === "words" ? "hidden" : "mt-1"}>
+            <div className={step === "why" || step === "extra" ? "mt-1" : "hidden"}>
               <SuggestionsRun applicationId={applicationId} hints={setup.hints} runningJobId={setup.hintsJobId} />
             </div>
           </header>
 
-          {step === "about-you" && <AboutYouFields value={about} onChange={setAbout} />}
+          {step === "about-you" && (
+            <AboutYouFields value={about} onChange={setAbout} />
+          )}
           {step === "why" && (
             <WhyStep answers={answers} onChange={change} company={company} duties={setup.hints?.duties ?? []} />
           )}
-          {step === "proof" && (
-            <ProofStep answers={answers} onChange={change} candidates={setup.candidates} labels={labels} />
+          {step === "match" && (
+            <MatchStep
+              answers={answers}
+              onChange={change}
+              source={lines}
+              requirements={setup.requirements}
+              duties={setup.hints?.duties ?? []}
+              resume={setup.resume}
+            />
           )}
-          {step === "bring" && (
-            <BringStep answers={answers} onChange={change} careerChange={setup.hints?.careerChange ?? null} />
+          {step === "extra" && (
+            <ExtraStep
+              answers={answers}
+              onChange={change}
+              source={lines}
+              gaps={setup.hints?.gaps ?? []}
+              onsite={setup.onsite}
+            />
           )}
-          {step === "gaps" && (
-            <GapsStep answers={answers} onChange={change} gaps={setup.hints?.gaps ?? []} onsite={setup.onsite} />
-          )}
-          {step === "words" && <WordsStep answers={answers} onChange={change} />}
+          {step === "write" && <WhoFor answers={answers} onChange={change} />}
 
           {last && (
             <GenerateLetter
@@ -282,7 +311,13 @@ export function CoverLetterTab({
               </Button>
             )}
             {setup.saved?.letter && (
-              <Button variant="ghost" onClick={() => setShowLetter(true)}>
+              <Button
+                variant="ghost"
+                onClick={() => {
+                  save()
+                  setShowLetter(true)
+                }}
+              >
                 {t("coverLetter.backToLetter")}
               </Button>
             )}
@@ -311,7 +346,7 @@ export function CoverLetterTab({
         <div className="xl:sticky xl:top-0">
           <LetterOutline
             answers={answers}
-            aboutYou={step === "about-you" ? about : setup.aboutYou}
+            aboutYou={about}
             active={current.feeds}
             name={setup.sender.name}
             bulletLabel={bulletLabel}
@@ -322,21 +357,25 @@ export function CoverLetterTab({
   )
 }
 
-/** A fresh start: the best evidence picked, the first two to lead. */
+/**
+ * A fresh start, with their context: for body paragraph 1 the line closest to
+ * the first requirement, for body paragraph 2 the best other line.
+ */
 function firstAnswers(setup: CoverLetterSetup): CoverLetterAnswers {
+  const need = setup.requirements[0] ?? null
+  const best = rankForNeed(setup.candidates, need, setup.resume).lines[0]
+  const next = setup.candidates.find((c) => c.text !== best?.text)
   return {
     ...EMPTY_ANSWERS,
-    proof: setup.candidates.slice(0, 2).map((c) => ({ bullet: c.text })),
+    need,
+    match: best ? pickLine(best.text, setup.notes) : null,
+    extra: next ? pickLine(next.text, setup.notes) : null,
   }
 }
 
-function aboutIsEmpty(about: AboutYou): boolean {
-  return (
-    Object.values(about.voice).every((v) => v === null) &&
-    about.whyNow.length === 0 &&
-    !about.whyNowNote &&
-    !about.story
-  )
+/** Saved answers, with the first requirement if none is chosen. */
+function withDefaults(answers: CoverLetterAnswers, setup: CoverLetterSetup): CoverLetterAnswers {
+  return { ...answers, need: answers.need ?? setup.requirements[0] ?? null }
 }
 
 /** Scrolls the area `el` scrolls in back to its top: the app shell's content area, not the window. */

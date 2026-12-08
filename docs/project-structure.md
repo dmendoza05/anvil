@@ -90,7 +90,7 @@ app/components/
 │   ├── section-page.tsx        the page frame, with the "set up your profile first" state
 │   └── entry-card.tsx          an entry's card (edit, move, delete), its form and the Add box
 ├── add-application-dialog.tsx  the "Add application" popup: URL, Text and Manual tabs; "Save job" or "Add & tailor resume" (Dashboard, Job Applications)
-├── about-you-form.tsx          the About you questions for cover letters (the wizard and the Resume page)
+├── about-you-form.tsx          About you for cover letters: writing sample, why now, words to leave out
 ├── app-logo.tsx
 ├── application-calendar.tsx    the calendar of when applications were started (Dashboard, Job Applications) and, on the Dashboard, when parts of the resume changed
 ├── boot-screen.tsx             the startup checks
@@ -119,6 +119,7 @@ index files.
 | `app/lib/cover-letter.ts` | Cover letters: the wizard's answers, About you and the saved letter (types, limits, validation). |
 | `app/lib/cover-letter-check.ts` | The cover letter check (rules from the cover-letter-generator skill). |
 | `app/lib/cover-letter-template-check.ts` | The check's template rules: sentences per paragraph and anything said in two paragraphs. |
+| `app/lib/cover-letter-copy-check.ts` | The check's copy rules: text repeated from the resume or the posting. |
 | `app/lib/cover-letter-template.ts` | A cover letter drafted from the wizard's answers without AI. |
 | `app/lib/cover-letter-hints.ts` | Suggestions for the cover-letter questions (the job's duties, gaps, best bullets) from the posting's sections, without AI; an agent can save better ones per posting. |
 | `app/lib/job-match.ts` | The keyword match score between a resume and a job description. |

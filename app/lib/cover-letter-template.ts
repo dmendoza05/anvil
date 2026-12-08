@@ -7,8 +7,8 @@
  *
  * Relative imports only: the MCP server may load this outside Vite.
  */
-import type { AboutYou, Approach, CoverLetterAnswers, GeneratedLetter } from "./cover-letter";
-import { BRING_KINDS, proofBullets, recipientParts, WHY_NOW_REASONS } from "./cover-letter";
+import type { Approach, CoverLetterAnswers, GeneratedLetter, LinePick } from "./cover-letter";
+import { recipientParts } from "./cover-letter";
 import type { Profile } from "./db/profile.server";
 
 type Input = {
@@ -16,7 +16,6 @@ type Input = {
   company: string;
   role: string;
   answers: CoverLetterAnswers;
-  aboutYou: AboutYou | null;
   approach: Approach;
 };
 
@@ -36,17 +35,20 @@ function roleOf(profile: Profile, bullet: string): { title: string; company: str
   return e ? { title: e.title, company: e.company } : null;
 }
 
-/** What the template says for each "what you bring" chip, when the user didn't add their own words. */
-const BRING_LINES: Record<(typeof BRING_KINDS)[number], string> = {
-  "past-field": "[What your past job or field taught you that helps here.]",
-  "side-project": "[The side project or hobby, and what it shows about how you work.]",
-  people: "[How you work with people, with one example.]",
-  "hard-lesson": "[Something you learned the hard way, and how it changed your work.]",
-};
-
-export function draftCoverLetter({ profile, company, role, answers, aboutYou, approach }: Input): GeneratedLetter {
-  const bullets = proofBullets(answers);
-  const [first, ...more] = bullets.slice(0, 2);
+export function draftCoverLetter({ profile, company, role, answers, approach }: Input): GeneratedLetter {
+  /**
+   * A picked line in the letter: what happened behind it, in the user's words,
+   * saying where it was. The bullet itself isn't pasted in (the reader has the
+   * resume), so without what happened it's a placeholder.
+   */
+  const told = (pick: LinePick, what: string) => {
+    const at = pick.bullet ? roleOf(profile, pick.bullet)?.company : null;
+    if (!pick.happened) return `[${at ? `At ${at}: ` : ""}${what}]`;
+    const text = pick.happened.trim().split(/\n+/).map(sentence).join(" ");
+    if (!at || text.toLowerCase().includes(at.toLowerCase())) return text;
+    // "I rebuilt…" takes the lead-in; a fragment is left for the user to finish.
+    return /^(I|We)\b/.test(text) ? `At ${at}, ${lowerFirst(text)}` : `[At ${at}:] ${text}`;
+  };
 
   // ---------- opening: the hook the approach calls for, then the role ----------
   // Answers are often fragments ("Their open-source tools"), so they get a lead-in.
@@ -58,45 +60,28 @@ export function draftCoverLetter({ profile, company, role, answers, aboutYou, ap
         answers.roleWhy ? ` ${sentence(answers.roleWhy)}` : ""
       }`
     : "";
-  const firstRole = first ? roleOf(profile, first) : null;
-  const achievement = first
-    ? `${firstRole ? `As ${firstRole.title} at ${firstRole.company}, I` : "I"} ${lowerFirst(sentence(first))}`
-    : "[Your most impressive result that fits this role.]";
 
   let opening: string;
   if (answers.referral) {
     const [name] = answers.referral.split(",");
     opening = `${name.trim()} suggested I reach out about the ${role} role at ${company}. ${why}${part}`;
   } else if (approach.opening === "achievement") {
-    opening = `${achievement} I'd like to bring that to ${company} as your next ${role}. ${why}${part}`;
+    // An achievement body 1 doesn't use: only the user knows which.
+    opening = `[Your most impressive result that fits this role, other than the one in the next paragraph.] I'd like to bring that to ${company} as your next ${role}. ${why}${part}`;
   } else {
     opening = `${why}${part}`;
   }
 
-  // ---------- body 1: the strongest match, and the story behind it ----------
-  const body1Bullets = approach.opening === "achievement" && !answers.referral ? more : [first, ...more].filter(Boolean);
-  const matches = body1Bullets
-    .map((b, i) => {
-      const r = roleOf(profile, b);
-      const sameEmployer = i > 0 && r && roleOf(profile, body1Bullets[i - 1])?.company === r.company;
-      const lead = sameEmployer ? "There, I also" : r ? `At ${r.company}, I` : "I also";
-      return `${lead} ${lowerFirst(sentence(b))}`;
-    })
-    .join(" ");
-  const story = [answers.proofStory, answers.proofDetail].filter(Boolean).map((t) => sentence(t!)).join(" ");
-  const body1 =
-    [matches, story || (bullets.length || answers.proof.length ? "[The story behind it: what happened, and a detail only you'd know.]" : "")]
-      .filter(Boolean)
-      .join(" ") || "[Your strongest experience for this role's top requirement, with a specific result.]";
+  // ---------- body 1: Direct Match, their need + your exact experience + the result ----------
+  const body1 = answers.match
+    ? told(answers.match, "what happened, and the result. Tie it to their top requirement.")
+    : answers.proofStory
+      ? sentence(answers.proofStory)
+      : "[Your strongest experience for this role's top requirement, with a specific result.]";
 
-  // ---------- body 2: what you bring, gaps, where, why now ----------
-  const bring = answers.bring.length
-    ? answers.bringStory
-      ? sentence(answers.bringStory)
-      : answers.bring
-          .slice(0, 2)
-          .map((b) => ("careerChange" in b ? `[${b.careerChange}: what it taught you that others miss.]` : BRING_LINES[b.kind]))
-          .join(" ")
+  // ---------- body 2: Broader Value + Gap Handling ----------
+  const extra = answers.extra
+    ? told(answers.extra, "another skill this role needs, and what it let you do.")
     : answers.bringStory
       ? sentence(answers.bringStory)
       : "";
@@ -111,13 +96,7 @@ export function draftCoverLetter({ profile, company, role, answers, aboutYou, ap
       : answers.onsite === "relocate"
         ? "I'm ready to relocate for the role."
         : "";
-  const reasons = (aboutYou?.whyNow ?? []).map((r) => WHY_NOW_REASONS[r].toLowerCase());
-  const whyNow = reasons.length
-    ? `Right now I'm looking for ${reasons.join(" and ")}${aboutYou?.whyNowNote ? `: ${lowerFirst(sentence(aboutYou.whyNowNote))}` : "."}`
-    : aboutYou?.whyNowNote
-      ? sentence(aboutYou.whyNowNote)
-      : "";
-  const body2Parts = [bring, gaps, where, whyNow].filter(Boolean);
+  const body2Parts = [extra, gaps, where].filter(Boolean);
   const body2 = body2Parts.length ? body2Parts.join(" ") : "[Another skill or result that fits the role.]";
 
   // ---------- closing: SKILL.md's closing lines ----------

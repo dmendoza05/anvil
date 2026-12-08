@@ -55,13 +55,30 @@ questionnaire's answers and resume facts in the skill's structure, with [placeho
 only the user can write. The cover letter check (`app/lib/cover-letter-check.ts`) flags those,
 like any other issue.
 
+The questionnaire has one step per part of SKILL.md's template: Why this job feeds the opening
+and closing; Your strongest match follows body paragraph 1's
+"Direct Match" formula: which of the posting's requirements to answer, then the experience (a
+resume line, or something not on the resume; lines closest to that requirement come first) and
+what came of it; What else you bring picks another line for
+body paragraph 2 (an additional skill) and the gaps to address; the Write step asks who the
+letter is for. Each picked line has a box for what you did and its result. It
+starts with that bullet's context from Work History, and what's written there stays with the
+letter.
+
 The agent writes each letter in two passes: first by the skill's SKILL.md template, filling its
-parts from the questionnaire (`references/letter-content.md`), then a polish of the wording with
-the humanizer (`references/humanizer.md`), matched to the user's writing sample, that keeps the
-paragraphs, parts, facts and SKILL.md's closing lines. The check also holds the letter to the
-template's shape (`app/lib/cover-letter-template-check.ts`): each paragraph's sentence count and
-anything said in two paragraphs. The agent runs it on each draft and fixes what it finds; the
-editor runs it as the user types.
+parts from the questionnaire (the writing instructions in `app/lib/claude-prompts.ts` say which
+answer feeds which part, and to keep the result but tell what happened rather than copy the
+resume), then a
+polish of the wording with the humanizer (`references/humanizer.md`), matched to the writing
+sample in About you, that keeps the paragraphs, parts, facts and SKILL.md's closing lines. About
+you (`app/components/about-you-form.tsx`) is answered once for every letter, and is only about how the user sounds: the writing sample,
+why they're looking now (used only for SKILL.md's career-change and overqualified scenarios),
+and words they'd never use (left out everywhere but SKILL.md's closing lines). The check
+also holds the letter to the template's shape (`app/lib/cover-letter-template-check.ts`): each
+paragraph's sentence count and anything said in two paragraphs. It also flags text copied word for
+word from the resume or the posting (`app/lib/cover-letter-copy-check.ts`), and the words the user would
+never use. The agent runs it on each
+draft and fixes what it finds; the editor runs it as the user types.
 
 The AI buttons in the app call the endpoints in `app/routes/api/`, which start a run through
 `app/lib/agents/` and track it in a shared run store (`jobs.server.ts`). Claude Code runs only

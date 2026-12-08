@@ -1,4 +1,4 @@
-import { recipientParts, type AboutYou, type CoverLetterAnswers } from "~/lib/cover-letter"
+import { recipientParts, type AboutYou, type CoverLetterAnswers, type LinePick } from "~/lib/cover-letter"
 import { useT, type MessageKey } from "~/lib/i18n"
 import type { OutlinePart } from "./steps"
 
@@ -6,8 +6,7 @@ const PARTS: { id: OutlinePart; label: MessageKey }[] = [
   { id: "voice", label: "coverLetter.outline.parts.voice" },
   { id: "opening", label: "coverLetter.outline.parts.opening" },
   { id: "match", label: "coverLetter.outline.parts.match" },
-  { id: "apart", label: "coverLetter.outline.parts.apart" },
-  { id: "value", label: "coverLetter.outline.parts.value" },
+  { id: "extra", label: "coverLetter.outline.parts.extra" },
   { id: "closing", label: "coverLetter.outline.parts.closing" },
 ]
 
@@ -33,36 +32,35 @@ export function LetterOutline({
 }) {
   const t = useT()
   const join = (...parts: (string | null | undefined | false)[]) => parts.filter(Boolean).join(" · ")
-  const voiceAxes = aboutYou ? Object.values(aboutYou.voice).filter((v) => v !== null) : []
+  // A body paragraph's experience: the resume bullet, then what the user wrote about it.
+  const describe = (pick: LinePick | null) => [pick?.bullet ? bulletLabel(pick.bullet) : "", pick?.happened ?? ""]
+  // Each part's lines, empty ones dropped.
+  const lines = (...all: (string | null | undefined)[]) => all.filter((l): l is string => Boolean(l))
 
-  const text: Record<OutlinePart, string> = {
-    voice: answers.voiceSample
-      ? `“${answers.voiceSample}”`
-      : voiceAxes.length
-        ? t("coverLetter.outline.fromAboutYou", {
-            voice: voiceAxes.map((v) => t(`coverLetter.outline.voice.${v}`)).join(", "),
-          })
-        : "",
-    opening: join(
-      answers.referral && t("coverLetter.outline.referredBy", { name: answers.referral }),
-      answers.foundVia && answers.foundVia !== "other" && t(`coverLetter.why.foundVia.${answers.foundVia}`),
-      answers.foundStory,
+  const text: Record<OutlinePart, string[]> = {
+    voice: lines(
+      aboutYou?.writingSample
+        ? t("coverLetter.outline.fromAboutYou", { voice: `“${aboutYou.writingSample}”` })
+        : answers.voiceSample && `“${answers.voiceSample}”`,
     ),
-    match: join(
-      ...answers.proof.map((p) => ("bullet" in p ? bulletLabel(p.bullet) : t("coverLetter.proof.notOnResume"))),
-      answers.proofStory,
-      answers.proofDetail,
+    opening: lines(
+      join(
+        answers.referral && t("coverLetter.outline.referredBy", { name: answers.referral }),
+        answers.foundVia && answers.foundVia !== "other" && t(`coverLetter.why.foundVia.${answers.foundVia}`),
+        answers.foundStory,
+      ),
     ),
-    apart: join(
-      ...answers.bring.map((b) => ("kind" in b ? t(`coverLetter.bring.kinds.${b.kind}`) : b.careerChange)),
-      answers.bringStory,
+    match: answers.match ? lines(...describe(answers.match)) : lines(answers.proofStory),
+    extra: lines(
+      ...describe(answers.extra),
+      join(
+        !answers.extra && answers.bringStory,
+        ...answers.gaps,
+        answers.gapsHow,
+        answers.onsite && answers.onsite !== "omit" && t(`coverLetter.gaps.onsiteChoices.${answers.onsite}`),
+      ),
     ),
-    value: join(
-      ...answers.gaps,
-      answers.gapsHow,
-      answers.onsite && answers.onsite !== "omit" && t(`coverLetter.gaps.onsiteChoices.${answers.onsite}`),
-    ),
-    closing: join(...answers.roleParts, answers.roleWhy),
+    closing: lines(join(...answers.roleParts, answers.roleWhy)),
   }
 
   const recipient = recipientParts(answers.recipient).name
@@ -90,7 +88,7 @@ export function LetterOutline({
                 className={`flex flex-col gap-0.5 rounded-[10px] px-3 py-2.5 ${
                   isActive
                     ? "border border-[#b8dccb] bg-[#eef6f2]"
-                    : value
+                    : value.length > 0
                       ? "border border-neutral-200 bg-white"
                       : "border border-dashed border-neutral-300"
                 }`}
@@ -104,9 +102,15 @@ export function LetterOutline({
                       })
                     : t(part.label)}
                 </span>
-                <span className={`line-clamp-3 ${value ? "" : "text-neutral-500"}`}>
-                  {value || t("coverLetter.outline.empty")}
-                </span>
+                {value.length > 0 ? (
+                  value.map((line, i) => (
+                    <span key={i} className="line-clamp-3">
+                      {line}
+                    </span>
+                  ))
+                ) : (
+                  <span className="text-neutral-500">{t("coverLetter.outline.empty")}</span>
+                )}
               </li>
             )
           })}

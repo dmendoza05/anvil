@@ -16,6 +16,7 @@
  */
 import { z } from "zod";
 
+import { STOPWORDS, tokens } from "./cover-letter-template-check";
 import type { Profile } from "./db/profile.server";
 import { rankBulletsForJob, termsInLine, type RankedBullet } from "./job-match";
 
@@ -190,7 +191,7 @@ export function ruleHints(jobDescription: string, resume: Profile): CoverLetterH
 
 // ---------- proof ----------
 
-/** How many bullets "Your proof" offers as chips. */
+/** How many resume lines the body paragraph steps offer. */
 export const PROOF_CHIPS = 6;
 
 /** Every bullet and project description on a resume: what a proof pick or label can name. */
@@ -222,6 +223,61 @@ export function rankProof(resume: Profile, jobDescription: string): RankedBullet
     .map((b, order) => ({ b, order, result: HAS_RESULT.test(b.text) ? 1 : 0, fit: b.score + recency(b) }))
     .sort((x, y) => y.result - x.result || y.fit - x.fit || x.order - y.order)
     .map(({ b }) => b);
+}
+
+/** A requirement about schooling: real, but not what a paragraph about experience answers. */
+const EDUCATION = /\b(bachelor|master['’]?s|ph\.?d|degree|diploma|b\.?s\.?c?\b|m\.?s\.?c\b)/i;
+
+/**
+ * The posting's requirements, what body paragraph 1 can answer: in the
+ * posting's order, with schooling last so the first one is about experience.
+ */
+export function postingRequirements(jobDescription: string): string[] {
+  const lines = postingSections(jobDescription)
+    .filter((s) => s.kind === "required")
+    .sort((a, b) => Number(EDUCATION.test(a.text)) - Number(EDUCATION.test(b.text)));
+  return [...new Set(lines.map((s) => shortenDuty(s.text, 160)))].slice(0, HINT_LIMITS.duties);
+}
+
+/** Words requirements are padded with: sharing one says nothing about a line. */
+const REQUIREMENT_FILLER = new Set(
+  "ability able create creating development experience experienced familiarity framework knowledge proficiency proficient related skill strong such tool understanding use used using work working year".split(
+    " ",
+  ),
+);
+
+/** A text's telling words, singular. */
+function tellingWords(text: string): Set<string> {
+  return new Set(
+    tokens(text)
+      .map((t) => t.word.replace(/(?<=\w{3})s$/, ""))
+      .filter((w) => w.length > 2 && !STOPWORDS.has(w) && !REQUIREMENT_FILLER.has(w)),
+  );
+}
+
+/**
+ * The resume lines for one requirement, closest first: lines naming its skills,
+ * then lines from a role whose technologies list them, then lines sharing its
+ * words. Ties keep the order given. `matched` counts the lines with any of
+ * these, which come first.
+ */
+export function rankForNeed(
+  candidates: RankedBullet[],
+  need: string | null,
+  resume: Profile,
+): { lines: RankedBullet[]; matched: number } {
+  if (!need) return { lines: candidates, matched: 0 };
+  const terms = new Set(termsInLine(need, resume).map((t) => t.term));
+  const words = tellingWords(need);
+  const hits = (text: string) => termsInLine(text, resume).filter((t) => terms.has(t.term)).length;
+  const scored = candidates.map((line, order) => {
+    const role = line.roleIndex === null ? null : resume.experience?.[line.roleIndex];
+    const shared = [...tellingWords(line.text)].filter((w) => words.has(w)).length;
+    const score = hits(line.text) * 4 + hits((role?.technologies ?? []).join(", ")) * 2 + shared;
+    return { line, order, score };
+  });
+  scored.sort((a, b) => b.score - a.score || a.order - b.order);
+  return { lines: scored.map((s) => s.line), matched: scored.filter((s) => s.score > 0).length };
 }
 
 /** The posting asks for on-site or hybrid work, so "Mention where you'd work?" is worth asking. */

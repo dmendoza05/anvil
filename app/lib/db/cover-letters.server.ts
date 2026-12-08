@@ -16,7 +16,7 @@ import {
 } from "../cover-letter";
 import { coverLetterHintsSchema, postingHash, ruleHints, type CoverLetterHints } from "../cover-letter-hints";
 import { splitLetter } from "../cover-letter-check";
-import { getProfile } from "./profile.server";
+import { getProfile, notesOf, type Profile } from "./profile.server";
 
 /**
  * Cover letters (one per application, in applications.cover_letter) and the
@@ -154,6 +154,21 @@ export function saveAboutYou(input: unknown): AboutYou {
     )
     .run(JSON.stringify(about));
   return about;
+}
+
+// ---------- bullet notes ----------
+
+/**
+ * Each work-history line's context, by its text ("" for none): what the
+ * letter's box for that line starts with. The letter never writes it back.
+ */
+export function bulletNotesByText(profile: Profile | null): Record<string, string> {
+  const notes: Record<string, string> = {};
+  for (const e of profile?.experience ?? []) {
+    const n = notesOf(e);
+    e.bullets.forEach((b, i) => (notes[b.trim()] = n[i]));
+  }
+  return notes;
 }
 
 // ---------- suggestions ----------

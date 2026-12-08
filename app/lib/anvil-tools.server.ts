@@ -18,6 +18,7 @@ import { checkResume } from "./resume-check";
 import { numbersRule } from "./claude-prompts";
 import { analyzeJob } from "./job-analysis";
 import { jobPostingText } from "./job-posting";
+import { resumeLinesOf } from "./cover-letter-copy-check";
 import { findBulletsMissingNumbers, undeclaredNumbers, type DeclaredNumber } from "./resume-numbers";
 import { checkCoverLetter, type LetterContext } from "./cover-letter-check";
 import { generatedLetterSchema } from "./cover-letter";
@@ -247,7 +248,12 @@ function resumeFor(resume: unknown, applicationId: number | undefined): unknown 
 function letterContext(app: ReturnType<typeof db.getApplication>): LetterContext {
   if (!app) return {};
   const required = (db.getCoverLetterHints(app.id)?.gaps ?? []).filter((g) => g.level === "required").map((g) => g.label);
-  return { company: app.company, gaps: { required, picked: app.coverLetter?.answers.gaps ?? [] } };
+  return {
+    company: app.company,
+    gaps: { required, picked: app.coverLetter?.answers.gaps ?? [] },
+    copy: { resumeLines: resumeLinesOf(app.resume ?? db.getProfile()), posting: jobPostingText(app), names: [app.company, app.role] },
+    avoidWords: db.getAboutYou()?.avoidWords ?? [],
+  };
 }
 
 export const ANVIL_TOOLS = {
@@ -483,13 +489,12 @@ export const ANVIL_TOOLS = {
   save_cover_letter_hints: tool({
     title: "Save cover letter suggestions",
     description:
-      "Save better suggestions for one application's cover-letter questionnaire. Chips are short (a few words, under 60 characters), specific, and in plain words a person would say. `duties`: up to 8 parts of the job, from the posting, worded from the applicant's side (\"Building the LIMS scientists use every day\"). `gaps`: up to 8 requirements the resume doesn't show, most important first, each with `level` required or preferred (\"Python with Django or Flask\"); skip anything the resume shows. `bulletLabels`: a short label for each proof bullet, with `bullet` copied exactly from get_cover_letter_hints' proofBullets; keep the result or number if it has one (\"100+ production bugs fixed within SLA\"). `careerChange`: \"My move from X to Y\" only when the resume shows a clear change of field, else null. Use only facts from the posting and resume. Replaces earlier suggestions; they're kept until the posting changes.",
+      "Save better suggestions for one application's cover-letter questionnaire. Chips are short (a few words, under 60 characters), specific, and in plain words a person would say. `duties`: up to 8 parts of the job, from the posting, worded from the applicant's side (\"Building the LIMS scientists use every day\"). `gaps`: up to 8 requirements the resume doesn't show, most important first, each with `level` required or preferred (\"Python with Django or Flask\"); skip anything the resume shows. `bulletLabels`: a short label for each proof bullet, with `bullet` copied exactly from get_cover_letter_hints' proofBullets; keep the result or number if it has one (\"100+ production bugs fixed within SLA\"). Use only facts from the posting and resume. Replaces earlier suggestions; they're kept until the posting changes.",
     input: {
       id,
       duties: coverLetterHintsSchema.shape.duties,
       gaps: coverLetterHintsSchema.shape.gaps,
       bulletLabels: coverLetterHintsSchema.shape.bulletLabels,
-      careerChange: coverLetterHintsSchema.shape.careerChange,
     },
     annotations: { destructiveHint: true, idempotentHint: true },
     run: ({ id, ...input }) => {
@@ -514,7 +519,7 @@ export const ANVIL_TOOLS = {
   get_cover_letter: tool({
     title: "Get cover letter",
     description:
-      "Read what you need to write an application's cover letter: the user's answers to Anvil's cover-letter questionnaire for this job (how they came across the company and why it matters, the parts of the job they care about, the accomplishments to lead with and the story and detail behind them, what they bring, the gaps to address, on-site work, a voice sample, referral and recipient), their About you answers (voice, why they're looking now, a story), and the current letter if there is one. The answers and About you are facts from the user, like the profile. Read the job description and tailored resume with get_application.",
+      "Read what you need to write an application's cover letter: the user's answers to Anvil's cover-letter questionnaire for this job, grouped by SKILL.md's template: for the opening, how they came across the company and the parts of the job they care about (foundVia, foundStory, roleParts, roleWhy) and a referral; for body paragraph 1, `need`, the requirement they chose to answer (null: the posting's primary one), and `match`, their strongest experience for it: the resume line they picked (`bullet`) with what happened (`happened`, null if they didn't say), or with `bullet` null, something not on their resume, told in `happened`; for body paragraph 2, `extra`, another line showing an additional skill (null: pick one from the resume), the gaps to address and how (gaps, gapsHow) and on-site work (onsite); and the recipient. Also their About you answers (writingSample: a few sentences they wrote, to match their style; whyNow and whyNowNote: why they're looking now, for SKILL.md's career-change and overqualified scenarios only; avoidWords: words never to use, except in SKILL.md's closing lines), and the current letter if there is one. Answers saved by older questionnaires may also hold proofStory, proofDetail, bring, bringStory or voiceSample, and an older About you a story: use them as the user's words too. The answers and About you are facts from the user, like the profile. Read the job description and tailored resume with get_application.",
     input: { id },
     annotations: { readOnlyHint: true },
     run: ({ id }) => {
@@ -524,10 +529,11 @@ export const ANVIL_TOOLS = {
         aboutYou: null,
         letter: null,
       };
+      const aboutYou = db.getAboutYou();
       return {
         application: { id: app.id, company: app.company, role: app.role },
         answers: answers ?? { message: "The user hasn't answered the cover-letter wizard for this job." },
-        aboutYou: db.getAboutYou() ?? { message: "The user hasn't filled in About you yet." },
+        aboutYou: aboutYou ?? { message: "The user hasn't filled in About you yet." },
         ...letter,
       };
     },
@@ -562,7 +568,7 @@ export const ANVIL_TOOLS = {
   check_cover_letter: tool({
     title: "Check cover letter",
     description:
-      "Check a cover letter against the cover-letter-generator skill's quality checklist: 250-400 words in 3-4 paragraphs, no \"I am writing to apply\" or other cliché openers and closers, doesn't start with \"I\", names the company, has at least one number and a clear call to action, a greeting (never \"To Whom It May Concern\") and a signed sign-off, and no leftover [placeholders]. It also checks the template's shape: each paragraph's sentence count (opening 2-3, body 3-4, closing 2-3), anything said in two paragraphs, and, with `applicationId`, the posting's required skills the resume doesn't show that neither the user's answers nor the letter address. Each finding has the paragraph it's in (`paragraph`, counted from 0 after the greeting) and the phrase. Pass a draft as `letter` to check it before saving (with `applicationId` for the full check), or only `applicationId` to check the saved letter. It can't judge how the letter reads: still go through SKILL.md's Quality Checklist.",
+      "Check a cover letter against the cover-letter-generator skill's quality checklist: 250-400 words in 3-4 paragraphs, no \"I am writing to apply\" or other cliché openers and closers, doesn't start with \"I\", names the company, has at least one number and a clear call to action, a greeting (never \"To Whom It May Concern\") and a signed sign-off, and no leftover [placeholders]. It also checks the template's shape: each paragraph's sentence count (opening 2-3, body 3-4, closing 2-3), anything said in two paragraphs, and, with `applicationId`, text copied from the resume or the job description, words the user listed in About you as ones they'd never use, and the posting's required skills the resume doesn't show that neither the user's answers nor the letter address. Each finding has the paragraph it's in (`paragraph`, counted from 0 after the greeting) and the phrase. Pass a draft as `letter` to check it before saving (with `applicationId` for the full check), or only `applicationId` to check the saved letter. It can't judge how the letter reads: still go through SKILL.md's Quality Checklist.",
     input: { letter: z.string().optional(), applicationId: id.optional() },
     annotations: { readOnlyHint: true },
     run: ({ letter, applicationId }) => {

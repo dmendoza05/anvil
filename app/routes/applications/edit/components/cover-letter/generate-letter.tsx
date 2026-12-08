@@ -105,7 +105,7 @@ export function GenerateLetter({
               <li key={g}>{g}</li>
             ))}
           </ul>
-          <Button variant="outline" size="sm" onClick={() => onGoTo("gaps")}>
+          <Button variant="outline" size="sm" onClick={() => onGoTo("extra")}>
             {t("coverLetter.write.addressGaps")}
           </Button>
         </div>

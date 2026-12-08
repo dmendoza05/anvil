@@ -32,6 +32,8 @@ type SaveResult = { intent: string; error: string | null }
 /** The question a note asks, for the passages only the user can make personal. */
 const QUESTIONS: Record<string, MessageKey> = {
   repeated: "coverLetter.editor.questions.repeated",
+  resumeEcho: "coverLetter.editor.questions.whatHappened",
+  postingEcho: "coverLetter.editor.questions.yourWords",
   writingToApply: "coverLetter.editor.questions.opening",
   perfectCandidate: "coverLetter.editor.questions.opening",
   sawPosting: "coverLetter.editor.questions.opening",
@@ -174,7 +176,7 @@ export function LetterEditor({
     const id = f.note.id
     // Only the user knows how they're closing the gap: answer in the questionnaire, then rewrite.
     if (id === "gaps") {
-      return [{ label: t("coverLetter.editor.addressGaps"), apply: () => leave(() => onChangeAnswers("gaps")) }]
+      return [{ label: t("coverLetter.editor.addressGaps"), apply: () => leave(() => onChangeAnswers("extra")) }]
     }
     if (place.kind === "paragraph" && phrase) {
       const paragraph = doc.paragraphs[place.index]
