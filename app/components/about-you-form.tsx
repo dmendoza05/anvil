@@ -8,7 +8,6 @@ import { Input } from "~/components/ui/input"
 import { Textarea } from "~/components/ui/textarea"
 import { Toggle } from "~/components/ui/toggle"
 import {
-  AVOID_SUGGESTIONS,
   COVER_LETTER_LIMITS,
   SKILL_CLOSING_WORDS,
   WHY_NOW_REASONS,
@@ -92,14 +91,20 @@ export function AboutYouFields({ value, onChange }: { value: AboutYou; onChange:
         </div>
         <Field label={t("aboutYou.whyNow.note")}>
           {(id) => (
-            <Textarea
-              id={id}
-              rows={2}
-              maxLength={COVER_LETTER_LIMITS.story}
-              placeholder={t("aboutYou.whyNow.notePlaceholder")}
-              value={value.whyNowNote ?? ""}
-              onChange={(e) => set({ whyNowNote: e.target.value || null })}
-            />
+            <>
+              <p id={`${id}-hint`} className="text-xs text-muted-foreground">
+                {t("aboutYou.whyNow.noteHint")}
+              </p>
+              <Textarea
+                id={id}
+                aria-describedby={`${id}-hint`}
+                rows={2}
+                maxLength={COVER_LETTER_LIMITS.story}
+                placeholder={t("aboutYou.whyNow.notePlaceholder")}
+                value={value.whyNowNote ?? ""}
+                onChange={(e) => set({ whyNowNote: e.target.value || null })}
+              />
+            </>
           )}
         </Field>
       </Section>
@@ -133,14 +138,20 @@ function WritingSample({ value, onChange }: { value: string | null; onChange: (v
       </div>
       <Field label={t(mode === "paste" ? "aboutYou.sample.pasteLabel" : "aboutYou.sample.promptLabel")}>
         {(id) => (
-          <Textarea
-            id={id}
-            rows={4}
-            maxLength={COVER_LETTER_LIMITS.writingSample}
-            placeholder={t(mode === "paste" ? "aboutYou.sample.pastePlaceholder" : "aboutYou.sample.promptPlaceholder")}
-            value={value ?? ""}
-            onChange={(e) => onChange(e.target.value || null)}
-          />
+          <>
+            <p id={`${id}-hint`} className="text-xs text-muted-foreground">
+              {t(mode === "paste" ? "aboutYou.sample.pasteHint" : "aboutYou.sample.promptHint")}
+            </p>
+            <Textarea
+              id={id}
+              aria-describedby={`${id}-hint`}
+              rows={4}
+              maxLength={COVER_LETTER_LIMITS.writingSample}
+              placeholder={mode === "paste" ? t("aboutYou.sample.pastePlaceholder") : undefined}
+              value={value ?? ""}
+              onChange={(e) => onChange(e.target.value || null)}
+            />
+          </>
         )}
       </Field>
       <p className="flex items-center justify-between gap-2 text-xs text-muted-foreground" aria-live="polite">
@@ -158,14 +169,12 @@ function WritingSample({ value, onChange }: { value: string | null; onChange: (v
   )
 }
 
-/** Words the letter leaves out: suggested ones a click away, and the user's own. */
+/** Words the letter leaves out: the user types them, and each shows as a chip that removes it. */
 function AvoidWords({ value, onChange }: { value: string[]; onChange: (value: string[]) => void }) {
   const t = useT()
   const inputId = useId()
   const [draft, setDraft] = useState("")
-  const suggestions: readonly string[] = AVOID_SUGGESTIONS
   const has = (word: string) => value.some((w) => w.toLowerCase() === word.toLowerCase())
-  const own = value.filter((w) => !suggestions.some((s) => s.toLowerCase() === w.toLowerCase()))
   const full = value.length >= COVER_LETTER_LIMITS.maxAvoidWords
   // SKILL.md's closing lines keep their wording: say so for any word they use.
   const kept = value.filter((w) => SKILL_CLOSING_WORDS.has(w.toLowerCase()))
@@ -178,37 +187,24 @@ function AvoidWords({ value, onChange }: { value: string[]; onChange: (value: st
 
   return (
     <Section title={t("aboutYou.avoid.title")} hint={t("aboutYou.avoid.hint")}>
-      <div role="group" aria-label={t("aboutYou.avoid.title")} className="flex flex-wrap gap-2">
-        {suggestions.map((word) => (
-          <Toggle
-            key={word}
-            variant="outline"
-            size="sm"
-            pressed={has(word)}
-            disabled={!has(word) && full}
-            onPressedChange={(on) =>
-              onChange(on ? [...value, word] : value.filter((w) => w.toLowerCase() !== word.toLowerCase()))
-            }
-            className={CHIP}
-          >
-            {word}
-          </Toggle>
-        ))}
-        {own.map((word) => (
-          <Toggle
-            key={word}
-            variant="outline"
-            size="sm"
-            pressed
-            aria-label={t("aboutYou.avoid.remove", { word })}
-            onPressedChange={() => onChange(value.filter((w) => w !== word))}
-            className={CHIP}
-          >
-            {word}
-            <IconX className="size-3.5" aria-hidden />
-          </Toggle>
-        ))}
-      </div>
+      {value.length > 0 && (
+        <div role="group" aria-label={t("aboutYou.avoid.title")} className="flex flex-wrap gap-2">
+          {value.map((word) => (
+            <Toggle
+              key={word}
+              variant="outline"
+              size="sm"
+              pressed
+              aria-label={t("aboutYou.avoid.remove", { word })}
+              onPressedChange={() => onChange(value.filter((w) => w !== word))}
+              className={CHIP}
+            >
+              {word}
+              <IconX className="size-3.5" aria-hidden />
+            </Toggle>
+          ))}
+        </div>
+      )}
       <div className="flex max-w-sm items-center gap-2">
         <Input
           id={inputId}

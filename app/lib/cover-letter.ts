@@ -110,17 +110,6 @@ export const SKILL_CLOSING_WORDS: ReadonlySet<string> = new Set(
   ).filter((w) => w.length > 4),
 );
 
-/** Words people often never want in their letter, offered a click away. None is in SKILL_CLOSING_LINES. */
-export const AVOID_SUGGESTIONS = [
-  "passionate",
-  "leverage",
-  "synergy",
-  "thrilled",
-  "results-driven",
-  "team player",
-  "dynamic",
-] as const;
-
 /**
  * Answered once and reused in every letter: how the user sounds, not what
  * they did (that's the resume and its bullet notes). Kept apart from the
