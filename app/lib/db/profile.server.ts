@@ -43,7 +43,20 @@ export type Project = { name: string; description?: string; url?: string; techno
  * Volunteering...): a title, and optionally a subtitle (the issuer or
  * organization), a date and a one-line description.
  */
-export type CustomEntry = { title: string; subtitle?: string; date?: string; description?: string };
+/**
+ * An entry of a custom section. `title` (shown as its name) and `description`
+ * are every entry's fields; the rest are optional, added per entry.
+ */
+export type CustomEntry = {
+  title: string;
+  subtitle?: string;
+  date?: string;
+  description?: string;
+  location?: string;
+  /** A link to it: a credential, a publication, a talk's recording. */
+  url?: string;
+  technologies?: string[];
+};
 /**
  * A section of the user's own, printed after Projects. `id` is made from its
  * first title ("certifications") and stays when it's renamed: it's the
@@ -108,7 +121,7 @@ function record(value: unknown, field: string): Record<string, unknown> {
   return value;
 }
 
-/** A school's courses, trimmed, or undefined when there are none (so it isn't stored). */
+/** A list of short items (a school's courses, an entry's technologies), trimmed, or undefined when empty (so it isn't stored). */
 function courseList(courses: string[]): string[] | undefined {
   const list = courses.map((c) => c.trim()).filter(Boolean);
   return list.length ? list : undefined;
@@ -225,6 +238,9 @@ function customSections(value: unknown): CustomSection[] | undefined {
           subtitle: opt(e.subtitle, `${g}.subtitle`, 200),
           date: opt(e.date, `${g}.date`, 100),
           description: opt(oneLine(e.description), `${g}.description`, MAX_PROJECT_DESCRIPTION),
+          location: opt(e.location, `${g}.location`, 200),
+          url: opt(e.url, `${g}.url`, 2000),
+          technologies: courseList(stringArray(e.technologies, `${g}.technologies`)),
         };
       }),
       ...(s.hidden === true && { hidden: true }),

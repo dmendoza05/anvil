@@ -1,9 +1,9 @@
-import { EntryCard, EntryForm, Field, type EntryIndex } from "~/components/resume-section/entry-card"
-import { Input } from "~/components/ui/input"
+import { CustomEntryFields } from "~/components/resume-section/custom-entry-fields"
+import { EntryCard, EntryForm, type EntryIndex } from "~/components/resume-section/entry-card"
 import type { CustomEntry } from "~/lib/db/profile.server"
-import { MAX_PROJECT_DESCRIPTION } from "~/lib/resume-limits"
+import { entryContext, fieldsOf, type OptionalEntryField } from "~/lib/custom-entry-fields"
 
-/** One entry of a custom section: its title, subtitle and date, then its one-line description. */
+/** One entry of a custom section: its name and the optional fields it has, then its one-line description. */
 export function CustomEntryCard({
   entry,
   index,
@@ -16,6 +16,7 @@ export function CustomEntryCard({
   /** The section's heading, for the delete confirmation. */
   section: string
 }) {
+  const context = entryContext(entry)
   return (
     <EntryCard
       index={index}
@@ -26,56 +27,49 @@ export function CustomEntryCard({
       header={
         <>
           <span className="block font-medium break-words">{entry.title}</span>
-          {(entry.subtitle || entry.date) && (
-            <span className="block text-sm text-muted-foreground">{[entry.subtitle, entry.date].filter(Boolean).join(" · ")}</span>
+          {(context || entry.date) && (
+            <span className="block text-sm text-muted-foreground">{[context, entry.date].filter(Boolean).join(" · ")}</span>
           )}
         </>
       }
       editor={(onDone) => <CustomEntryForm index={index} entry={entry} onDone={onDone} />}
     >
-      {entry.description ? <p className="text-sm leading-relaxed">{entry.description}</p> : undefined}
+      {entry.description || entry.url || entry.technologies?.length ? (
+        <div className="flex flex-col gap-1 text-sm">
+          {entry.description && <p className="leading-relaxed">{entry.description}</p>}
+          {entry.url && <p className="break-all text-muted-foreground">{entry.url}</p>}
+          {entry.technologies?.length ? (
+            <p className="text-xs text-muted-foreground italic">
+              <span className="font-semibold">Technologies:</span> {entry.technologies.join(", ")}
+            </p>
+          ) : null}
+        </div>
+      ) : undefined}
     </EntryCard>
   )
 }
 
-/** The form for an entry. Also used to add one (`index` "new"). */
-export function CustomEntryForm({ index, entry, onDone }: { index: EntryIndex; entry?: CustomEntry; onDone: () => void }) {
+/**
+ * The form for an entry. Also used to add one (`index` "new"), starting with
+ * `fields` (the optional fields the section's other entries use); `first`
+ * puts a new one at the top.
+ */
+export function CustomEntryForm({
+  index,
+  entry,
+  fields,
+  first,
+  onDone,
+}: {
+  index: EntryIndex
+  entry?: CustomEntry
+  fields?: OptionalEntryField[]
+  first?: boolean
+  onDone: () => void
+}) {
   return (
-    <EntryForm index={index} onDone={onDone} submitText={index === "new" ? "Add entry" : "Save"}>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="Title">
-          {(id) => (
-            <Input
-              id={id}
-              name="title"
-              required
-              maxLength={200}
-              defaultValue={entry?.title}
-              placeholder="AWS Certified Solutions Architect"
-              autoFocus
-            />
-          )}
-        </Field>
-        <Field label="Subtitle" hint="The issuer, organization or your role. Optional.">
-          {(id) => (
-            <Input id={id} name="subtitle" maxLength={200} defaultValue={entry?.subtitle} placeholder="Amazon Web Services" />
-          )}
-        </Field>
-        <Field label="Date" hint="Optional.">
-          {(id) => <Input id={id} name="date" maxLength={100} defaultValue={entry?.date} placeholder="May 2024, or 2022 – 2024" />}
-        </Field>
-      </div>
-      <Field label="Description" hint="One line. Optional.">
-        {(id) => (
-          <Input
-            id={id}
-            name="description"
-            maxLength={MAX_PROJECT_DESCRIPTION}
-            defaultValue={entry?.description}
-            placeholder="What it is and why it matters for the jobs you want."
-          />
-        )}
-      </Field>
+    <EntryForm index={index} first={first} onDone={onDone} submitText={index === "new" ? "Add entry" : "Save"}>
+      <CustomEntryFields entry={entry} initialFields={entry ? fieldsOf(entry) : (fields ?? [])} />
     </EntryForm>
   )
 }

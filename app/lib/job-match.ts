@@ -358,7 +358,7 @@ function resumeText(resume: Profile) {
     ...(resume.education ?? []).flatMap((e) => [e.degree, e.minor, (e.coursework ?? []).join(", ")]),
     ...(resume.customSections ?? [])
       .filter((s) => !s.hidden)
-      .flatMap((s) => s.entries.flatMap((e) => [e.title, e.subtitle, e.description])),
+      .flatMap((s) => s.entries.flatMap((e) => [e.title, e.subtitle, e.description, (e.technologies ?? []).join(", ")])),
   ]
   const skills = (resume.skills ?? []).flatMap((g) => [g.label, ...g.items])
   return { body: body.filter(Boolean).join("\n"), skills: skills.join("\n") }

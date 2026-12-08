@@ -130,12 +130,15 @@ export function EntryForm({
   index,
   onDone,
   submitText = "Save",
+  first = false,
   className,
   children,
 }: {
   index: EntryIndex
   onDone: () => void
   submitText?: string
+  /** A new entry goes at the top of the list instead of the end. */
+  first?: boolean
   className?: string
   children: React.ReactNode
 }) {
@@ -158,6 +161,7 @@ export function EntryForm({
     >
       <input type="hidden" name="intent" value="save" />
       <input type="hidden" name="index" value={String(index)} />
+      {first && <input type="hidden" name="position" value="first" />}
       {children}
       <div className="flex flex-wrap items-center gap-2">
         <Button type="submit" size="sm" disabled={saving}>

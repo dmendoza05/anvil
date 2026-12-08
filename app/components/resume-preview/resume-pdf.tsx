@@ -8,6 +8,7 @@ import { Document, Page, StyleSheet, Text, View, pdf } from "@react-pdf/renderer
 import type { Profile } from "~/lib/db/profile.server"
 import { skillsLabel } from "~/lib/resume-limits"
 import { educationDetails } from "~/lib/education"
+import { entryContext } from "~/lib/custom-entry-fields"
 
 const s = StyleSheet.create({
   page: { paddingVertical: 40, paddingHorizontal: 48, fontFamily: "Helvetica", fontSize: 10, lineHeight: 1.4, color: "#171717" },
@@ -126,11 +127,15 @@ function ResumeDocument({ profile }: { profile: Profile }) {
                   <View style={s.row}>
                     <Text>
                       <Text style={s.bold}>{entry.title}</Text>
-                      {entry.subtitle ? <Text style={s.muted}> – {entry.subtitle}</Text> : null}
+                      {entryContext(entry) ? <Text style={s.muted}> – {entryContext(entry)}</Text> : null}
+                      {entry.url ? <Text style={s.muted}> | {entry.url}</Text> : null}
                     </Text>
                     {entry.date && <Text style={s.date}>{entry.date}</Text>}
                   </View>
                   {entry.description && <Text>{entry.description}</Text>}
+                  {entry.technologies && entry.technologies.length > 0 ? (
+                    <Text style={s.tech}>Technologies: {entry.technologies.join(", ")}</Text>
+                  ) : null}
                 </View>
               ))}
             </Section>

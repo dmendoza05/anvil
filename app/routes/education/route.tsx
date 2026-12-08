@@ -28,7 +28,7 @@ export default function EducationPage({ loaderData }: Route.ComponentProps) {
   const [adding, setAdding] = useState<"top" | "bottom" | null>(null)
   const editor = (
     <AddEntryEditor>
-      <SchoolForm index="new" onDone={() => setAdding(null)} />
+      <SchoolForm index="new" first={adding === "top"} onDone={() => setAdding(null)} />
     </AddEntryEditor>
   )
 

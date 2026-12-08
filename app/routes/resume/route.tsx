@@ -13,6 +13,8 @@ import { ManageButton } from "~/routes/resume/components/manage-button"
 import { AddWorkHistoryDialog } from "~/components/add-work-history/add-work-history-dialog"
 import { AddSectionDialog } from "~/components/add-section-dialog"
 import { AddEducationDialog } from "~/routes/resume/components/add-education-dialog"
+import { AddCustomEntryDialog } from "~/routes/resume/components/add-custom-entry-dialog"
+import { entryContext } from "~/lib/custom-entry-fields"
 import { educationDetails } from "~/lib/education"
 import { HiddenBadge, HideSectionButton } from "~/components/resume-section/section-visibility"
 import { count as plural } from "~/components/resume-section/section-page"
@@ -467,6 +469,7 @@ function ProfileOverview({ profile, skills, findings }: { profile: Profile; skil
             noun="entry"
             nouns="entries"
             empty="No entries yet. With none, this section is left off your resume."
+            add={<AddCustomEntryDialog section={section} />}
             hidden={Boolean(section.hidden)}
             visibility={
               <HideSectionButton
@@ -483,11 +486,17 @@ function ProfileOverview({ profile, skills, findings }: { profile: Profile; skil
                   <div className="flex flex-wrap items-baseline justify-between gap-x-4">
                     <p className="font-medium break-words">
                       {entry.title}
-                      {entry.subtitle && <span className="font-normal text-muted-foreground"> – {entry.subtitle}</span>}
+                      {entryContext(entry) && <span className="font-normal text-muted-foreground"> – {entryContext(entry)}</span>}
+                      {entry.url && <span className="font-normal text-muted-foreground"> | {entry.url}</span>}
                     </p>
                     {entry.date && <p className="text-muted-foreground">{entry.date}</p>}
                   </div>
                   {entry.description && <p className="text-muted-foreground">{entry.description}</p>}
+                  {entry.technologies && entry.technologies.length > 0 && (
+                    <p className="text-xs text-muted-foreground italic">
+                      <span className="font-semibold">Technologies:</span> {entry.technologies.join(", ")}
+                    </p>
+                  )}
                 </li>
               ))}
             </ul>

@@ -41,9 +41,20 @@ export function SchoolCard({ school, index, count }: { school: Education; index:
   )
 }
 
-export function SchoolForm({ index, school, onDone }: { index: EntryIndex; school?: Education; onDone: () => void }) {
+export function SchoolForm({
+  index,
+  school,
+  first,
+  onDone,
+}: {
+  index: EntryIndex
+  school?: Education
+  /** A new school goes at the top of the list. */
+  first?: boolean
+  onDone: () => void
+}) {
   return (
-    <EntryForm index={index} onDone={onDone} submitText={index === "new" ? "Add school" : "Save"}>
+    <EntryForm index={index} first={first} onDone={onDone} submitText={index === "new" ? "Add school" : "Save"}>
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="School">
           {(id) => <Input id={id} name="institution" required maxLength={200} defaultValue={school?.institution} autoFocus />}

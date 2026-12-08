@@ -2,6 +2,7 @@ import type { CustomSection, Experience, Profile, Project } from "~/lib/db/profi
 import { cn } from "~/lib/utils"
 import { skillsLabel } from "~/lib/resume-limits"
 import { educationDetails } from "~/lib/education"
+import { entryContext } from "~/lib/custom-entry-fields"
 
 /**
  * A resume drawn as a page, the way recruiters see it.
@@ -167,13 +168,19 @@ export function ResumePreview({
                         <Mark kind={c?.entry(entry.title)}>
                           <span className="font-semibold">{entry.title}</span>
                         </Mark>
-                        {entry.subtitle && <span className="text-neutral-600"> – {entry.subtitle}</span>}
+                        {entryContext(entry) && <span className="text-neutral-600"> – {entryContext(entry)}</span>}
+                        {entry.url && <span className="text-neutral-600"> | {entry.url}</span>}
                       </p>
                       {entry.date && <p className="text-xs text-neutral-600">{entry.date}</p>}
                     </div>
                     {entry.description && (
                       <p>
                         <Mark kind={c?.description(entry.description)}>{entry.description}</Mark>
+                      </p>
+                    )}
+                    {entry.technologies && entry.technologies.length > 0 && (
+                      <p className="text-xs text-neutral-600 italic">
+                        <span className="font-semibold">Technologies:</span> {entry.technologies.join(", ")}
                       </p>
                     )}
                   </div>
