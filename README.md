@@ -42,7 +42,7 @@ no API key to set up.
     stories for the body paragraphs; an outline beside them shows which answer feeds which part of
     the letter. With an AI agent, it improves the suggestions on its own when you open the tab.
     The first time, it also asks about you (your voice, why you're looking, a story), which
-    every letter reuses. Your answers save as you go. Then **Write with Claude** (or one of your
+    every letter reuses. Your answers save as you go. Then **Draft letter with Claude** (or one of your
     API providers) writes the letter by the [cover-letter-generator skill](#agent-skills) and
     Anvil's guide to sounding like a person, using only your answers and resume. Without an AI agent, Anvil drafts it from your answers, leaving
     [brackets] where only you can fill in the words. Then edit it with the skill's checklist

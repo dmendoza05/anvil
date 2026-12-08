@@ -59,7 +59,7 @@ The questionnaire has one step per part of SKILL.md's template: Why this job fee
 and closing; Your strongest match follows body paragraph 1's
 "Direct Match" formula: which of the posting's requirements to answer, then a box for a time
 you did it; What else you bring asks what the reader should know that the resume doesn't say,
-and which gaps to address; the Write step asks who the letter is for. Both boxes take the
+and which gaps to address; the Draft step asks who the letter is for. Both boxes take the
 user's own words, with no resume lines to pick from, and either can be left empty: the agent
 then makes one short point from the resume.
 

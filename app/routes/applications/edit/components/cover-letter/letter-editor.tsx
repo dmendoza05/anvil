@@ -349,6 +349,13 @@ export function LetterEditor({
           {t("coverLetter.editor.saveError", { error: saveError })}
         </p>
       )}
+      {/* Until they've made it theirs: gone at the first edit, back with a new draft. */}
+      {!saved.editedAt && !dirty && (
+        <p className="flex items-start gap-1.5 text-sm text-muted-foreground">
+          <IconPencil className="mt-0.5 size-4 shrink-0" aria-hidden />
+          {t("coverLetter.editor.firstDraft")}
+        </p>
+      )}
 
       {locked && (
         <p role="status" className="flex items-center gap-2 text-xs text-muted-foreground">
