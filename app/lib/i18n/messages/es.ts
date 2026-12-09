@@ -14,6 +14,7 @@ export const es: Messages = {
   },
 
   nav: {
+    coverLetter: "Carta de presentación",
     dashboard: "Panel",
     jobApplications: "Candidaturas",
     overview: "Resumen",
@@ -492,11 +493,36 @@ export const es: Messages = {
     saveError: "No se pudieron guardar tus respuestas: {error}",
     leadsNote: "La carta empieza por las 2 primeras. Las demás pueden mencionarse brevemente.",
     steps: {
+      drawOn: "En qué basarse",
       aboutYou: "Sobre ti",
       why: "Por qué este puesto",
       match: "Tu mejor coincidencia",
       extra: "Qué más aportas",
       write: "Borrador",
+    },
+    page: {
+      title: "Carta de presentación",
+      intro: "Cada empleo tiene su propia carta. Sobre ti se usa en todas.",
+      letters: "Cartas por empleo",
+      empty: "Aún no hay solicitudes de empleo.",
+      addApplication: "Añadir una solicitud",
+      needsResume: "Completa tu currículum para escribir cartas.",
+      setUpResume: "Completar tu currículum",
+      status: {
+        needsPosting: "Falta la descripción",
+        written: "Escrita",
+        started: "Empezada",
+        notStarted: "Sin empezar",
+      },
+    },
+    drawOn: {
+      intro: "Anvil preseleccionó lo que puede encajar con este empleo. Cámbialo si quieres.",
+      roles: "Experiencia laboral",
+      projects: "Proyectos",
+      education: "Educación",
+      skills: "Habilidades",
+      other: "Otras secciones",
+      none: "Tu currículum aún no tiene nada que elegir.",
     },
     why: {
       found: "¿Cómo conociste {company}?",

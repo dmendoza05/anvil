@@ -18,6 +18,7 @@ export default [
   route("applications/:id/resume", "routes/applications/resume/route.tsx"),
   route("applications/:status?", "routes/applications/route.tsx"),
   route("resume", "routes/resume/route.tsx"),
+  route("cover-letter", "routes/cover-letter/route.tsx"),
   route("skills", "routes/skills/route.tsx"),
   route("experience", "routes/experience/route.tsx"),
   route("projects", "routes/projects/route.tsx"),

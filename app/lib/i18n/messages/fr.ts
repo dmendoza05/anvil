@@ -14,6 +14,7 @@ export const fr: Messages = {
   },
 
   nav: {
+    coverLetter: "Lettre de motivation",
     dashboard: "Tableau de bord",
     jobApplications: "Candidatures",
     overview: "Vue d'ensemble",
@@ -495,11 +496,36 @@ export const fr: Messages = {
     saveError: "Impossible d'enregistrer vos réponses : {error}",
     leadsNote: "La lettre commence par vos 2 premiers choix. Les autres peuvent être brièvement mentionnés.",
     steps: {
+      drawOn: "Sur quoi s’appuyer",
       aboutYou: "À propos de vous",
       why: "Pourquoi ce poste",
       match: "Votre meilleur atout",
       extra: "Ce que vous apportez d'autre",
       write: "Brouillon",
+    },
+    page: {
+      title: "Lettre de motivation",
+      intro: "Chaque poste a sa lettre. « À propos de vous » sert à toutes.",
+      letters: "Lettres par poste",
+      empty: "Aucune candidature pour le moment.",
+      addApplication: "Ajouter une candidature",
+      needsResume: "Remplissez votre CV pour rédiger des lettres.",
+      setUpResume: "Remplir votre CV",
+      status: {
+        needsPosting: "Description manquante",
+        written: "Rédigée",
+        started: "Commencée",
+        notStarted: "Non commencée",
+      },
+    },
+    drawOn: {
+      intro: "Anvil a présélectionné ce qui peut convenir à ce poste. Modifiez à votre guise.",
+      roles: "Expérience professionnelle",
+      projects: "Projets",
+      education: "Formation",
+      skills: "Compétences",
+      other: "Autres sections",
+      none: "Votre CV ne propose encore rien à choisir.",
     },
     why: {
       found: "Comment avez-vous découvert {company} ?",

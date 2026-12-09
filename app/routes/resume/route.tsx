@@ -7,7 +7,6 @@ import { AppShell } from "~/components/app-shell/app-shell"
 import { ClaudeImportHint } from "~/routes/resume/components/claude-import-hint"
 import { SkillsTable } from "~/routes/resume/components/skills-table"
 import { SummarySection } from "~/routes/resume/components/summary-section"
-import { AboutYouSection } from "~/routes/resume/components/about-you-section"
 import { ContactForm, ContactSection } from "~/routes/resume/components/contact-section"
 import { CollapsibleSection } from "~/routes/resume/components/collapsible-section"
 import { ManageButton } from "~/routes/resume/components/manage-button"
@@ -32,11 +31,9 @@ import {
   addSkillToGroup,
   moveSkillTo,
   clearResumeImport,
-  getAboutYou,
   getProfile,
   getResumeImport,
   listRatedSkills,
-  saveAboutYou,
   saveContact,
   saveResumeImport,
   saveSummary,
@@ -44,7 +41,6 @@ import {
 } from "~/lib/db/index.server"
 import { extractTextFromFile, extractTextFromUrl } from "~/lib/import/extract.server"
 import { checkResume, type Finding } from "~/lib/resume-check"
-import type { AboutYou } from "~/lib/cover-letter"
 import { detectBasics } from "~/lib/import/detect"
 import { ACCEPTED_FILE_TYPES, MAX_UPLOAD_BYTES } from "~/lib/import/limits"
 import { skillsLabel } from "~/lib/resume-limits"
@@ -59,7 +55,6 @@ export function loader() {
   return {
     profile,
     skills: profile ? listRatedSkills() : [],
-    aboutYou: profile ? getAboutYou() : null,
     findings: profile ? checkResume(profile) : [],
     pendingImport: resumeImport && {
       source: resumeImport.source,
@@ -153,9 +148,6 @@ export async function action({ request }: Route.ActionArgs) {
         else setCustomSectionHidden(section, hidden)
         return { intent, error: null }
       }
-      case "about-you":
-        saveAboutYou(JSON.parse(String(form.get("aboutYou") ?? "{}")))
-        return { intent, error: null }
       case "diagnose":
         // Nothing to change: the reload after an action runs the resume check again.
         return { intent, error: null }
@@ -171,13 +163,13 @@ export async function action({ request }: Route.ActionArgs) {
 }
 
 export default function MasterResume({ loaderData, actionData }: Route.ComponentProps) {
-  const { profile, skills, aboutYou, findings, pendingImport, detected } = loaderData
+  const { profile, skills, findings, pendingImport, detected } = loaderData
 
   return (
     <AppShell crumbs={[{ label: "Resume" }]}>
       {pendingImport && <PendingImport sourceName={pendingImport.sourceName} text={pendingImport.text} />}
       {profile ? (
-        <ProfileOverview profile={profile} skills={skills} aboutYou={aboutYou} findings={findings} />
+        <ProfileOverview profile={profile} skills={skills} findings={findings} />
       ) : (
         <Welcome
           detected={detected}
@@ -364,12 +356,10 @@ type Skills = Route.ComponentProps["loaderData"]["skills"]
 function ProfileOverview({
   profile,
   skills,
-  aboutYou,
   findings,
 }: {
   profile: Profile
   skills: Skills
-  aboutYou: AboutYou | null
   findings: Finding[]
 }) {
   const education = profile.education ?? []
@@ -550,7 +540,6 @@ function ProfileOverview({
             ))}
           </ul>
         </OverviewSection>
-        <AboutYouSection about={aboutYou} />
       </div>
 
       <ResumePreviewPanel

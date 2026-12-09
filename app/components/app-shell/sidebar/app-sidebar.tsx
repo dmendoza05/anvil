@@ -21,7 +21,7 @@ import type { loader as rootLoader } from "~/root";
 import {
   IconBriefcase,
   IconCode,
-  IconFileCv,
+  IconFileCv, IconMail,
   IconLayoutDashboard,
   IconLayoutList,
   IconPlus,
@@ -49,7 +49,9 @@ function navigation(t: Translator, customSections: { id: string; title: string }
       },
     ],
     /** The resume, where its contact details and summary are edited. */
-    resumeOverview: { title: t("nav.resume"), url: "/resume", icon: <IconFileCv />, dividerAfter: true },
+    resumeOverview: { title: t("nav.resume"), url: "/resume", icon: <IconFileCv /> },
+    /** The other document. Below the divider is what both draw from. */
+    coverLetter: { title: t("nav.coverLetter"), url: "/cover-letter", icon: <IconMail />, dividerAfter: true },
     /** The resume's sections. Each has its own page for editing it. */
     forge: [
       { title: t("nav.skills"), url: "/skills", icon: <IconTools /> },
@@ -86,7 +88,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         <SidebarMain label={t("nav.jobApplications")} items={data.applications} />
         <SidebarMain
           label={t("nav.forge")}
-          items={[data.resumeOverview, ...data.forge].map(withBadge)}
+          items={[data.resumeOverview, data.coverLetter, ...data.forge].map(withBadge)}
           footer={
             <SidebarMenuItem>
               <AddSectionDialog

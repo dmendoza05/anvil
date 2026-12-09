@@ -4,7 +4,14 @@ import { Field } from "~/components/resume-section/entry-card"
 import { Input } from "~/components/ui/input"
 import { Textarea } from "~/components/ui/textarea"
 import { Toggle } from "~/components/ui/toggle"
-import { COVER_LETTER_LIMITS, FOUND_VIA, ONSITE, type CoverLetterAnswers } from "~/lib/cover-letter"
+import {
+  COVER_LETTER_LIMITS,
+  DRAW_ON_GROUPS,
+  FOUND_VIA,
+  ONSITE,
+  type CoverLetterAnswers,
+  type DrawOn,
+} from "~/lib/cover-letter"
 import type { GapHint } from "~/lib/cover-letter-hints"
 import { useT } from "~/lib/i18n"
 
@@ -182,6 +189,35 @@ export function WhyStep({ answers, onChange, company, duties }: StepProps & { co
           onChange={(roleWhy) => onChange({ roleWhy })}
         />
       </div>
+    </div>
+  )
+}
+
+/** Which resume facts the letter should lean on, one set of chips per kind. */
+export function DrawOnStep({ answers, onChange, options }: StepProps & { options: DrawOn }) {
+  const t = useT()
+  const picked = answers.drawOn ?? { roles: [], projects: [], education: [], skills: [], other: [] }
+  const groups = DRAW_ON_GROUPS.map((group) => ({
+    group,
+    chips: withPicked(
+      options[group].map((v) => ({ value: v, label: v })),
+      picked[group],
+    ),
+  })).filter((g) => g.chips.length > 0)
+
+  if (groups.length === 0) return <p className="text-sm text-muted-foreground">{t("coverLetter.drawOn.none")}</p>
+  return (
+    <div className="flex flex-col gap-6">
+      <p className="text-sm text-muted-foreground">{t("coverLetter.drawOn.intro")}</p>
+      {groups.map(({ group, chips }) => (
+        <ChipGroup
+          key={group}
+          label={t(`coverLetter.drawOn.${group}`)}
+          chips={chips}
+          picked={picked[group]}
+          onChange={(next) => onChange({ drawOn: { ...picked, [group]: next } })}
+        />
+      ))}
     </div>
   )
 }

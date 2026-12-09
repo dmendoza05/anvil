@@ -16,6 +16,7 @@ export const en = {
   },
 
   nav: {
+    coverLetter: "Cover letter",
     dashboard: "Dashboard",
     jobApplications: "Job Applications",
     overview: "Overview",
@@ -483,11 +484,36 @@ export const en = {
     saveError: "Couldn't save your answers: {error}",
     leadsNote: "The letter leads with your first 2. Others may get a brief mention.",
     steps: {
+      drawOn: "What to draw on",
       aboutYou: "About you",
       why: "Why this job",
       match: "Your strongest match",
       extra: "What else you bring",
       write: "Draft",
+    },
+    page: {
+      title: "Cover letter",
+      intro: "Each job has its own letter. About you applies to all.",
+      letters: "Letters by job",
+      empty: "No job applications yet.",
+      addApplication: "Add an application",
+      needsResume: "Set up your resume to write cover letters.",
+      setUpResume: "Set up your resume",
+      status: {
+        needsPosting: "Needs job description",
+        written: "Written",
+        started: "Started",
+        notStarted: "Not started",
+      },
+    },
+    drawOn: {
+      intro: "Anvil preselected what may fit this job. Change any picks.",
+      roles: "Work history",
+      projects: "Projects",
+      education: "Education",
+      skills: "Skills",
+      other: "Other sections",
+      none: "Your resume has nothing to pick yet.",
     },
     why: {
       found: "How did you first come across {company}?",

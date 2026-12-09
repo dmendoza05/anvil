@@ -49,6 +49,7 @@ import { jobPostingText } from "~/lib/job-posting"
 import { guessApproach } from "~/lib/cover-letter-guess"
 import { asksOnsite, postingRequirements } from "~/lib/cover-letter-hints"
 import { draftCoverLetter } from "~/lib/cover-letter-template"
+import { drawOnFor } from "~/lib/cover-letter-draw-on"
 
 /**
  * One page per job application: its tailored resume (with a live preview and a
@@ -110,6 +111,7 @@ export async function loader({ params, request }: Route.LoaderArgs) {
         ? {
             saved: coverLetter,
             aboutYou,
+            drawOn: drawOnFor(letterResume, posting),
             /** Chips for the questions: the agent's if it saved some for this posting, else rule-based. */
             hints: getCoverLetterHints(app.id),
             onsite: asksOnsite(posting),

@@ -3,7 +3,7 @@ import { useFetcher } from "react-router"
 
 import { aboutIsEmpty, AboutYouFields, EMPTY_ABOUT_YOU } from "~/components/about-you-form"
 import { Button } from "~/components/ui/button"
-import { EMPTY_ANSWERS, type AboutYou, type CoverLetter, type CoverLetterAnswers } from "~/lib/cover-letter"
+import { EMPTY_ANSWERS, type AboutYou, type CoverLetter, type CoverLetterAnswers, type DrawOn } from "~/lib/cover-letter"
 import type { CoverLetterHints } from "~/lib/cover-letter-hints"
 import type { Profile } from "~/lib/db/profile.server"
 import { useT } from "~/lib/i18n"
@@ -15,7 +15,7 @@ import { SuggestionsRun } from "./suggestions-run"
 import { unaddressedGaps } from "~/lib/cover-letter-check"
 import { resumeLinesOf } from "~/lib/cover-letter-copy-check"
 import { firstStep, stepAnswered, stepsFor, thinParts, whyAnswered, type StepId } from "./steps"
-import { ExtraStep, MatchStep, WhoFor, WhyStep } from "./wizard-steps"
+import { DrawOnStep, ExtraStep, MatchStep, WhoFor, WhyStep } from "./wizard-steps"
 
 /** What the page's loader prepares for the Cover letter tab. */
 export type CoverLetterSetup = {
@@ -23,6 +23,8 @@ export type CoverLetterSetup = {
   aboutYou: AboutYou | null
   /** The posting's requirements: what body paragraph 1 can answer. */
   requirements: string[]
+  /** The resume facts to pick from, and the ones preselected for this posting. */
+  drawOn: { options: DrawOn; suggested: DrawOn }
   /** Chips for the questions: the job's duties and gaps. */
   hints: CoverLetterHints | null
   /** The posting mentions working on site or hybrid. */
@@ -236,7 +238,8 @@ export function CoverLetterTab({
             const answered =
               s.id === "about-you"
                 ? !aboutIsEmpty(about)
-                : stepAnswered(s.id, answers)
+                : // Preselected, so it only counts once they've been there.
+                  stepAnswered(s.id, answers) && (s.id !== "draw-on" || i <= furthest)
             // Solid once done; hollow for a step passed without answers, so skipped ones stand out.
             const bar = answered
               ? "bg-primary"
@@ -295,6 +298,7 @@ export function CoverLetterTab({
           {step === "why" && (
             <WhyStep answers={answers} onChange={change} company={company} duties={setup.hints?.duties ?? []} />
           )}
+          {step === "draw-on" && <DrawOnStep answers={answers} onChange={change} options={setup.drawOn.options} />}
           {step === "match" && (
             <MatchStep
               answers={answers}
@@ -380,14 +384,18 @@ export function CoverLetterTab({
   )
 }
 
-/** A fresh start: the first requirement chosen, the boxes empty. */
+/** A fresh start: the first requirement and the matching resume facts chosen, the boxes empty. */
 function firstAnswers(setup: CoverLetterSetup): CoverLetterAnswers {
-  return { ...EMPTY_ANSWERS, need: setup.requirements[0] ?? null }
+  return { ...EMPTY_ANSWERS, need: setup.requirements[0] ?? null, drawOn: setup.drawOn.suggested }
 }
 
-/** Saved answers, with the first requirement if none is chosen. */
+/** Saved answers, with the suggestions where nothing was chosen. */
 function withDefaults(answers: CoverLetterAnswers, setup: CoverLetterSetup): CoverLetterAnswers {
-  return { ...answers, need: answers.need ?? setup.requirements[0] ?? null }
+  return {
+    ...answers,
+    need: answers.need ?? setup.requirements[0] ?? null,
+    drawOn: answers.drawOn ?? setup.drawOn.suggested,
+  }
 }
 
 /** Scrolls the area `el` scrolls in back to its top: the app shell's content area, not the window. */

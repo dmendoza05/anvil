@@ -77,6 +77,7 @@ export function writeCoverLetterPrompt(application: string): string {
     "- Body 1: need (their requirement; if null, the posting's primary one) and match (my story of meeting it).",
     "- Body 2: extra (what my resume doesn't say), gaps, gapsHow, onsite.",
     "- Closing: roleParts and my stories.",
+    "- drawOn: the roles, projects, education, skills and other entries I picked from my resume. Take supporting facts from these first. Use only what helps; don't list them all. If null, choose yourself.",
     "- Greeting: recipient (\"Name, Title\").",
     "- Voice: writingSample. Never use avoidWords.",
     "- whyNow and whyNowNote: only for SKILL.md's career-change or overqualified scenarios.",

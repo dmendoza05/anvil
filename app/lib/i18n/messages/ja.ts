@@ -14,6 +14,7 @@ export const ja: Messages = {
   },
 
   nav: {
+    coverLetter: "カバーレター",
     dashboard: "ダッシュボード",
     jobApplications: "応募",
     overview: "概要",
@@ -485,11 +486,36 @@ export const ja: Messages = {
     saveError: "回答を保存できませんでした：{error}",
     leadsNote: "レターは最初の 2 つを中心に書きます。ほかは簡単に触れる程度です。",
     steps: {
+      drawOn: "使う経歴",
       aboutYou: "自己紹介",
       why: "この仕事を選ぶ理由",
       match: "一番の強み",
       extra: "ほかに提供できること",
       write: "下書き",
+    },
+    page: {
+      title: "カバーレター",
+      intro: "求人ごとに1通作成します。「あなたについて」はすべてに使います。",
+      letters: "求人別のレター",
+      empty: "応募はまだありません。",
+      addApplication: "応募を追加",
+      needsResume: "カバーレターを書くには履歴書を作成してください。",
+      setUpResume: "履歴書を作成",
+      status: {
+        needsPosting: "求人内容が未入力",
+        written: "作成済み",
+        started: "作成中",
+        notStarted: "未着手",
+      },
+    },
+    drawOn: {
+      intro: "この求人に合いそうなものを選択しました。自由に変更できます。",
+      roles: "職歴",
+      projects: "プロジェクト",
+      education: "学歴",
+      skills: "スキル",
+      other: "その他のセクション",
+      none: "履歴書に選べる項目がまだありません。",
     },
     why: {
       found: "{company} を最初に知ったきっかけは？",

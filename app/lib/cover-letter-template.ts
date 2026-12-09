@@ -60,12 +60,16 @@ export function draftCoverLetter({ profile, company, role, answers, approach }: 
     opening = `${why}${part}`;
   }
 
+  const role1 = answers.drawOn?.roles[0];
+  const project = answers.drawOn?.projects[0];
+  const skills = answers.drawOn?.skills.slice(0, 2).join(" and ");
+
   // ---------- body 1: Direct Match, their need + your exact experience + the result ----------
   const body1 = answers.match
     ? told(answers.match)
     : answers.proofStory
       ? sentence(answers.proofStory)
-      : "[A time you met their top requirement: the problem, what you did and what changed.]";
+      : `[A time ${role1 ? `as ${role1.replace(" · ", " at ")} ` : ""}you met their top requirement: the problem, what you did and what changed.]`;
 
   // ---------- body 2: Broader Value + Gap Handling ----------
   const extra = answers.extra ? told(answers.extra) : answers.bringStory ? sentence(answers.bringStory) : "";
@@ -81,10 +85,10 @@ export function draftCoverLetter({ profile, company, role, answers, approach }: 
         ? "I'm ready to relocate for the role."
         : "";
   const body2Parts = [extra, gaps, where].filter(Boolean);
-  const body2 = body2Parts.length ? body2Parts.join(" ") : "[Something they should know that your resume doesn't say.]";
+  const body2 = body2Parts.length ? body2Parts.join(" ") : `[Something they should know that your resume doesn't say${project ? `, such as from ${project}` : ""}.]`;
 
   // ---------- closing: SKILL.md's closing lines ----------
-  const closing = `I'm excited about the opportunity to bring my [specific skill] experience to ${company}'s [specific initiative or product]. I'd welcome the chance to discuss how my background in [key area] could contribute to your team's goals. Thank you for considering my application.`;
+  const closing = `I'm excited about the opportunity to bring my ${skills || "[specific skill]"} experience to ${company}'s [specific initiative or product]. I'd welcome the chance to discuss how my background in [key area] could contribute to your team's goals. Thank you for considering my application.`;
 
   const { name } = recipientParts(answers.recipient);
   const greeting = name ? `Dear ${name},` : "Dear Hiring Manager,";

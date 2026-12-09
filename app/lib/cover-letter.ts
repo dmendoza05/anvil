@@ -130,6 +130,12 @@ export const BRING_KINDS = ["past-field", "side-project", "people", "hard-lesson
 /** Whether to mention that they can work where the job is. */
 export const ONSITE = ["local", "relocate", "omit"] as const;
 
+/** The kinds of resume facts the user can point a letter at ("What to draw on"). */
+export const DRAW_ON_GROUPS = ["roles", "projects", "education", "skills", "other"] as const;
+const picks = z.array(text(COVER_LETTER_LIMITS.shortAnswer)).max(100).default([]);
+export const drawOnSchema = z.object({ roles: picks, projects: picks, education: picks, skills: picks, other: picks });
+export type DrawOn = z.infer<typeof drawOnSchema>;
+
 /**
  * The questionnaire's answers for one application, one group per part of
  * SKILL.md's template. Everything is optional until the letter is written.
@@ -142,6 +148,8 @@ const answersObject = z.object({
   /** The job's duties they're drawn to (the chips' text, or their own words). */
   roleParts: z.array(text(COVER_LETTER_LIMITS.shortAnswer)).max(8).default([]),
   roleWhy: optionalText(COVER_LETTER_LIMITS.answer),
+  /** The resume facts to lean on; null: not chosen, so the writer picks. */
+  drawOn: drawOnSchema.nullable().default(null),
   // 2. Your strongest match: body paragraph 1, [Their Need] + [Your Experience] + [Result]
   /** The requirement they chose to answer; null: the posting's primary one. */
   need: optionalText(COVER_LETTER_LIMITS.shortAnswer),

@@ -32,6 +32,7 @@ app/routes/
 │   ├── edit/                   /applications/:id/edit  (tailored resume, before and after, job details)
 │   │   └── components/         the tailoring panels
 │   └── resume/                 /applications/:id/resume  (redirects to edit)
+├── cover-letter/               /cover-letter  (About you and your letters by job)
 ├── resume/                     /resume  (your resume, with the first-time setup)
 │   ├── route.tsx
 │   └── components/             the sections (contact and summary edit in place) and the "fill it in with Claude" hint

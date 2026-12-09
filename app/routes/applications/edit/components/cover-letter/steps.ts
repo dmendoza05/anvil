@@ -7,7 +7,7 @@ import type { MessageKey } from "~/lib/i18n"
  * body paragraph 2). The body paragraphs are the user's own stories. About you comes first, only until it's been answered once.
  */
 
-export type StepId = "about-you" | "why" | "match" | "extra" | "write"
+export type StepId = "about-you" | "why" | "draw-on" | "match" | "extra" | "write"
 
 /** The parts of the letter the outline shows; each step feeds some of them. */
 export type OutlinePart = "voice" | "opening" | "match" | "extra" | "closing"
@@ -22,6 +22,7 @@ export type Step = {
 export const STEPS: Step[] = [
   { id: "about-you", label: "coverLetter.steps.aboutYou", required: false, feeds: ["voice"] },
   { id: "why", label: "coverLetter.steps.why", required: true, feeds: ["opening", "closing"] },
+  { id: "draw-on", label: "coverLetter.steps.drawOn", required: false, feeds: ["match", "extra"] },
   { id: "match", label: "coverLetter.steps.match", required: false, feeds: ["match"] },
   { id: "extra", label: "coverLetter.steps.extra", required: false, feeds: ["extra"] },
   { id: "write", label: "coverLetter.steps.write", required: false, feeds: ["opening"] },
@@ -42,6 +43,8 @@ export function stepAnswered(id: Exclude<StepId, "about-you">, a: CoverLetterAns
   switch (id) {
     case "why":
       return whyAnswered(a)
+    case "draw-on":
+      return Object.values(a.drawOn ?? {}).some((picks) => picks.length > 0)
     case "match":
       return Boolean(a.match)
     case "extra":

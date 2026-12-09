@@ -21,7 +21,7 @@ import { useT } from "~/lib/i18n"
  * letter, all about how the user sounds: a writing sample (the letter copies
  * its style), why they're looking now, and words they'd never use. What
  * happened behind a resume line is that line's note, not part of About you. Used by
- * the questionnaire's first screen and the About you section of the Resume page.
+ * the questionnaire's first screen and the About you section of the Cover letter page.
  */
 
 export const EMPTY_ABOUT_YOU: AboutYou = {

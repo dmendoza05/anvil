@@ -14,6 +14,7 @@ export const zh: Messages = {
   },
 
   nav: {
+    coverLetter: "求职信",
     dashboard: "仪表板",
     jobApplications: "求职申请",
     overview: "概览",
@@ -460,11 +461,36 @@ export const zh: Messages = {
     saveError: "无法保存你的回答：{error}",
     leadsNote: "求职信以你选的前 2 项为重点，其余的可能只简单提到。",
     steps: {
+      drawOn: "参考内容",
       aboutYou: "关于你",
       why: "为什么是这份工作",
       match: "你最匹配的经历",
       extra: "你还能带来什么",
       write: "草稿",
+    },
+    page: {
+      title: "求职信",
+      intro: "每个职位一封信。“关于你”适用于所有信件。",
+      letters: "按职位查看",
+      empty: "还没有求职申请。",
+      addApplication: "添加申请",
+      needsResume: "请先完善简历，再写求职信。",
+      setUpResume: "完善简历",
+      status: {
+        needsPosting: "缺少职位描述",
+        written: "已写好",
+        started: "进行中",
+        notStarted: "未开始",
+      },
+    },
+    drawOn: {
+      intro: "Anvil 已预选可能适合此职位的内容，可随意更改。",
+      roles: "工作经历",
+      projects: "项目",
+      education: "教育背景",
+      skills: "技能",
+      other: "其他部分",
+      none: "你的简历中还没有可选内容。",
     },
     why: {
       found: "你最初是怎么知道 {company} 的？",
