@@ -588,6 +588,11 @@ export const zh: Messages = {
       skills: "技能",
       other: "其他部分",
       none: "完善简历后即可从中选择。",
+      howUsed: "你是如何使用它们的",
+      howUsedSkill: "你是如何使用 {skill} 的？",
+      howUsedHint: "用你自己的话写一句。会保存到你的“技能”页面。",
+      edit: "编辑",
+      editHowUsed: "编辑你使用 {skill} 的方式",
     },
     why: {
       found: "你最初是怎么知道 {company} 的？",
@@ -631,6 +636,7 @@ export const zh: Messages = {
         relocate: "要，我愿意搬过去",
         omit: "不提",
       },
+      newer: "对你来说较新",
     },
     words: {
       who: "写给谁（可选）",

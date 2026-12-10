@@ -19,6 +19,8 @@ type Input = {
   approach: Approach;
   /** Fills what this job's answers leave blank, with its blanks already filled. */
   base?: JobBaseLetter | null;
+  /** How the user has used each skill, from the Skills page, by lowercase name. */
+  skillNotes?: Record<string, { explanation: string | null }>;
 };
 
 /** "Built a thing" -> "built a thing", but "QA analysis…" and "AWS migration…" stay as they are. */
@@ -31,7 +33,7 @@ function sentence(text: string): string {
   return /[.!?]$/.test(t) ? t : `${t}.`;
 }
 
-export function draftCoverLetter({ profile, company, role, answers, approach, base }: Input): GeneratedLetter {
+export function draftCoverLetter({ profile, company, role, answers, approach, base, skillNotes = {} }: Input): GeneratedLetter {
   /** The user's story as sentences. */
   const told = (story: string) => story.trim().split(/\n+/).map(sentence).join(" ");
 
@@ -98,7 +100,11 @@ export function draftCoverLetter({ profile, company, role, answers, approach, ba
       : answers.onsite === "relocate"
         ? "I'm ready to relocate for the role."
         : "";
-  const body2Parts = [extra, gaps, where].filter(Boolean);
+  // Nothing else for body 2: how they've used a picked skill, in their words from the Skills page.
+  const usedSkill = answers.drawOn?.skills
+    .map((s) => skillNotes[s.toLowerCase()]?.explanation)
+    .find((e): e is string => Boolean(e?.trim()));
+  const body2Parts = [extra || (usedSkill ? sentence(usedSkill) : ""), gaps, where].filter(Boolean);
   const body2 = body2Parts.length ? body2Parts.join(" ") : `[Something they should know that your resume doesn't say${project ? `, such as from ${project}` : ""}.]`;
 
   // ---------- closing: SKILL.md's closing lines ----------

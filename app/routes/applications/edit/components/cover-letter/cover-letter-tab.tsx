@@ -15,6 +15,7 @@ import { SuggestionsRun } from "./suggestions-run"
 import { unaddressedGaps } from "~/lib/cover-letter-check"
 import { resumeLinesOf } from "~/lib/cover-letter-copy-check"
 import { firstStep, stepAnswered, stepsFor, thinParts, whyAnswered, type StepId } from "./steps"
+import type { SkillNoteForLetter } from "~/lib/cover-letter-draw-on"
 import { DrawOnStep, ExtraStep, MatchStep, WhoFor, WhyStep } from "./wizard-steps"
 
 /** What the page's loader prepares for the Cover letter tab. */
@@ -28,7 +29,11 @@ export type CoverLetterSetup = {
   /** The posting's requirements: what body paragraph 1 can answer. */
   requirements: string[]
   /** The resume facts to pick from, and the ones preselected for this posting. */
-  drawOn: { options: DrawOn; suggested: DrawOn }
+  drawOn: { options: DrawOn; suggested: DrawOn; newerSkills: string[] }
+  /** Ratings and explanations from the Skills page, by lowercase skill name. */
+  skillNotes: Record<string, SkillNoteForLetter>
+  /** Required degrees the resume's education doesn't show. */
+  degreeGaps: string[]
   /** Chips for the questions: the job's duties and gaps. */
   hints: CoverLetterHints | null
   /** The posting mentions working on site or hybrid. */
@@ -315,7 +320,9 @@ export function CoverLetterTab({
           {step === "why" && (
             <WhyStep answers={answers} onChange={change} company={company} duties={setup.hints?.duties ?? []} />
           )}
-          {step === "draw-on" && <DrawOnStep answers={answers} onChange={change} options={setup.drawOn.options} />}
+          {step === "draw-on" && (
+            <DrawOnStep answers={answers} onChange={change} options={setup.drawOn.options} skillNotes={setup.skillNotes} />
+          )}
           {step === "match" && (
             <MatchStep
               answers={answers}
@@ -334,6 +341,8 @@ export function CoverLetterTab({
               answers={answers}
               onChange={change}
               gaps={setup.hints?.gaps ?? []}
+              newerSkills={setup.drawOn.newerSkills}
+              degreeGaps={setup.degreeGaps}
               onsite={setup.onsite}
               stories={(setup.baseLetter?.stories ?? [])
                 .filter((s) => s.id !== pickedStory(setup.baseLetter, answers.baseStory)?.id)

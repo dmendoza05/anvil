@@ -29,6 +29,8 @@ import {
   getAboutYou,
   baseDraftView,
   getBaseLetter,
+  listRatedSkills,
+  saveSkillNote,
   getCoverLetterHints,
   getApplication,
   getProfile,
@@ -50,7 +52,7 @@ import { matchJob, prioritizeForJob } from "~/lib/job-match"
 import { jobPostingText } from "~/lib/job-posting"
 import { baseDraftState } from "~/lib/cover-letter"
 import { guessApproach } from "~/lib/cover-letter-guess"
-import { asksOnsite, postingRequirements } from "~/lib/cover-letter-hints"
+import { asksOnsite, degreeGaps, postingRequirements } from "~/lib/cover-letter-hints"
 import { draftCoverLetter } from "~/lib/cover-letter-template"
 import { baseLetterForJob, drawOnFor } from "~/lib/cover-letter-draw-on"
 
@@ -75,6 +77,15 @@ export function meta({ loaderData }: Route.MetaArgs) {
   return [{ title: `${app ? `${app.role} at ${app.company}` : "Application"} · Anvil` }]
 }
 
+/** Ratings and explanations from the Skills page, by lowercase skill name. */
+function skillNotesByName() {
+  return Object.fromEntries(
+    listRatedSkills().flatMap((g) =>
+      g.items.map((s) => [s.name.toLowerCase(), { rating: s.rating, explanation: s.explanation }] as const),
+    ),
+  )
+}
+
 export async function loader({ params, request }: Route.LoaderArgs) {
   const app = getApplication(parseId(params.id))
   if (!app) throw data("Not found", { status: 404 })
@@ -86,6 +97,7 @@ export async function loader({ params, request }: Route.LoaderArgs) {
   const letterResume = resume ?? profile
   const aboutYou = getAboutYou()
   const base = getBaseLetter()
+  const skillNotes = skillNotesByName()
 
   return {
     application,
@@ -118,7 +130,11 @@ export async function loader({ params, request }: Route.LoaderArgs) {
             baseLetter: base && letterResume && baseLetterForJob(base, app, letterResume, posting),
             /** Whether the base letter is drafted and up to date; null: no achievements yet. */
             baseDraft: base?.stories.length ? baseDraftState(baseDraftView(base, aboutYou)) : null,
-            drawOn: drawOnFor(letterResume, posting),
+            drawOn: drawOnFor(letterResume, posting, skillNotes),
+            /** Ratings and explanations from the Skills page, by lowercase skill name. */
+            skillNotes,
+            /** Required degrees the resume's education doesn't show: gaps to address. */
+            degreeGaps: degreeGaps(posting, letterResume),
             /** Chips for the questions: the agent's if it saved some for this posting, else rule-based. */
             hints: getCoverLetterHints(app.id),
             onsite: asksOnsite(posting),
@@ -173,9 +189,15 @@ export async function action({ params, request }: Route.ActionArgs) {
     case "cover-letter-template":
     case "cover-letter-text":
     case "cover-letter-clear":
+    case "cover-letter-skill-note":
     case "about-you": {
       const intent = form.get("intent") as string
       try {
+        if (intent === "cover-letter-skill-note") {
+          // How they've used a skill picked for the letter: saved to the Skills page.
+          saveSkillNote({ kind: "skill", name: form.get("name"), explanation: form.get("explanation") })
+          return { intent, error: null }
+        }
         if (intent === "about-you") {
           saveAboutYou(JSON.parse(String(form.get("aboutYou") ?? "{}")))
           return { intent, error: null }

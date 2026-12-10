@@ -612,6 +612,11 @@ export const ja: Messages = {
       skills: "スキル",
       other: "その他のセクション",
       none: "履歴書に情報を追加すると選べます。",
+      howUsed: "どのように使ってきたか",
+      howUsedSkill: "{skill}をどのように使ってきましたか？",
+      howUsedHint: "自分の言葉で一文。スキルのページに保存されます。",
+      edit: "編集",
+      editHowUsed: "{skill}の使い方を編集",
     },
     why: {
       found: "{company} を最初に知ったきっかけは？",
@@ -655,6 +660,7 @@ export const ja: Messages = {
         relocate: "はい、引っ越せます",
         omit: "触れない",
       },
+      newer: "まだ経験が浅い",
     },
     words: {
       who: "宛先（任意）",

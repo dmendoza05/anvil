@@ -621,6 +621,11 @@ export const fr: Messages = {
       skills: "Compétences",
       other: "Autres sections",
       none: "Complétez votre CV pour pouvoir y faire un choix.",
+      howUsed: "Comment vous les avez utilisées",
+      howUsedSkill: "Comment avez-vous utilisé {skill} ?",
+      howUsedHint: "Une phrase, avec vos mots. Elle est enregistrée sur votre page Compétences.",
+      edit: "Modifier",
+      editHowUsed: "Modifier comment vous avez utilisé {skill}",
     },
     why: {
       found: "Comment avez-vous découvert {company} ?",
@@ -664,6 +669,7 @@ export const fr: Messages = {
         relocate: "Oui, je déménagerais",
         omit: "Ne pas le mentionner",
       },
+      newer: "Nouvelle pour vous",
     },
     words: {
       who: "À qui elle s'adresse (facultatif)",

@@ -610,6 +610,11 @@ export const en = {
       skills: "Skills",
       other: "Other sections",
       none: "Add details to your resume to choose from them.",
+      howUsed: "How you've used them",
+      howUsedSkill: "How have you used {skill}?",
+      howUsedHint: "One sentence in your own words. It's saved to your Skills page.",
+      edit: "Edit",
+      editHowUsed: "Edit how you've used {skill}",
     },
     why: {
       found: "How did you first come across {company}?",
@@ -653,6 +658,7 @@ export const en = {
         relocate: "Yes, I’d relocate",
         omit: "Don’t mention it",
       },
+      newer: "Newer to you",
     },
     words: {
       who: "Who it’s for (optional)",

@@ -619,6 +619,11 @@ export const es: Messages = {
       skills: "Habilidades",
       other: "Otras secciones",
       none: "Añade datos a tu currículum para poder elegirlos.",
+      howUsed: "Cómo las has usado",
+      howUsedSkill: "¿Cómo has usado {skill}?",
+      howUsedHint: "Una frase con tus palabras. Se guarda en tu página Habilidades.",
+      edit: "Editar",
+      editHowUsed: "Editar cómo has usado {skill}",
     },
     why: {
       found: "¿Cómo conociste {company}?",
@@ -662,6 +667,7 @@ export const es: Messages = {
         relocate: "Sí, me mudaría",
         omit: "No mencionarlo",
       },
+      newer: "Nueva para ti",
     },
     words: {
       who: "Para quién es (opcional)",

@@ -69,22 +69,46 @@ export function baseLetterForJob(
 /** How many of each to preselect: enough to support a one-page letter. */
 const SUGGESTED: Record<keyof DrawOn, number> = { roles: 2, projects: 1, education: 1, skills: 6, other: 1 };
 
-/** Everything the resume offers, and what to preselect for the posting. */
-export function drawOnFor(resume: Profile, posting: string): { options: DrawOn; suggested: DrawOn } {
+/** A skill's rating (1-5, or null) and explanation, from the Skills page. */
+export type SkillNoteForLetter = { rating: number | null; explanation: string | null };
+
+/**
+ * Everything the resume offers, and what to preselect for the posting. Skills list the ones the
+ * posting mentions first, the user's highest rated first among them, unrated after; a skill they
+ * rated 1-2 is never preselected and is listed in `newerSkills` instead, for the gaps step.
+ * `skillNotes` are keyed by lowercase skill name.
+ */
+export function drawOnFor(
+  resume: Profile,
+  posting: string,
+  skillNotes: Record<string, SkillNoteForLetter> = {},
+): { options: DrawOn; suggested: DrawOn; newerSkills: string[] } {
   const items = itemsOf(resume);
   const terms = sharedTerms(resume, posting);
   const options = {} as DrawOn;
   const suggested = {} as DrawOn;
+  const rating = (label: string) => skillNotes[label.toLowerCase()]?.rating ?? null;
+  // Rated before unrated, highest first.
+  const byRating = (a: string, b: string) => (rating(b) ?? 0) - (rating(a) ?? 0);
+  let newerSkills: string[] = [];
   for (const group of DRAW_ON_GROUPS) {
-    options[group] = [...new Set(items[group].map((i) => i.label))];
-    const scored = items[group]
-      .map((i) => ({ label: i.label, score: hits(terms, i.text) }))
+    const scored = items[group].map((i) => ({ label: i.label, score: hits(terms, i.text) }));
+    const matched = scored
       .filter((i) => i.score > 0)
-      .sort((a, b) => b.score - a.score);
-    suggested[group] = [...new Set(scored.map((i) => i.label))].slice(0, SUGGESTED[group]);
+      .sort((a, b) => (group === "skills" ? byRating(a.label, b.label) : 0) || b.score - a.score);
+    if (group === "skills") {
+      const rest = scored.filter((i) => i.score === 0).sort((a, b) => byRating(a.label, b.label));
+      options.skills = [...new Set([...matched, ...rest].map((i) => i.label))];
+      const low = (label: string) => (rating(label) ?? 3) <= 2;
+      suggested.skills = [...new Set(matched.filter((i) => !low(i.label)).map((i) => i.label))].slice(0, SUGGESTED.skills);
+      newerSkills = [...new Set(matched.filter((i) => low(i.label)).map((i) => i.label))];
+      continue;
+    }
+    options[group] = [...new Set(items[group].map((i) => i.label))];
+    suggested[group] = [...new Set(matched.map((i) => i.label))].slice(0, SUGGESTED[group]);
   }
   // Nothing matched: still start from the latest role and education.
   if (suggested.roles.length === 0) suggested.roles = options.roles.slice(0, 1);
   if (suggested.education.length === 0) suggested.education = options.education.slice(0, 1);
-  return { options, suggested };
+  return { options, suggested, newerSkills };
 }

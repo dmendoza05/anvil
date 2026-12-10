@@ -12,7 +12,9 @@ import {
   type CoverLetterAnswers,
   type DrawOn,
 } from "~/lib/cover-letter"
+import type { SkillNoteForLetter } from "~/lib/cover-letter-draw-on"
 import type { GapHint } from "~/lib/cover-letter-hints"
+import { SkillExplanations } from "./skill-explanations"
 import { useT } from "~/lib/i18n"
 
 /**
@@ -194,7 +196,12 @@ export function WhyStep({ answers, onChange, company, duties }: StepProps & { co
 }
 
 /** Which resume facts the letter should lean on, one set of chips per kind. */
-export function DrawOnStep({ answers, onChange, options }: StepProps & { options: DrawOn }) {
+export function DrawOnStep({
+  answers,
+  onChange,
+  options,
+  skillNotes,
+}: StepProps & { options: DrawOn; skillNotes: Record<string, SkillNoteForLetter> }) {
   const t = useT()
   const picked = answers.drawOn ?? { roles: [], projects: [], education: [], skills: [], other: [] }
   const groups = DRAW_ON_GROUPS.map((group) => ({
@@ -210,13 +217,15 @@ export function DrawOnStep({ answers, onChange, options }: StepProps & { options
     <div className="flex flex-col gap-6">
       <p className="text-sm text-muted-foreground">{t("coverLetter.drawOn.intro")}</p>
       {groups.map(({ group, chips }) => (
-        <ChipGroup
-          key={group}
-          label={t(`coverLetter.drawOn.${group}`)}
-          chips={chips}
-          picked={picked[group]}
-          onChange={(next) => onChange({ drawOn: { ...picked, [group]: next } })}
-        />
+        <div key={group} className="flex flex-col gap-3">
+          <ChipGroup
+            label={t(`coverLetter.drawOn.${group}`)}
+            chips={chips}
+            picked={picked[group]}
+            onChange={(next) => onChange({ drawOn: { ...picked, [group]: next } })}
+          />
+          {group === "skills" && <SkillExplanations skills={picked.skills} notes={skillNotes} />}
+        </div>
       ))}
     </div>
   )
@@ -290,8 +299,14 @@ export function ExtraStep({
   onsite,
   stories,
   picked,
+  newerSkills,
+  degreeGaps,
 }: StepProps & {
   gaps: GapHint[]
+  /** Skills the posting asks for that the user rated 1-2. */
+  newerSkills: string[]
+  /** Required degrees their education doesn't show. */
+  degreeGaps: string[]
   onsite: boolean
   /** The saved achievements other than body 1's, closest to the posting first. */
   stories: { value: string; label: string }[]
@@ -300,11 +315,15 @@ export function ExtraStep({
 }) {
   const t = useT()
   const chips = withPicked(
-    gaps.map((g) => ({
-      value: g.label,
-      label: g.label,
-      badge: g.level === "preferred" ? t("coverLetter.gaps.preferred") : undefined,
-    })),
+    [
+      ...degreeGaps.map((label) => ({ value: label, label })),
+      ...gaps.map((g) => ({
+        value: g.label,
+        label: g.label,
+        badge: g.level === "preferred" ? t("coverLetter.gaps.preferred") : undefined,
+      })),
+      ...newerSkills.map((label) => ({ value: label, label, badge: t("coverLetter.gaps.newer") })),
+    ].filter((chip, i, all) => all.findIndex((c) => c.value.toLowerCase() === chip.value.toLowerCase()) === i),
     answers.gaps,
   )
   return (

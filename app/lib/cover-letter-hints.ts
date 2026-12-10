@@ -217,3 +217,33 @@ export function postingRequirements(jobDescription: string): string[] {
 export function asksOnsite(jobDescription: string): boolean {
   return /\b(on[- ]?site|in[- ](the )?office|hybrid|in[- ]person)\b/i.test(jobDescription);
 }
+
+/** Degree levels, lowest first: one the resume shows meets a requirement at its level or below. */
+const DEGREE_LEVELS: [RegExp, number][] = [
+  [/\b(associate['’]?s?)\b/i, 1],
+  [/\b(bachelor['’]?s?|b\.?a\.?|b\.?s\.?c?|undergraduate)\b/i, 2],
+  [/\b(master['’]?s?|m\.?s\.?c?|m\.?a\.?|mba)\b/i, 3],
+  [/\b(ph\.?d|doctorate)\b/i, 4],
+];
+const levelOf = (text: string) => DEGREE_LEVELS.find(([re]) => re.test(text))?.[1] ?? null;
+
+/**
+ * The posting's required degrees that the resume's education doesn't show, as gap labels: a line
+ * that asks for a degree, when no education entry is at that level (any degree, for "a degree").
+ * The user decides whether to address them; "or equivalent experience" stays in the label.
+ */
+export function degreeGaps(jobDescription: string, resume: Profile): string[] {
+  const held = (resume.education ?? []).map((e) => levelOf(`${e.degree ?? ""}`) ?? (e.degree ? 0 : null));
+  const best = Math.max(-1, ...held.filter((l): l is number => l !== null));
+  return [
+    ...new Set(
+      postingSections(jobDescription)
+        .filter((s) => s.kind === "required" && EDUCATION.test(s.text))
+        .filter((s) => {
+          const needed = levelOf(s.text);
+          return needed === null ? best < 0 : best < needed;
+        })
+        .map((s) => shortenDuty(s.text)),
+    ),
+  ];
+}

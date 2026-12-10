@@ -65,6 +65,12 @@ achievement matches the posting; the user's own answers for the job replace them
 paragraphs nearly word for word and fills their [blanks]; the no-AI template uses them as written. Both agents can also read the writing guide for their task: the resume-builder
 skill, or for cover letters the cover-letter-generator skill.
 
+The tab's "What to draw on" step uses the Skills page: `drawOnFor` lists the skills the posting
+mentions first, the highest rated first, and never preselects one rated 1-2; those become "Newer
+to you" gap chips instead, next to required degrees the education doesn't show (`degreeGaps`).
+Under each picked skill the step shows how the user has used it, or asks and saves the answer to
+the Skills page. Letters treat ratings and explanations as facts from the user.
+
 Cover letters can also be drafted without AI (`app/lib/cover-letter-template.ts`): the
 questionnaire's answers and resume facts in the skill's structure, with [placeholders] for what
 only the user can write. The cover letter check (`app/lib/cover-letter-check.ts`) flags those,
