@@ -31,20 +31,24 @@ export const COVER_LETTER_LIMITS = {
   maxStories: 10,
   maxAvoidWords: 20,
   avoidWord: 40,
+  /** About you's voice: short traits of the user's writing style. */
+  maxVoiceTraits: 5,
+  voiceTrait: 160,
   talkingPoint: 400,
   maxTalkingPoints: 5,
 } as const;
 
 // ---------- choices ----------
 
-export const WHY_NOW_REASONS = {
-  growth: "Room to grow",
-  "new-domain": "A new domain or industry",
-  mission: "A mission I care about",
-  scope: "Bigger scope or ownership",
-  "hands-on": "Getting back to hands-on work",
-  stability: "Stability",
-  relocation: "Relocation or remote work",
+/**
+ * How far a letter lifts the style of the user's writing sample, which is
+ * casual on purpose (an email, a message): SKILL.md's tone is "confident but
+ * not arrogant, personalized but professional".
+ */
+export const POLISH = {
+  sample: "Close to my sample",
+  polished: "A bit more polished",
+  professional: "Fully professional",
 } as const;
 
 /** The skill's industry guidance ("Industry-Specific Considerations"). */
@@ -99,12 +103,17 @@ const optionalText = (max: number) =>
  */
 export const aboutYouSchema = z.object({
   writingSample: optionalText(COVER_LETTER_LIMITS.writingSample),
-  /** Used only where SKILL.md asks for motivation: a career change, or overqualified. */
-  whyNow: z
-    .array(z.enum(keys(WHY_NOW_REASONS)))
-    .max(3)
-    .default([]),
-  whyNowNote: optionalText(COVER_LETTER_LIMITS.story),
+  /** How polished letters sound next to the sample. */
+  polish: z.enum(keys(POLISH)).default("polished"),
+  /** Traits of the user's style, described from the sample by an AI agent and edited by the user. */
+  voice: z.preprocess(
+    // A trait the user added and left empty is dropped, not an error.
+    (v) => (Array.isArray(v) ? v.filter((x) => typeof x !== "string" || x.trim()) : v),
+    z
+      .array(z.string().trim().min(1).max(COVER_LETTER_LIMITS.voiceTrait))
+      .max(COVER_LETTER_LIMITS.maxVoiceTraits)
+      .default([]),
+  ),
   avoidWords: z
     .array(z.string().trim().min(1).max(COVER_LETTER_LIMITS.avoidWord))
     .max(COVER_LETTER_LIMITS.maxAvoidWords)
@@ -381,10 +390,10 @@ export const generatedLetterSchema = z.object({
 });
 
 export type AboutYou = z.infer<typeof aboutYouSchema>;
+export type Polish = keyof typeof POLISH;
 export type Approach = z.infer<typeof approachSchema>;
 export type CoverLetterAnswers = z.infer<typeof coverLetterAnswersSchema>;
 export type GeneratedLetter = z.infer<typeof generatedLetterSchema>;
-export type WhyNowReason = keyof typeof WHY_NOW_REASONS;
 export type OpeningKind = keyof typeof OPENINGS;
 
 /** An application's cover letter, as stored. */
