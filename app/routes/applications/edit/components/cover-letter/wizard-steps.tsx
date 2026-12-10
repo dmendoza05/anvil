@@ -44,6 +44,7 @@ function ChipGroup({
   picked,
   onChange,
   single = false,
+  stacked = false,
   note,
 }: {
   label: string
@@ -51,6 +52,8 @@ function ChipGroup({
   picked: string[]
   onChange: (next: string[]) => void
   single?: boolean
+  /** One full-width chip per row, for long options (a posting's requirements, achievements) that are hard to scan side by side. */
+  stacked?: boolean
   /** Shown when more than two are picked. */
   note?: string
 }) {
@@ -63,7 +66,7 @@ function ChipGroup({
       <p id={labelId} className="text-sm font-medium">
         {label}
       </p>
-      <div role="group" aria-labelledby={labelId} className="flex flex-wrap gap-2">
+      <div role="group" aria-labelledby={labelId} className={stacked ? "flex flex-col gap-2" : "flex flex-wrap gap-2"}>
         {chips.map((chip) => {
           const order = picked.indexOf(chip.value)
           return (
@@ -72,7 +75,7 @@ function ChipGroup({
               variant="outline"
               pressed={order >= 0}
               onPressedChange={(on) => toggle(chip.value, on)}
-              className="h-auto min-h-8 max-w-full justify-start gap-2 py-1.5 text-left font-normal whitespace-normal data-pressed:border-primary data-pressed:bg-primary/10 data-pressed:text-foreground"
+              className={`h-auto min-h-8 max-w-full justify-start gap-2 py-1.5 text-left font-normal whitespace-normal data-pressed:border-primary data-pressed:bg-primary/10 data-pressed:text-foreground ${stacked ? "w-full py-2 leading-snug" : ""}`}
             >
               {!single && picked.length > 1 && order >= 0 && (
                 <span
@@ -178,6 +181,7 @@ export function WhyStep({ answers, onChange, company, duties }: StepProps & { co
       <div className="flex flex-col gap-3">
         {roleChips.length > 0 && (
           <ChipGroup
+            stacked
             label={t("coverLetter.why.roleParts")}
             note={t("coverLetter.leadsNote")}
             chips={roleChips}
@@ -261,6 +265,7 @@ export function MatchStep({
       {chips.length > 0 && (
         <ChipGroup
           single
+          stacked
           label={t(requirements.length > 0 ? "coverLetter.match.need" : "coverLetter.match.needDuty")}
           chips={chips}
           picked={answers.need ? [answers.need] : []}
@@ -270,6 +275,7 @@ export function MatchStep({
       {stories.length > 0 && (
         <ChipGroup
           single
+          stacked
           label={t("coverLetter.match.baseStory")}
           chips={stories}
           picked={picked ? [picked] : []}
@@ -332,6 +338,7 @@ export function ExtraStep({
       {stories.length > 0 && (
         <ChipGroup
           single
+          stacked
           label={t("coverLetter.extra.secondStory")}
           chips={stories}
           picked={picked ? [picked] : []}
