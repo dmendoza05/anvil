@@ -295,6 +295,51 @@ const migrations: Array<(db: DatabaseSync) => void> = [
       DELETE FROM profile_activity WHERE section = 'languages';
     `);
   },
+
+  // 13: cover letters. Safe to run again: early builds of this feature
+  // numbered it 8 or 9, so a database from one may already have the
+  // cover-letter tables but not app_settings (8 above). Add only what's missing.
+  (db) => {
+    db.exec(`
+      CREATE TABLE IF NOT EXISTS app_settings (
+        key   TEXT PRIMARY KEY,
+        value TEXT NOT NULL
+      );
+
+      -- What the user tells the cover-letter wizard about themselves (voice, why
+      -- they're looking, a story), reused in every letter. One row, kept apart
+      -- from the profile so it never prints on a resume.
+      CREATE TABLE IF NOT EXISTS about_you (
+        id         INTEGER PRIMARY KEY CHECK (id = 1),
+        data       TEXT    NOT NULL CHECK (json_valid(data)),
+        updated_at TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+      );
+    `);
+
+    // The application's cover letter as a JSON document: the wizard's answers,
+    // the letter, and what came with it (alternative openings, talking points).
+    const hasCoverLetter = db
+      .prepare("SELECT 1 FROM pragma_table_info('applications') WHERE name = 'cover_letter'")
+      .get();
+    if (!hasCoverLetter) {
+      db.exec(`
+        ALTER TABLE applications ADD COLUMN cover_letter TEXT
+          CHECK (cover_letter IS NULL OR json_valid(cover_letter));
+      `);
+    }
+  },
+
+  // 14: cover-letter suggestions
+  (db) => {
+    db.exec(`
+      -- Suggestions an agent wrote for the cover-letter questions (the job's
+      -- duties, gaps, short labels, a career-change chip), with a fingerprint of
+      -- the posting they came from. Kept apart from cover_letter, so starting a
+      -- letter over doesn't throw them away. NULL: use the rule-based ones.
+      ALTER TABLE applications ADD COLUMN cover_letter_hints TEXT
+        CHECK (cover_letter_hints IS NULL OR json_valid(cover_letter_hints));
+    `);
+  },
 ];
 
 

@@ -1,14 +1,16 @@
+import { useEffect } from "react"
 import { IconChevronRight } from "@tabler/icons-react"
 
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "~/components/ui/collapsible"
 import { usePersistentOpen } from "~/lib/open-state"
 
 /**
- * A Resume section, in its own bordered card, whose heading opens and closes it. Starts open, and
+ * A section of the Resume or Cover letter page, in its own bordered card, whose heading opens and closes it. Starts open, and
  * remembers being opened or closed (see open-state.ts).
  * `meta` sits next to the title inside the toggle (a count, say); `actions`
  * sit at the end of the heading row, outside it, so they work while closed. `alert` sits at the top of
- * the content (the resume check's findings for the section).
+ * the content (the resume check's findings for the section). Each new `openSignal` opens it, for a
+ * link elsewhere on the page that leads into it.
  */
 export function CollapsibleSection({
   id,
@@ -16,6 +18,7 @@ export function CollapsibleSection({
   meta,
   actions,
   alert,
+  openSignal,
   children,
 }: {
   id: string
@@ -23,9 +26,14 @@ export function CollapsibleSection({
   meta?: React.ReactNode
   actions?: React.ReactNode
   alert?: React.ReactNode
+  openSignal?: number
   children: React.ReactNode
 }) {
   const [open, setOpen] = usePersistentOpen(`resume:${id}`)
+  useEffect(() => {
+    if (openSignal) setOpen(true)
+    // Only when a new signal comes in.
+  }, [openSignal])
   return (
     <Collapsible open={open} onOpenChange={setOpen} render={<section id={id} className="scroll-mt-4 rounded-xl border bg-card p-5" />}>
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">

@@ -1,4 +1,4 @@
-# Architecture
+C# Architecture
 
 How Anvil is put together. For where each file lives, see
 [project-structure.md](project-structure.md).
@@ -41,8 +41,69 @@ them:
   and each one's key variable and default model live in `app/lib/agents/providers.ts`; adding
   a service is one entry there.
 
-Each run gets only the tools its task needs: a tailoring run can't change the resume.
-Both agents can also read the resume-writing guide (the resume-builder skill).
+Each run gets only the tools its task needs: tailoring and cover letter runs can't change the
+resume. The cover-letter suggestions run (`cover-letter-hints`) can only read the
+application and resume and save suggestions; the Cover letter tab starts it on its own, once
+per posting in a browser tab, while the questionnaire shows the rule-based chips
+(`app/lib/cover-letter-hints.ts`). The letter editor's ask fixes start `cover-letter-revise`, which
+rewrites one paragraph with the user's answer (`revise_cover_letter_paragraph`) and nothing
+else. The Cover letter page's "Draft letter with" button starts `cover-letter-base`, which reads the
+achievements and About you (`get_base_letter`) and saves only the base letter's draft
+(`save_base_letter_draft`), with [blanks] for each job's parts. The draft is stored in pieces: the
+opening, the closing and one body paragraph per achievement, so each job's letter can use the two
+achievements that fit it. Each piece remembers what it was written from (a fingerprint of its
+achievement and About you), so only the pieces whose source changed are marked out of date. The
+user can edit any piece; an edited piece is theirs, and drafting again never replaces it. "Redraft"
+on one piece starts `cover-letter-base` with that `piece` and what the user wants changed
+(`request`), and releases the user's edit first. With one achievement, body 2 is the `extra` piece:
+the user writes it, or AI drafts it from what they ask (a request is required, since there's
+nothing else to draw from).
+Each job's letter starts from the draft (`baseLetterFor` gives each story its `paragraph` and the
+job a `frame`: opening, closing, extra, with [company] and [role] filled). Body 1 is the Match
+step's pick and body 2 the Extra step's (`secondBaseStory`), each preselected by how closely the
+achievement matches the posting; the user's own answers for the job replace them. AI keeps the
+paragraphs nearly word for word and fills their [blanks]; the no-AI template uses them as written. Both agents can also read the writing guide for their task: the resume-builder
+skill, or for cover letters the cover-letter-generator skill.
+
+The tab's "What to draw on" step uses the Skills page: `drawOnFor` lists the skills the posting
+mentions first, the highest rated first, and never preselects one rated 1-2; those become "Newer
+to you" gap chips instead, next to required degrees the education doesn't show (`degreeGaps`).
+Under each picked skill the step shows how the user has used it, or asks and saves the answer to
+the Skills page. Letters treat ratings and explanations as facts from the user.
+
+Cover letters can also be drafted without AI (`app/lib/cover-letter-template.ts`): the
+questionnaire's answers and resume facts in the skill's structure, with [placeholders] for what
+only the user can write. The cover letter check (`app/lib/cover-letter-check.ts`) flags those,
+like any other issue.
+
+The achievements themselves are always the user's own words: AI drafts the letter from them but
+never writes them. For a blank form, "Not sure what to write?" offers kinds of achievement with an
+example and a first-person opener (`app/routes/cover-letter/components/achievement-kinds.tsx`),
+and the resume line picker starts one from the resume. The page's check banner links each finding
+to the achievement form that fixes it.
+
+The questionnaire has one step per part of SKILL.md's template: Why this job feeds the opening
+and closing; Your strongest match follows body paragraph 1's
+"Direct Match" formula: which of the posting's requirements to answer, then a box for a time
+you did it; What else you bring asks what the reader should know that the resume doesn't say,
+and which gaps to address; the Draft step asks who the letter is for. Both boxes take the
+user's own words, with no resume lines to pick from, and either can be left empty: the agent
+then makes one short point from the resume.
+
+The agent writes each letter in two passes: first by the skill's SKILL.md template, filling its
+parts from the questionnaire (the writing instructions in `app/lib/claude-prompts.ts` say which
+answer feeds which part, to tell the user's story, and to use the resume only to support it),
+then a
+polish of the wording with the humanizer (`references/humanizer.md`), matched to the writing
+sample in About you, that keeps the paragraphs, parts and facts. About
+you (`app/components/about-you-form.tsx`) is answered once for every letter, and is only about how the user sounds: the writing sample,
+why they're looking now (used only for SKILL.md's career-change and overqualified scenarios),
+and words they'd never use (left out of the whole letter). The check
+also holds the letter to the template's shape (`app/lib/cover-letter-template-check.ts`): each
+paragraph's sentence count and anything said in two paragraphs. It also flags text copied word for
+word from the resume or the posting (`app/lib/cover-letter-copy-check.ts`), and the words the user would
+never use. The agent runs it on each
+draft and fixes what it finds; the editor runs it as the user types.
 
 The AI buttons in the app call the endpoints in `app/routes/api/`, which start a run through
 `app/lib/agents/` and track it in a shared run store (`jobs.server.ts`). Claude Code runs only

@@ -8,7 +8,7 @@ import { ClaudeImportHint } from "~/routes/resume/components/claude-import-hint"
 import { SkillsTable } from "~/routes/resume/components/skills-table"
 import { SummarySection } from "~/routes/resume/components/summary-section"
 import { ContactForm, ContactSection } from "~/routes/resume/components/contact-section"
-import { CollapsibleSection } from "~/routes/resume/components/collapsible-section"
+import { CollapsibleSection } from "~/components/collapsible-section"
 import { ManageButton } from "~/routes/resume/components/manage-button"
 import { AddWorkHistoryDialog } from "~/components/add-work-history/add-work-history-dialog"
 import { AddSectionDialog } from "~/components/add-section-dialog"
@@ -18,7 +18,8 @@ import { entryContext } from "~/lib/custom-entry-fields"
 import { educationDetails } from "~/lib/education"
 import { HiddenBadge, HideSectionButton } from "~/components/resume-section/section-visibility"
 import { count as plural } from "~/components/resume-section/section-page"
-import { findingsIn, ResumeFindingsBanner, SectionFindings, type FindingSection } from "~/routes/resume/components/resume-findings"
+import { SectionFindings } from "~/components/section-findings"
+import { findingsIn, ResumeFindingsBanner, type FindingSection } from "~/routes/resume/components/resume-findings"
 import { ResumePreviewPanel } from "~/components/resume-preview/resume-preview-panel"
 import { Button } from "~/components/ui/button"
 import { Input } from "~/components/ui/input"
@@ -80,6 +81,7 @@ type Intent =
   | "add-section"
   | "hide-section"
   | "show-section"
+  | "about-you"
 
 export async function action({ request }: Route.ActionArgs) {
   // Reject oversized uploads before reading the body.
@@ -154,7 +156,7 @@ export async function action({ request }: Route.ActionArgs) {
         return data({ intent, error: "Unknown action." }, { status: 400 })
     }
   } catch (error) {
-    if (error instanceof ValidationError) {
+    if (error instanceof ValidationError || error instanceof SyntaxError) {
       return data({ intent, error: error.message }, { status: 400 })
     }
     throw error
@@ -352,7 +354,15 @@ function PendingImport({ sourceName, text }: { sourceName: string; text: string 
 type Profile = NonNullable<Route.ComponentProps["loaderData"]["profile"]>
 type Skills = Route.ComponentProps["loaderData"]["skills"]
 
-function ProfileOverview({ profile, skills, findings }: { profile: Profile; skills: Skills; findings: Finding[] }) {
+function ProfileOverview({
+  profile,
+  skills,
+  findings,
+}: {
+  profile: Profile
+  skills: Skills
+  findings: Finding[]
+}) {
   const education = profile.education ?? []
   const alertFor = (section: FindingSection) => <SectionFindings findings={findingsIn(findings, section)} />
 

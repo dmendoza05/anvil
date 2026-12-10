@@ -364,6 +364,19 @@ function resumeText(resume: Profile) {
   return { body: body.filter(Boolean).join("\n"), skills: skills.join("\n") }
 }
 
+/**
+ * The vocabulary terms one line of a posting names, and whether the resume
+ * shows each (in a role, project or the skills list). For turning a
+ * requirement ("Proficiency in Python, such as Django or Flask") into what's
+ * missing from it.
+ */
+export function termsInLine(line: string, resume: Profile): { term: string; inResume: boolean }[] {
+  const { body, skills } = resumeText(resume)
+  return vocabularyFor(resume)
+    .filter((c) => count(line, c) > 0)
+    .map((c) => ({ term: c.term, inResume: found(body, c) || found(skills, c) }))
+}
+
 // ---------- score ----------
 
 const WEIGHT = { required: 1, preferred: 0.5 } as const

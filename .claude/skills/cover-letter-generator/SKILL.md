@@ -5,6 +5,9 @@ description: Create personalized, compelling cover letters from resume and job d
 
 # Cover Letter Generator
 
+**Before writing any cover letter, read the reference file:**
+- `references/humanizer.md` — The polish: rewording what reads as AI-written, in the user's voice, without changing what it says
+
 ## When to Use This Skill
 
 Use this skill when the user wants to:
@@ -217,6 +220,17 @@ Don't apologize. Instead, emphasize:
 - Genuine enthusiasm
 - Related experience that compensates
 
+### When You're a Recent Graduate
+Little work history isn't a gap to explain. Build the letter on what you do have:
+- Open with your degree and when you finished it, then the role
+- Back each point with coursework, class projects, internships or co-ops, part-time jobs, leadership, clubs or volunteering, tied to what the job needs
+- Show how that experience transfers to the role; never focus on the experience you lack
+- Same structure and length as any letter; never stretch school work into job titles you didn't hold
+
+```
+"As a recent [Degree] graduate from [School], I built [class project or internship work] that [result]. That's the kind of [skill the job needs] work I'd bring to [Company]'s [team]."
+```
+
 ### When You're Overqualified
 Explain your motivation:
 ```
@@ -262,6 +276,8 @@ When generating a cover letter, provide:
 ```
 
 ## Quality Checklist
+
+Polish the draft with `references/humanizer.md`, then check:
 
 Before delivering any cover letter:
 

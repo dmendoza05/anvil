@@ -6,7 +6,7 @@ import { ClaudeText } from "~/components/claude-text"
 import { Field } from "~/components/resume-section/entry-card"
 import { Button } from "~/components/ui/button"
 import { Textarea } from "~/components/ui/textarea"
-import { CollapsibleSection } from "~/routes/resume/components/collapsible-section"
+import { CollapsibleSection } from "~/components/collapsible-section"
 
 /**
  * The resume's summary, edited in place. Hovering or tapping it

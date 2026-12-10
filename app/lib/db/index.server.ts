@@ -12,4 +12,5 @@ export * from "./storage.server";
 export * from "./activity.server";
 export * from "./app-settings.server";
 export * from "./custom-sections.server";
+export * from "./cover-letters.server";
 export * from "./profile-naming.server";
