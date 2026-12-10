@@ -73,6 +73,12 @@ export function draftCoverLetter({ profile, company, role, answers, approach, ba
   const skills = answers.drawOn?.skills.slice(0, 2).join(" and ");
 
   const baseStory = storyForLetter(pickedStory(base, answers.baseStory));
+  // SKILL.md's recent graduate: lead with the degree, then school work that meets their need.
+  const graduateLine = () => {
+    const school = profile.education?.[0];
+    const degree = school?.degree ? `${school.degree} from ${school.institution}` : (school?.institution ?? "[your degree and school]");
+    return `I recently graduated with a ${degree}. [A class project, internship or part-time job where you met their top requirement: what you did and what came of it.]`;
+  };
 
   // ---------- body 1: Direct Match, their need + your exact experience + the result ----------
   const body1 = answers.match
@@ -81,7 +87,9 @@ export function draftCoverLetter({ profile, company, role, answers, approach, ba
       ? sentence(answers.proofStory)
       : baseStory
         ? baseStory
-        : `[A time ${role1 ? `as ${role1.replace(" · ", " at ")} ` : ""}you met their top requirement: the problem, what you did and what changed.]`;
+        : approach.scenario === "recent-graduate"
+          ? graduateLine()
+          : `[A time ${role1 ? `as ${role1.replace(" · ", " at ")} ` : ""}you met their top requirement: the problem, what you did and what changed.]`;
 
   // ---------- body 2: Broader Value + Gap Handling ----------
   const extra = answers.extra

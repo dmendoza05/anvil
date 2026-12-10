@@ -73,6 +73,7 @@ export const SCENARIOS = {
   standard: "A good fit",
   "career-change": "Career change",
   underqualified: "A stretch role",
+  "recent-graduate": "Recent graduate",
   overqualified: "Overqualified",
 } as const;
 

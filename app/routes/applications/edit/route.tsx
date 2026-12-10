@@ -228,7 +228,8 @@ export async function action({ params, request }: Route.ActionArgs) {
               role: app.role,
               answers: saved.answers,
               base: base && baseLetterForJob(base, app, profile, posting),
-              approach: guessApproach(posting, saved.answers, score),
+              skillNotes: skillNotesByName(),
+              approach: guessApproach(posting, saved.answers, score, profile),
             }),
           )
         }

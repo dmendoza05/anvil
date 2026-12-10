@@ -220,6 +220,17 @@ Don't apologize. Instead, emphasize:
 - Genuine enthusiasm
 - Related experience that compensates
 
+### When You're a Recent Graduate
+Little work history isn't a gap to explain. Build the letter on what you do have:
+- Open with your degree and when you finished it, then the role
+- Back each point with coursework, class projects, internships or co-ops, part-time jobs, leadership, clubs or volunteering, tied to what the job needs
+- Show how that experience transfers to the role; never focus on the experience you lack
+- Same structure and length as any letter; never stretch school work into job titles you didn't hold
+
+```
+"As a recent [Degree] graduate from [School], I built [class project or internship work] that [result]. That's the kind of [skill the job needs] work I'd bring to [Company]'s [team]."
+```
+
 ### When You're Overqualified
 Explain your motivation:
 ```

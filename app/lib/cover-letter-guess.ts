@@ -8,6 +8,7 @@
  * Relative imports only: the MCP server may load this outside Vite.
  */
 import type { Approach, CoverLetterAnswers } from "./cover-letter";
+import type { Profile } from "./db/profile.server";
 
 const count = (text: string, re: RegExp) => text.match(re)?.length ?? 0;
 
@@ -24,10 +25,34 @@ const ENTERPRISE = /\b(fortune \d+|enterprise|global leader|publicly traded|esta
  * @param matchScore The resume's keyword match (0-100), or null when the
  *   posting has no keywords Anvil knows (usually not a software role).
  */
+/** Months back from `now` to a resume date ("May 2026", "Expected May 2027", "2025"); negative ahead. */
+function monthsAgo(date: string, now: Date): number | null {
+  const m = date.match(/(?:([A-Za-z]{3})[a-z]*\.?\s+)?(\d{4})/);
+  if (!m) return null;
+  const month = m[1] ? "janfebmaraprmayjunjulaugsepoctnovdec".indexOf(m[1].toLowerCase()) / 3 : 5;
+  if (month < 0) return null;
+  return (now.getFullYear() - Number(m[2])) * 12 + now.getMonth() - month;
+}
+
+/**
+ * A recent graduate: the latest education finished in the last 12 months (or still expected), and
+ * no more than one role on the resume (an internship or part-time job, say).
+ */
+export function isRecentGraduate(resume: Profile | null | undefined, now = new Date()): boolean {
+  if (!resume || (resume.experience ?? []).length > 1) return false;
+  return (resume.education ?? []).some((e) => {
+    if (!e.date) return false;
+    if (/expected/i.test(e.date)) return true;
+    const ago = monthsAgo(e.date, now);
+    return ago !== null && ago <= 12;
+  });
+}
+
 export function guessApproach(
   jobDescription: string,
   answers: CoverLetterAnswers,
   matchScore: number | null,
+  resume?: Profile | null,
 ): Approach {
   const [industry, hits] = INDUSTRY_SIGNALS.map(([kind, re]) => [kind, count(jobDescription, re)] as const).sort(
     (a, b) => b[1] - a[1],
@@ -40,7 +65,11 @@ export function guessApproach(
     industry: hits >= 2 ? industry : matchScore !== null ? "tech" : "other",
     stage: startup > enterprise ? "startup" : enterprise > startup ? "enterprise" : null,
     // Career change and overqualified need judgment the agent (or the user) makes.
-    scenario: matchScore !== null && matchScore < 40 ? "underqualified" : "standard",
+    scenario: isRecentGraduate(resume)
+      ? "recent-graduate"
+      : matchScore !== null && matchScore < 40
+        ? "underqualified"
+        : "standard",
     // The first that applies. Finding the posting is no link to the company, and
     // nothing asks for a view on their market, so never "industry-insight".
     opening: answers.referral
