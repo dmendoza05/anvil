@@ -1,6 +1,10 @@
 import { sentenceRange, sentences } from "~/lib/cover-letter-template-check"
 import { useT } from "~/lib/i18n"
 
+/** A part of the letter, editable in place: it reads as the page until hovered or focused. */
+export const PAGE_FIELD =
+  "-mx-1 h-auto min-h-0 rounded-md border-transparent bg-transparent px-1 py-0.5 text-[13px] leading-[1.6] shadow-none text-neutral-900 hover:bg-neutral-100 focus-visible:bg-neutral-50 md:text-[13px] dark:bg-transparent dark:hover:bg-neutral-100"
+
 type Part = "opening" | "match" | "body" | "extra" | "closing"
 
 /** Which part each paragraph is, by position: only for the template's 3 or 4 paragraphs. */

@@ -24,8 +24,8 @@ import {
 import { ExportButtons } from "~/components/cover-letter-export/export-buttons"
 import { letterExport, type Sender } from "~/lib/letter-export"
 import { NoteCard, type AskFix, type QuickFix } from "./letter-notes"
-import { ParagraphGuide } from "./paragraph-guide"
-import { ParagraphRewrite } from "./paragraph-rewrite"
+import { PAGE_FIELD, ParagraphGuide } from "~/components/cover-letter/paragraph-guide"
+import { ParagraphRewrite } from "~/components/cover-letter/paragraph-rewrite"
 import type { StepId } from "./steps"
 import { useAgentRun } from "~/components/use-agent-run"
 
@@ -62,9 +62,6 @@ const REMOVABLE = new Set([
   "atYourConvenience",
 ])
 
-/** A part of the letter, editable in place: it reads as the page until hovered or focused. */
-const PAGE_FIELD =
-  "-mx-1 h-auto min-h-0 rounded-md border-transparent bg-transparent px-1 py-0.5 text-[13px] leading-[1.6] shadow-none text-neutral-900 hover:bg-neutral-100 focus-visible:bg-neutral-50 md:text-[13px] dark:bg-transparent dark:hover:bg-neutral-100"
 
 const noteKey = (f: CoverLetterFinding) => `${f.note.id}|${f.paragraph ?? ""}|${f.excerpt ?? ""}`
 

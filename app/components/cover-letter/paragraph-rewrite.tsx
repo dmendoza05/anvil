@@ -18,6 +18,9 @@ export function ParagraphRewrite({
   busy,
   error,
   onRun,
+  question,
+  hint,
+  required = false,
 }: {
   /** The paragraph's number, from 1. */
   n: number
@@ -28,6 +31,11 @@ export function ParagraphRewrite({
   busy: boolean
   error: string | null
   onRun: (request: string) => void
+  /** In place of the tab's "What should change?" and its hint. */
+  question?: string
+  hint?: string
+  /** The agent has nothing to go on but the request: it can't be left blank. */
+  required?: boolean
 }) {
   const t = useT()
   const requestId = useId()
@@ -60,7 +68,7 @@ export function ParagraphRewrite({
       ) : (
         <div className="mt-1 flex flex-col gap-2 rounded-lg border border-neutral-200 bg-neutral-50 p-3">
           <label htmlFor={requestId} className="font-medium text-neutral-900">
-            {t("coverLetter.editor.rewriteQuestion")}
+            {question ?? t("coverLetter.editor.rewriteQuestion")}
           </label>
           <textarea
             id={requestId}
@@ -71,11 +79,11 @@ export function ParagraphRewrite({
             onChange={(e) => setRequest(e.target.value)}
             className="rounded-md border border-neutral-300 bg-white px-2.5 py-1.5 text-sm text-neutral-900 outline-none focus-visible:border-emerald-600 focus-visible:ring-2 focus-visible:ring-emerald-600/30"
           />
-          <p className="text-neutral-600">{t("coverLetter.editor.rewriteHint")}</p>
+          <p className="text-neutral-600">{hint ?? t("coverLetter.editor.rewriteHint")}</p>
           <div className="flex flex-wrap gap-1.5">
             <Button
               size="xs"
-              disabled={disabled}
+              disabled={disabled || (required && !request.trim())}
               onClick={() => {
                 onRun(request.trim())
                 setOpen(false)

@@ -143,7 +143,6 @@ export default function CoverLetterPage({ loaderData }: Route.ComponentProps) {
                 places={places}
                 resumeLines={resumeLines}
                 request={storyRequest}
-                letterDraft={draft}
               />
             </div>
             <BaseLetterPreview

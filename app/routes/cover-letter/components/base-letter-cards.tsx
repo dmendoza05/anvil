@@ -10,8 +10,6 @@ import { Button } from "~/components/ui/button"
 import { Input } from "~/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "~/components/ui/select"
 import { Textarea } from "~/components/ui/textarea"
-import type { BaseDraftView } from "~/lib/db/cover-letters.server"
-import { DraftPiece } from "~/routes/cover-letter/components/draft-piece"
 import { COVER_LETTER_LIMITS, storyLabel, storyText, type BaseLetter, type Place, type Story } from "~/lib/cover-letter"
 import { checkStory } from "~/lib/cover-letter-story-checks"
 import { useT } from "~/lib/i18n"
@@ -132,15 +130,12 @@ export function StoriesCard({
   places,
   resumeLines,
   request,
-  letterDraft,
 }: {
   stories: Story[]
   places: Place[]
   resumeLines: ResumeLine[]
   /** A form the banner asked to open; each new `seq` is a new ask. */
   request: { target: StoryTarget; seq: number } | null
-  /** The AI draft, for each achievement's letter paragraph. */
-  letterDraft: BaseDraftView | null
 }) {
   const t = useT()
   const lineTexts = resumeLines.map((line) => line.text)
@@ -341,22 +336,6 @@ export function StoriesCard({
                     <p className={cn("text-sm break-words", story.title && "text-muted-foreground")}>
                       {storyText(story)}
                     </p>
-                    {letterDraft && (
-                      <div className="mt-2 rounded-md border-s-2 ps-3 text-sm">
-                        <p className="text-xs font-medium text-muted-foreground">
-                          {t("coverLetter.base.draft.paragraphLabel")}
-                        </p>
-                        {letterDraft.paragraphs[story.id] ? (
-                          <DraftPiece
-                            piece={story.id}
-                            view={letterDraft.paragraphs[story.id]}
-                            name={t("coverLetter.base.draft.pieceParagraph", { title: label })}
-                          />
-                        ) : (
-                          <p className="text-muted-foreground">{t("coverLetter.base.draft.noParagraph")}</p>
-                        )}
-                      </div>
-                    )}
                   </div>
                   {editing === null && (
                     <div className="flex shrink-0 gap-1">

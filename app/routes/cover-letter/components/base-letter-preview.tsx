@@ -1,6 +1,8 @@
+import { useState } from "react"
+
 import { AskClaudeButton, useCanRunAgent } from "~/components/claude-run"
 import { ExportButtons } from "~/components/cover-letter-export/export-buttons"
-import { DRAFT_GREETING, DRAFT_NO_SECOND, letterFromDraft, storyLabel, storyText, type BaseLetter } from "~/lib/cover-letter"
+import { DRAFT_GREETING, DRAFT_NO_SECOND, letterFromDraft, storyLabel, storyText, type BaseLetter, type Story } from "~/lib/cover-letter"
 import type { BaseDraftView } from "~/lib/db/cover-letters.server"
 import { useT } from "~/lib/i18n"
 import type { LetterExport } from "~/lib/letter-export"
@@ -8,9 +10,10 @@ import { DraftPiece, WithBlanks } from "~/routes/cover-letter/components/draft-p
 
 /**
  * The letter the cards make, with what's about one job left as [blanks]. In English, like the drafts.
- * Once there's an AI draft it shows a sample letter put together from it: the opening, the first
- * two achievements' paragraphs and the closing, each editable here (each job's letter picks its own
- * two). Exports take the same letter, blanks and all.
+ * Once there's an AI draft it shows a sample letter put together from it: the opening, two
+ * achievements' paragraphs (the first two, or picked under each) and the closing, each typed into
+ * in place like the Cover letter tab's letter (each job's letter picks its own two). Exports take
+ * the same letter, blanks and all.
  */
 export function BaseLetterPreview({
   base,
@@ -29,8 +32,11 @@ export function BaseLetterPreview({
   const t = useT()
   const canRun = useCanRunAgent()
   const blank = (label: string) => <span className="text-neutral-500">[{label}]</span>
-  const [story, second] = base.stories
-  const sampleIds = [story, second].filter(Boolean).map((s) => s.id)
+  /** The achievements shown in body 1 and 2: picked under each, else the first two. */
+  const [shown, setShown] = useState<[string | null, string | null]>([null, null])
+  const story = base.stories.find((s) => s.id === shown[0]) ?? base.stories[0]
+  const second = base.stories.find((s) => s.id === shown[1] && s !== story) ?? base.stories.find((s) => s !== story)
+  const sampleIds = [story, second].filter((s): s is Story => Boolean(s)).map((s) => s.id)
   /** The letter's header blanks, shared by the page and the exports. */
   const recipient = ["Hiring manager name, if known", "Their title", "Company name"]
   const paragraphs = draft ? letterFromDraft(draft, sampleIds, name) : []
@@ -47,19 +53,40 @@ export function BaseLetterPreview({
     (draft.missing.length > 0 ||
       [draft.opening, draft.closing, ...Object.values(draft.paragraphs)].some((p) => !p || p.stale) ||
       Boolean(draft.extra?.stale && !draft.extra.edited))
-  const paragraphFor = (s: (typeof base.stories)[number] | undefined, fallback: string) => {
-    const view = s && draft?.paragraphs[s.id]
-    if (view)
-      return (
-        <DraftPiece
-          piece={s.id}
-          view={view}
-          onPaper
-          name={t("coverLetter.base.draft.pieceParagraph", { title: storyLabel(s) })}
-        />
-      )
-    return <p>{s ? storyText(s) : blank(fallback)}</p>
+
+  /** Under a body paragraph: the achievement it tells, and with 3 or more, a pick of which to show. */
+  const storyNote = (slot: 0 | 1, current: Story) => {
+    const other = slot === 0 ? second : story
+    const choices = base.stories.filter((s) => s !== other)
+    if (choices.length < 2) return <span>{t("coverLetter.base.draft.from", { title: storyLabel(current) })}</span>
+    return (
+      <label className="flex items-center gap-1.5">
+        {t("coverLetter.base.draft.fromPick")}
+        <select
+          value={current.id}
+          onChange={(e) => setShown((prev) => (slot === 0 ? [e.target.value, prev[1]] : [prev[0], e.target.value]))}
+          className="max-w-56 truncate rounded border border-neutral-300 bg-white px-1 py-0.5 text-xs text-neutral-900"
+        >
+          {choices.map((s) => (
+            <option key={s.id} value={s.id}>
+              {storyLabel(s)}
+            </option>
+          ))}
+        </select>
+      </label>
+    )
   }
+  const paragraphFor = (slot: 0 | 1, s: Story) => (
+    <DraftPiece
+      key={s.id}
+      piece={s.id}
+      view={draft?.paragraphs[s.id] ?? null}
+      index={slot + 1}
+      label={t("coverLetter.base.draft.pieceParagraph", { title: storyLabel(s) })}
+      placeholder={storyText(s)}
+      note={storyNote(slot, s)}
+    />
+  )
 
   return (
     <aside aria-labelledby="base-preview" className="flex min-w-0 flex-col gap-3 xl:sticky xl:top-0">
@@ -101,30 +128,34 @@ export function BaseLetterPreview({
             <p>
               <WithBlanks text={DRAFT_GREETING} />
             </p>
-            {draft.opening ? (
-              <DraftPiece piece="opening" view={draft.opening} onPaper name={t("coverLetter.base.draft.pieceOpening")} />
-            ) : (
-              <p>{blank("Hook: what you know about the company")}</p>
-            )}
-            {paragraphFor(story, "Your strongest match for their top requirement")}
+            <DraftPiece
+              piece="opening"
+              view={draft.opening}
+              index={0}
+              label={t("coverLetter.base.draft.pieceOpening")}
+              placeholder="[Hook: what you know about the company] [The role and why you want it]"
+            />
+            {story ? paragraphFor(0, story) : <p>{blank("Your strongest match for their top requirement")}</p>}
             {second ? (
-              paragraphFor(second, "More value, or a gap you address")
+              paragraphFor(1, second)
             ) : (
               // One achievement: body 2 is the user's to write, or to draft from what they ask.
               <DraftPiece
                 piece="extra"
                 view={draft.extra}
+                index={2}
+                label={t("coverLetter.base.draft.pieceExtra")}
                 placeholder={DRAFT_NO_SECOND}
                 needsRequest
-                onPaper
-                name={t("coverLetter.base.draft.pieceExtra")}
               />
             )}
-            {draft.closing ? (
-              <DraftPiece piece="closing" view={draft.closing} onPaper name={t("coverLetter.base.draft.pieceClosing")} />
-            ) : (
-              <p>{blank("Closing: enthusiasm, next step and thanks")}</p>
-            )}
+            <DraftPiece
+              piece="closing"
+              view={draft.closing}
+              index={3}
+              label={t("coverLetter.base.draft.pieceClosing")}
+              placeholder="[Closing: enthusiasm, next step and thanks]"
+            />
           </>
         ) : (
           <>
