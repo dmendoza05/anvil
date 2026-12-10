@@ -7,7 +7,8 @@ import { baseDraftState, DRAFT_GREETING, DRAFT_NO_SECOND, letterFromDraft, story
 import type { BaseDraftView } from "~/lib/db/cover-letters.server"
 import { useT } from "~/lib/i18n"
 import type { LetterExport } from "~/lib/letter-export"
-import { DraftPiece, WithBlanks } from "~/routes/cover-letter/components/draft-piece"
+import { WithBlanks } from "~/components/cover-letter/with-blanks"
+import { DraftPiece } from "~/routes/cover-letter/components/draft-piece"
 
 /**
  * The letter the cards make, with what's about one job left as [blanks]. In English, like the drafts.

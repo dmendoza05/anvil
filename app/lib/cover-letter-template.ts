@@ -33,6 +33,21 @@ function sentence(text: string): string {
   return /[.!?]$/.test(t) ? t : `${t}.`;
 }
 
+/**
+ * Fills the [blanks] that stand as whole sentences, in order: `fills[i]` replaces the i-th (a null
+ * leaves it). A blank inside a sentence would need rewording around it, so it's left alone.
+ */
+export function fillSentenceBlanks(text: string, fills: (string | null)[]): string {
+  let i = 0;
+  return text.replace(/\[[^\]\n]{1,80}\]\.?/g, (blank, at: number) => {
+    const fill = fills[i++];
+    const before = text.slice(0, at);
+    const after = text.slice(at + blank.length);
+    const standalone = /(^|[.!?]["”]?\s+)$/.test(before) && /^(\s*$|\s+["“[A-Z])/.test(after);
+    return fill && standalone ? sentence(fill) : blank;
+  });
+}
+
 export function draftCoverLetter({ profile, company, role, answers, approach, base, skillNotes = {} }: Input): GeneratedLetter {
   /** The user's story as sentences. */
   const told = (story: string) => story.trim().split(/\n+/).map(sentence).join(" ");
@@ -63,9 +78,14 @@ export function draftCoverLetter({ profile, company, role, answers, approach, ba
   } else {
     opening = `${why}${part}`;
   }
-  // Nothing answered about the opening: the base letter's, in the user's words, its blanks to fill.
-  if (base?.frame.opening && !answers.referral && !answers.foundStory && !answers.roleParts[0]) {
-    opening = base.frame.opening;
+  // The base letter's opening, in the user's words: this job's answers fill its sentence-sized
+  // [blanks] in the template's order (the hook, then why this role). Blanks inside a sentence,
+  // and ones with no answer, stay for the user to fill in the editor.
+  if (base?.frame.opening) {
+    const referral = answers.referral
+      ? `${answers.referral.split(",")[0].trim()} suggested I reach out about the ${role} role at ${company}. `
+      : "";
+    opening = referral + fillSentenceBlanks(base.frame.opening, [answers.foundStory ? why : null, part.trim() || null]);
   }
 
   const role1 = answers.drawOn?.roles[0];

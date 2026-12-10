@@ -9,19 +9,6 @@ import { COVER_LETTER_LIMITS } from "~/lib/cover-letter"
 import type { DraftPieceView } from "~/lib/db/cover-letters.server"
 import { useT } from "~/lib/i18n"
 
-/** Text with each [blank] greyed, like the outline's. */
-export function WithBlanks({ text }: { text: string }) {
-  return text.split(/(\[[^\]\n]{1,80}\])/).map((part, i) =>
-    i % 2 ? (
-      <span key={i} className="text-neutral-500">
-        {part}
-      </span>
-    ) : (
-      part
-    ),
-  )
-}
-
 /**
  * One piece of the base letter's draft (the opening, the closing, an achievement's paragraph, or
  * the extra body 2 for a letter with one achievement), edited in place like the Cover letter tab's
