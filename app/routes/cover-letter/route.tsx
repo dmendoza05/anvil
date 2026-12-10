@@ -1,9 +1,12 @@
+import { useState } from "react"
 import { data, Link } from "react-router"
 import type { Route } from "./+types/route"
 
 import { AppShell } from "~/components/app-shell/app-shell"
 import { Button } from "~/components/ui/button"
+import { findRunningJob, isLocalUser } from "~/lib/agents/jobs.server"
 import {
+  baseDraftFingerprint,
   getAboutYou,
   getBaseLetter,
   getProfile,
@@ -15,7 +18,7 @@ import {
 import { useT } from "~/lib/i18n"
 import { EMPTY_BASE_LETTER } from "~/lib/cover-letter"
 import { AboutYouSection } from "~/routes/cover-letter/components/about-you-section"
-import { BaseLetterBanner } from "~/routes/cover-letter/components/base-letter-banner"
+import { BaseLetterBanner, type StoryTarget } from "~/routes/cover-letter/components/base-letter-banner"
 import { HeaderCard, StoriesCard } from "~/routes/cover-letter/components/base-letter-cards"
 import { BaseLetterPreview } from "~/routes/cover-letter/components/base-letter-preview"
 
@@ -29,8 +32,10 @@ export function meta() {
   return [{ title: "Cover letter · Anvil" }]
 }
 
-export async function loader() {
+export async function loader({ request }: Route.LoaderArgs) {
   const profile = getProfile()
+  const baseLetter = getBaseLetter()
+  const aboutYou = getAboutYou()
   return {
     sender: profile && {
       name: profile.name,
@@ -38,7 +43,13 @@ export async function loader() {
         (v): v is string => Boolean(v),
       ),
     },
-    baseLetter: getBaseLetter(),
+    baseLetter,
+    /** The AI draft, out of date once the achievements or About you change. */
+    draft: baseLetter?.draft
+      ? { text: baseLetter.draft.text, stale: baseLetter.draft.from !== baseDraftFingerprint(baseLetter, aboutYou) }
+      : null,
+    /** A draft run already going (another tab, or before a reload). */
+    draftJobId: isLocalUser(request) ? (findRunningJob({ kind: "cover-letter-base" })?.id ?? null) : null,
     /** Where an achievement can have happened, from the resume. */
     places: [
       ...new Map(
@@ -62,7 +73,7 @@ export async function loader() {
         .filter((p) => p.description?.trim())
         .map((p) => ({ place: { label: p.name, lead: `On ${p.name}` }, text: p.description ?? "", note: null })),
     ],
-    aboutYou: getAboutYou(),
+    aboutYou,
     /** To flag one named in the base letter. */
     companies: [...new Set(listApplications().map((app) => app.company))],
   }
@@ -85,9 +96,11 @@ export async function action({ request }: Route.ActionArgs) {
 }
 
 export default function CoverLetterPage({ loaderData }: Route.ComponentProps) {
-  const { sender, baseLetter, places, resumeLines, aboutYou, companies } = loaderData
+  const { sender, baseLetter, draft, draftJobId, places, resumeLines, aboutYou, companies } = loaderData
   const t = useT()
   const base = baseLetter ?? EMPTY_BASE_LETTER
+  // The banner's links open an achievement form in the card.
+  const [storyRequest, setStoryRequest] = useState<{ target: StoryTarget; seq: number } | null>(null)
 
   return (
     <AppShell crumbs={[{ label: t("nav.coverLetter") }]}>
@@ -96,7 +109,11 @@ export default function CoverLetterPage({ loaderData }: Route.ComponentProps) {
         {sender ? (
           <>
             <div className="empty:hidden xl:col-span-2">
-              <BaseLetterBanner base={base} companies={companies} />
+              <BaseLetterBanner
+                base={base}
+                companies={companies}
+                onOpen={(target) => setStoryRequest((r) => ({ target, seq: (r?.seq ?? 0) + 1 }))}
+              />
             </div>
             <div className="flex min-w-0 flex-col gap-4">
               <p className="text-sm text-muted-foreground">
@@ -107,9 +124,15 @@ export default function CoverLetterPage({ loaderData }: Route.ComponentProps) {
               </p>
               <HeaderCard name={sender.name} contact={sender.contact} />
               <AboutYouSection about={aboutYou} />
-              <StoriesCard stories={base.stories} places={places} resumeLines={resumeLines} />
+              <StoriesCard stories={base.stories} places={places} resumeLines={resumeLines} request={storyRequest} />
             </div>
-            <BaseLetterPreview base={base} name={sender.name} contact={sender.contact} />
+            <BaseLetterPreview
+              base={base}
+              name={sender.name}
+              contact={sender.contact}
+              draft={draft}
+              draftJobId={draftJobId}
+            />
           </>
         ) : (
           <div className="flex flex-col items-start gap-3 rounded-xl border p-5">

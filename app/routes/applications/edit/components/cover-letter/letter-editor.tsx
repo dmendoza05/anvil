@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { useFetcher } from "react-router"
-import { IconCheck, IconCopy, IconDownload, IconFileText, IconLoader2, IconPencil } from "@tabler/icons-react"
+import { IconLoader2, IconPencil } from "@tabler/icons-react"
 
 import { Button } from "~/components/ui/button"
 import { Input } from "~/components/ui/input"
@@ -21,7 +21,8 @@ import {
   type LetterDoc,
   type NotePlace,
 } from "./letter-doc"
-import { letterAsText, letterExport, letterFileName, saveBlob, type Sender } from "./letter-export"
+import { ExportButtons } from "~/components/cover-letter-export/export-buttons"
+import { letterExport, type Sender } from "~/lib/letter-export"
 import { NoteCard, type AskFix, type QuickFix } from "./letter-notes"
 import { ParagraphGuide } from "./paragraph-guide"
 import { ParagraphRewrite } from "./paragraph-rewrite"
@@ -504,70 +505,5 @@ export function LetterEditor({
         </clear.Form>
       </div>
     </div>
-  )
-}
-
-function ExportButtons({
-  build,
-  text,
-  name,
-  company,
-}: {
-  build: () => ReturnType<typeof letterExport>
-  text: string
-  name: string
-  company: string
-}) {
-  const t = useT()
-  const [pdfState, setPdfState] = useState<"idle" | "busy" | "failed">("idle")
-  const [copied, setCopied] = useState(false)
-
-  return (
-    <>
-      <Button
-        variant="outline"
-        size="sm"
-        aria-label={copied ? t("coverLetter.editor.copied") : t("coverLetter.editor.copyLetter")}
-        onClick={async () => {
-          await navigator.clipboard.writeText(text.trim())
-          setCopied(true)
-          setTimeout(() => setCopied(false), 2000)
-        }}
-      >
-        {copied ? <IconCheck /> : <IconCopy />}
-        {copied ? t("coverLetter.editor.copied") : t("coverLetter.editor.copy")}
-      </Button>
-      <Button
-        variant="outline"
-        size="sm"
-        onClick={() =>
-          saveBlob(
-            new Blob([letterAsText(build())], { type: "text/plain;charset=utf-8" }),
-            letterFileName(name, company, "txt"),
-          )
-        }
-      >
-        <IconFileText />
-        .txt
-      </Button>
-      <Button
-        size="sm"
-        disabled={pdfState === "busy"}
-        onClick={async () => {
-          setPdfState("busy")
-          try {
-            const { letterPdfBlob } = await import("./letter-pdf")
-            saveBlob(await letterPdfBlob(build()), letterFileName(name, company, "pdf"))
-            setPdfState("idle")
-          } catch (error) {
-            console.error(error)
-            setPdfState("failed")
-          }
-        }}
-      >
-        {pdfState === "busy" ? <IconLoader2 className="animate-spin" /> : <IconDownload />}
-        {pdfState === "failed" ? t("coverLetter.editor.pdfFailed") : t("coverLetter.editor.pdf")}
-      </Button>
-    </>
   )
 }

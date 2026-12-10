@@ -130,7 +130,7 @@ export function AskClaudeButton({
   beforeRun,
   disabled = false,
 }: {
-  task: "import" | "tailor" | "cover-letter"
+  task: "import" | "tailor" | "cover-letter" | "cover-letter-base"
   applicationId?: number
   activeJobId?: string | null
   /** The dialog shown first, worded for the agent that will run. */

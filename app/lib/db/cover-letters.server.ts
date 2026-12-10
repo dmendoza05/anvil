@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+
 import { z } from "zod";
 
 import { getDb, transaction } from "./client.server";
@@ -248,4 +250,13 @@ export function saveBaseLetter(patch: object): BaseLetter {
     )
     .run(JSON.stringify(base));
   return base;
+}
+
+/**
+ * A fingerprint of what the base letter's AI draft is written from: the stories
+ * and About you. When it no longer matches the draft's, the draft is out of date.
+ */
+export function baseDraftFingerprint(base: BaseLetter | null, aboutYou: AboutYou | null): string {
+  const source = JSON.stringify({ stories: base?.stories ?? [], aboutYou });
+  return createHash("sha256").update(source).digest("hex").slice(0, 16);
 }

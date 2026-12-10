@@ -307,3 +307,34 @@ export function checkCoverLetter(letter: string, context: LetterContext = {}): C
 
   return { wordCount, paragraphs: paragraphs.length, findings };
 }
+
+/** The companies in `companies` that `text` names, as whole words. */
+export function namedCompanies(text: string, companies: string[]): string[] {
+  const lower = text.toLowerCase();
+  return companies.filter((c) =>
+    new RegExp(`(?<![\\p{L}\\p{N}])${c.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\p{N}])`, "u").test(lower),
+  );
+}
+
+/** The [blanks] in a base letter draft. */
+const BLANK = /\[[^\]\n]{1,80}\]/g;
+
+/**
+ * What's wrong with an AI draft of the base letter, which keeps what's about one
+ * job as [blanks]: none at all, too long once the blanks are left out, a company
+ * the user applied to named outright, or one of their avoided words.
+ */
+export function baseDraftProblems(text: string, context: { companies: string[]; avoidWords: string[] }): string[] {
+  const problems: string[] = [];
+  if (!text.match(BLANK)) problems.push("Leave what's about one job as [blanks], such as [company] and [role].");
+  const words = text.replace(BLANK, " ").split(/\s+/).filter(Boolean).length;
+  if (words > COVER_LETTER_LIMITS.baseWords) {
+    problems.push(`It's ${words} words without the blanks. Keep it under ${COVER_LETTER_LIMITS.baseWords}, so each job's parts still fit on one page.`);
+  }
+  for (const company of namedCompanies(text.replace(BLANK, " "), context.companies)) {
+    problems.push(`It names "${company}". Write [company] instead, so each letter names the right one.`);
+  }
+  const { paragraphs } = splitLetter(text);
+  for (const f of avoidWordFindings(paragraphs, context.avoidWords)) problems.push(f.message);
+  return problems;
+}

@@ -47,13 +47,23 @@ application and resume and save suggestions; the Cover letter tab starts it on i
 per posting in a browser tab, while the questionnaire shows the rule-based chips
 (`app/lib/cover-letter-hints.ts`). The letter editor's ask fixes start `cover-letter-revise`, which
 rewrites one paragraph with the user's answer (`revise_cover_letter_paragraph`) and nothing
-else. Both agents can also read the writing guide for their task: the resume-builder
+else. The Cover letter page's "Draft letter with" button starts `cover-letter-base`, which reads the
+achievements and About you (`get_base_letter`) and saves only the base letter's draft
+(`save_base_letter_draft`), with [blanks] for each job's parts; the page marks the draft out of
+date when what it was drafted from changes. Each job's letter is still written from the
+achievements, not the draft. Both agents can also read the writing guide for their task: the resume-builder
 skill, or for cover letters the cover-letter-generator skill.
 
 Cover letters can also be drafted without AI (`app/lib/cover-letter-template.ts`): the
 questionnaire's answers and resume facts in the skill's structure, with [placeholders] for what
 only the user can write. The cover letter check (`app/lib/cover-letter-check.ts`) flags those,
 like any other issue.
+
+The achievements themselves are always the user's own words: AI drafts the letter from them but
+never writes them. For a blank form, "Not sure what to write?" offers kinds of achievement with an
+example and a first-person opener (`app/routes/cover-letter/components/achievement-kinds.tsx`),
+and the resume line picker starts one from the resume. The page's check banner links each finding
+to the achievement form that fixes it.
 
 The questionnaire has one step per part of SKILL.md's template: Why this job feeds the opening
 and closing; Your strongest match follows body paragraph 1's

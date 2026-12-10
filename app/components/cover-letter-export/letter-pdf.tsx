@@ -5,7 +5,7 @@
  */
 import { Document, Page, StyleSheet, Text, View, pdf } from "@react-pdf/renderer"
 
-import type { LetterExport } from "./letter-export"
+import type { LetterExport } from "~/lib/letter-export"
 
 const s = StyleSheet.create({
   page: { paddingVertical: 56, paddingHorizontal: 64, fontFamily: "Helvetica", fontSize: 10.5, lineHeight: 1.45, color: "#171717" },

@@ -20,8 +20,8 @@ import { analyzeJob } from "./job-analysis";
 import { jobPostingText } from "./job-posting";
 import { resumeLinesOf } from "./cover-letter-copy-check";
 import { findBulletsMissingNumbers, undeclaredNumbers, type DeclaredNumber } from "./resume-numbers";
-import { checkCoverLetter, type LetterContext } from "./cover-letter-check";
-import { baseLetterFor, generatedLetterSchema } from "./cover-letter";
+import { baseDraftProblems, checkCoverLetter, type LetterContext } from "./cover-letter-check";
+import { baseLetterFor, COVER_LETTER_LIMITS, generatedLetterSchema } from "./cover-letter";
 import { coverLetterHintsSchema } from "./cover-letter-hints";
 
 // ---------- schemas (what the model sees as each tool's parameters) ----------
@@ -585,6 +585,40 @@ export const ANVIL_TOOLS = {
       if (!target) throw new ToolError(app ? "That application has no cover letter yet." : "Pass a draft as `letter`, or an applicationId.");
       const result = checkCoverLetter(target, letterContext(app));
       return { issues: result.findings.length, ...result };
+    },
+  }),
+
+  get_base_letter: tool({
+    title: "Get base letter",
+    description:
+      "Read the user's base cover letter, written once for any job on Anvil's Cover letter page: `stories`, their achievements (what they did, where, and the result; the first two carry a letter's body paragraphs), and About you (writingSample to match their style but never copy, voice traits to follow, polish level, avoidWords never to use). Also `draft`, the base letter AI last drafted from them (null if none), and `companies`, the companies they've applied to, which a base letter must not name. Stories and About you are facts from the user, like the profile.",
+    annotations: { readOnlyHint: true },
+    run: () => {
+      const base = db.getBaseLetter();
+      return {
+        stories: base?.stories ?? [],
+        aboutYou: db.getAboutYou() ?? { message: "The user hasn't filled in About you yet." },
+        draft: base?.draft?.text ?? null,
+        companies: [...new Set(db.listApplications().map((app) => app.company))],
+      };
+    },
+  }),
+
+  save_base_letter_draft: tool({
+    title: "Save base letter draft",
+    description: `Save a draft of the user's base cover letter: one letter any job's can start from, from the greeting to the signed name, as plain text paragraphs separated by blank lines, no Markdown. Leave what's about one job as short [blanks] the user fills in per job, such as [company], [role] or [why this company]. Under ${COVER_LETTER_LIMITS.baseWords} words without the blanks, naming none of the companies from get_base_letter and none of the user's avoidWords. Anvil refuses a draft that breaks these and says why. Replaces the earlier draft; the stories and About you stay as they are.`,
+    input: { letter: z.string().min(1).max(COVER_LETTER_LIMITS.letter) },
+    annotations: { destructiveHint: true, idempotentHint: true },
+    run: ({ letter }) => {
+      const text = letter.trim();
+      const problems = baseDraftProblems(text, {
+        companies: [...new Set(db.listApplications().map((app) => app.company))],
+        avoidWords: db.getAboutYou()?.avoidWords ?? [],
+      });
+      if (problems.length) throw new ToolError(`Not saved. Fix this and save again:\n- ${problems.join("\n- ")}`);
+      const from = db.baseDraftFingerprint(db.getBaseLetter(), db.getAboutYou());
+      db.saveBaseLetter({ draft: { text, from } });
+      return { saved: true };
     },
   }),
 };

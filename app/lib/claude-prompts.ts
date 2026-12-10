@@ -3,6 +3,7 @@
  * (/mcp__anvil__import_resume and friends) and the "Ask Claude" buttons in the
  * app, so both always ask Claude for the same thing.
  */
+import { COVER_LETTER_LIMITS } from "./cover-letter";
 
 /** The resume-builder skill vendored in this repo (MIT, from github.com/dabydat/resume-builder-skill). */
 export const SKILL = ".claude/skills/resume-builder";
@@ -56,6 +57,20 @@ export function tailorResumePrompt(application: string, estimates = false): stri
   ].join("\n")
 }
 
+/**
+ * Who decides what in a cover letter, shared by every cover letter task so they all treat the
+ * user's voice the same way: the template, its tone, the polish level and the style notes.
+ */
+const TEMPLATE_AND_VOICE = [
+  "SKILL.md decides the structure and what each part must contain. Its example sentences show what goes in a part; never reuse their wording (\"I'm excited about the opportunity\", \"I'd welcome the chance\").",
+  "The closing's call to action invites a conversation about what I'd contribute (SKILL.md's \"discuss, meet\"), stated with confidence, not asked. It never arranges the next step (a call, a time, scheduling): the employer decides that.",
+  "My writingSample and voice traits decide how it sounds: sentence length and rhythm, word choice, how ideas connect, punctuation.",
+  "SKILL.md's tone, \"confident but not arrogant\", wins over any habit of hedging or asking: state what I did, what came of it, why I want the job and the call to action plainly, without hedges or questions.",
+  "At every polish level the grammar and punctuation are correct (SKILL.md's Quality Checklist: no typos or grammatical errors). A trait like \"few commas\" means adding no extra ones, never leaving out the ones a sentence needs.",
+  "polish decides how formal it is: sample = stay close to my sample (contractions, everyday words); polished = my voice with full sentences, correct grammar and no slang, not a more formal voice; professional = my word choices in a standard business tone.",
+  "If a voice trait asks for something these rules rule out (a casual tone above the sample level, hedges, questions), leave that trait out and follow the rest.",
+];
+
 /** @param application Application id, or the company name. */
 export function writeCoverLetterPrompt(application: string): string {
   return [
@@ -80,8 +95,11 @@ export function writeCoverLetterPrompt(application: string): string {
     "- drawOn: the roles, projects, education, skills and other entries I picked from my resume. Take supporting facts from these first. Use only what helps; don't list them all. If null, choose yourself.",
     "- baseLetter (from get_cover_letter): what I wrote once for any job. stories (my achievements: what I did, where, and the result) backs body 1 when match is empty: use the one whose id is baseStory, or if that's null, the one that fits the posting best. When extra is empty, a second one may back body 2. Adapt them to this posting; what I answered for this job wins.",
     "- Greeting: recipient (\"Name, Title\").",
-    "- Voice: writingSample. If it introduces me, its facts may also shape the opening hook, in your own words, never copied. Follow every trait in voice (my style, as I confirmed it). polish says how far to lift the sample's style: sample (stay close: my rhythm, contractions and everyday words), polished (my style tidied up: full sentences, no slang) or professional (my word choices in a standard business tone). Never use avoidWords.",
+    "- Voice: writingSample. If it introduces me, its facts may also shape the opening hook, in your own words, never copied. My voice traits are my style as I confirmed it, and polish is how formal to be: follow both by TEMPLATE AND VOICE below. Never use avoidWords.",
     "- Older letters may hold proofStory, proofDetail, bring, bringStory, voiceSample or story: treat them as my words.",
+    "",
+    "TEMPLATE AND VOICE",
+    ...TEMPLATE_AND_VOICE.map((rule) => `- ${rule}`),
     "",
     "WHERE ANVIL DIFFERS FROM SKILL.md",
     "- Pick any of SKILL.md's hooks that you have real facts for.",
@@ -97,6 +115,38 @@ export function writeCoverLetterPrompt(application: string): string {
     "- Don't invent how I'm closing a gap.",
     "- Save only with save_cover_letter. Never change my profile, my skills or the application's details.",
   ].join("\n")
+}
+
+/** The base letter's draft: one letter any job's can start from, with what's about one job left as [blanks]. */
+export function draftBaseLetterPrompt(): string {
+  return [
+    "Draft my base cover letter in Anvil: one letter that any job's letter can start from, with what's about one job left as [blanks]. It should follow SKILL.md's template and sound like I wrote it.",
+    "",
+    `Read SKILL.md, references/humanizer.md and SOURCE.md in ${COVER_LETTER_SKILL}. Below is how they apply to a base letter.`,
+    "",
+    "STEPS",
+    "1. Read my achievements, About you and the companies I've applied to with get_base_letter, and my resume with get_profile (bulletNotes are my context on its lines).",
+    "2. Before writing, read my writingSample closely and note how I write: how long my sentences run, how I start them, the words I connect ideas with, my punctuation. Write the whole letter that way.",
+    "3. Build it on SKILL.md's template, each part with its job and sentence count:",
+    "   - Greeting: Dear [Hiring manager name],",
+    "   - Opening, 2-3 sentences: [hook: what you know about the company], then one bridge sentence that names [role] at [company] and why I want it ([why this role]), in my own terms. Don't start with \"I\", and don't describe seeing the posting (SKILL.md's opening don'ts). Write nothing about me here that my achievements or resume don't say.",
+    "   - Body 1, 3-4 sentences and about 70-100 words, SKILL.md's need + experience + result: [their top need], then my first achievement and what came of it.",
+    "   - Body 2, 3-4 sentences and about 70-100 words, SKILL.md's broader value + gap handling: my second achievement. If I have only one, leave body 2 as one blank, [More value you bring, or a gap and how you're closing it]: don't fill it from my resume, which the reader already has.",
+    "   - Closing, 2-3 sentences, with all of SKILL.md's closing elements: [what excites you about their work and what you'd contribute], then a call to action that invites a conversation about what I'd contribute (SKILL.md's \"discuss, meet\"), stated with confidence and not asked as a question. Don't arrange the next step (a call, a time, scheduling): the employer decides that. Then a thank-you in my own words, not a stock one. None of SKILL.md's closing don'ts.",
+    "   - Sign-off: Sincerely, then my name.",
+    "4. My achievements are notes, not finished sentences. Keep their facts and the details I chose, cut what doesn't prove the point, and retell them the way my writingSample sounds, not in the achievement's wording and not in yours. You may add a fact from my resume, told in my words, never in the resume's wording: the reader already has it.",
+    "5. Template and voice each have their job:",
+    ...TEMPLATE_AND_VOICE.map((rule) => `   - ${rule}`),
+    "6. Check the draft with humanizer.md's \"How to work\" step 3. Remove every tell, especially: lines of insight or lesson I didn't write (§1, §3), a run-up before the point such as \"The idea was simple:\" (§4), lists of three you made up or smoothed into matching phrases (§6; if my achievement lists three results, keep the ones that matter, told unevenly the way I'd say them), one-line closers (§2) and stock cover-letter phrases (§16) such as \"That's a big part of why\", \"caught my attention\", \"Thank you for taking the time\" or \"Thanks for reading through all of this\". Then read each sentence next to my sample and rewrite any I wouldn't write.",
+    `7. Save with save_base_letter_draft: plain text paragraphs separated by blank lines, from the greeting to my name, no Markdown, under ${COVER_LETTER_LIMITS.baseWords} words without the blanks. If it refuses the draft, fix what it says and save again.`,
+    "8. Tell me in one or two short sentences what I should fill in or strengthen first.",
+    "",
+    "ALWAYS",
+    "- Use only facts from my achievements, About you and resume. Never invent experience, employers, numbers, results or lessons.",
+    "- Leave as [blanks] only what changes with each job, with plain labels that say what goes there. Never guess at a job.",
+    "- Never name a company I've applied to: write [company]. Never use my avoidWords.",
+    "- Save only with save_base_letter_draft. Never change my achievements, About you or profile.",
+  ].join("\n");
 }
 
 /** A fix the user asked for in the letter editor: one paragraph, one issue, maybe their answer. */
@@ -124,9 +174,12 @@ export function reviseCoverLetterParagraphPrompt(application: string, r: Paragra
       : "I didn't add anything: fix it with what my answers and resume already have.",
     "",
     `1. Read the letter, my answers and About you with get_cover_letter, the posting with get_application, my resume with get_profile, and ${COVER_LETTER_SKILL}/SKILL.md with its reference humanizer.md.`,
-    "2. Rewrite only that paragraph so the problem is gone, working in what I said. Keep every part SKILL.md's template gives that paragraph (opening, body 1, body 2 or closing) and its sentence count, then polish the wording with humanizer.md (reword only, add no details), with my About you writingSample as the writing sample, its voice traits and polish level, and leave out my avoidWords. Don't copy my resume's or the posting's wording: keep any result in your own words, and tell what happened or what it means to me. Use only facts from my resume, my answers and what I said here.",
+    "2. Rewrite only that paragraph so the problem is gone, working in what I said. Keep every part SKILL.md's template gives that paragraph (opening, body 1, body 2 or closing) and its sentence count, then polish the wording with humanizer.md (reword only, add no details), with my About you writingSample as the writing sample, following its voice traits and polish level by TEMPLATE AND VOICE below, and leave out my avoidWords. Don't copy my resume's or the posting's wording: keep any result in your own words, and tell what happened or what it means to me. Use only facts from my resume, my answers and what I said here.",
     "3. Run check_cover_letter on the whole letter with your paragraph in place, with the applicationId, and fix what it flags in your paragraph.",
     "4. Save it with revise_cover_letter_paragraph. Don't change the other paragraphs or anything else.",
+    "",
+    "TEMPLATE AND VOICE",
+    ...TEMPLATE_AND_VOICE.map((rule) => `- ${rule}`),
     "",
     "Your final message is one short sentence saying what you changed.",
   ].join("\n");

@@ -29,6 +29,8 @@ export const COVER_LETTER_LIMITS = {
   /** A resume line picked as proof: as long as a project description can be. */
   bullet: 2000,
   maxStories: 10,
+  /** Words the base letter may use (blanks not counted), leaving room in a one-page letter for what each job adds. */
+  baseWords: 300,
   maxAvoidWords: 20,
   avoidWord: 40,
   /** About you's voice: short traits of the user's writing style. */
@@ -197,6 +199,15 @@ const baseLetterObject = z.object({
       return new Set(named).size === named.length;
     }, "Give each achievement a different name.")
     .default([]),
+  /**
+   * The letter AI drafted from the stories and About you, from the greeting to the
+   * signed name, with what's about one job left as [blanks]. `from` fingerprints
+   * what it was drafted from, to tell when it's out of date.
+   */
+  draft: z
+    .object({ text: z.string().max(COVER_LETTER_LIMITS.letter), from: z.string().max(64) })
+    .nullable()
+    .default(null),
 });
 
 /**
@@ -214,15 +225,17 @@ export type BaseLetter = z.infer<typeof baseLetterSchema>;
 export const EMPTY_BASE_LETTER: BaseLetter = baseLetterSchema.parse({});
 
 /** The base letter as one job sees it: blanks filled, each story as text. */
-export type JobBaseLetter = Omit<BaseLetter, "stories"> & {
+export type JobBaseLetter = Omit<BaseLetter, "stories" | "draft"> & {
   /** `label` is how it's listed (storyLabel), `where` the place's label. */
   stories: { id: string; label: string; where: string | null; text: string }[];
 };
 
 export function baseLetterFor(base: BaseLetter, company: string, role: string): JobBaseLetter {
   const fill = (v: string) => v.replace(/\[company\]/gi, () => company).replace(/\[role\]/gi, () => role);
+  // Each job's letter is still written from the stories, not the AI draft.
+  const { draft: _draft, ...rest } = base;
   return {
-    ...base,
+    ...rest,
     stories: base.stories.map((s) => ({
       id: s.id,
       label: fill(storyLabel(s)),

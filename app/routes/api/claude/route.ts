@@ -38,7 +38,7 @@ export function loader({ request }: Route.LoaderArgs) {
 }
 
 /**
- * POST /api/claude: start a run. Takes task=import, or task=tailor,
+ * POST /api/claude: start a run. Takes task=import or task=cover-letter-base, or task=tailor,
  * task=cover-letter or task=cover-letter-hints with applicationId, or
  * task=cover-letter-revise with applicationId, paragraph, issue, excerpt and answer; and agent=claude (the default), or
  * agent=<provider id> (openai, ollama…) with model.
@@ -51,6 +51,8 @@ export async function action({ request }: Route.ActionArgs) {
   let task: AgentTask;
   if (form.get("task") === "import") {
     task = { kind: "import" };
+  } else if (form.get("task") === "cover-letter-base") {
+    task = { kind: "cover-letter-base" };
   } else if (APPLICATION_TASKS.includes(form.get("task") as (typeof APPLICATION_TASKS)[number])) {
     const applicationId = Number(form.get("applicationId"));
     if (!Number.isInteger(applicationId) || applicationId <= 0) throw data("Bad application id", { status: 400 });

@@ -13,6 +13,7 @@ import { randomUUID } from "node:crypto";
 import { agentsOffFromCookie } from "~/lib/agent-settings";
 import {
   COVER_LETTER_SKILL,
+  draftBaseLetterPrompt,
   importResumePrompt,
   reviseCoverLetterParagraphPrompt,
   SKILL,
@@ -33,6 +34,8 @@ export type AgentTask =
   | { kind: "import" }
   | { kind: "tailor"; applicationId: number }
   | { kind: "cover-letter"; applicationId: number }
+  /** The Cover letter page's base letter, drafted from the achievements and About you. */
+  | { kind: "cover-letter-base" }
   /** The cover-letter questionnaire's suggestions: runs on its own when the Cover letter tab opens. */
   | { kind: "cover-letter-hints"; applicationId: number }
   /** One paragraph of the letter, rewritten for an issue the user asked about in the editor. */
@@ -190,10 +193,12 @@ export function promptFor(task: AgentTask): string {
           ? suggestCoverLetterHintsPrompt(String(task.applicationId))
           : task.kind === "cover-letter-revise"
             ? reviseCoverLetterParagraphPrompt(String(task.applicationId), task)
-            : importResumePrompt();
+            : task.kind === "cover-letter-base"
+              ? draftBaseLetterPrompt()
+              : importResumePrompt();
   const language = languageInstruction(
     "final message",
-    task.kind === "cover-letter" || task.kind === "cover-letter-revise"
+    task.kind === "cover-letter" || task.kind === "cover-letter-revise" || task.kind === "cover-letter-base"
       ? "cover letter"
       : task.kind === "cover-letter-hints"
         ? "suggestions"
@@ -222,6 +227,7 @@ export const TOOLS: Record<AgentTask["kind"], AnvilToolName[]> = {
     "save_cover_letter",
   ],
   "cover-letter-hints": ["get_application", "get_profile", "get_cover_letter_hints", "save_cover_letter_hints"],
+  "cover-letter-base": ["get_base_letter", "get_profile", "save_base_letter_draft"],
   "cover-letter-revise": [
     "get_application",
     "get_profile",
@@ -252,6 +258,8 @@ const STEP_LABELS: Record<string, string> = {
   get_cover_letter_hints: "Reading the current suggestions",
   save_cover_letter_hints: "Saving the suggestions",
   revise_cover_letter_paragraph: "Saving the paragraph",
+  get_base_letter: "Reading your achievements",
+  save_base_letter_draft: "Saving the draft",
   update_application: "Updating the application",
   create_application: "Adding the application",
   read_guide: "Reading the writing guide",
@@ -264,7 +272,7 @@ export function stepLabel(tool: string): string {
 }
 
 function taskKey(task: AgentTask): string {
-  return task.kind === "import" ? task.kind : `${task.kind}:${task.applicationId}`;
+  return task.kind === "import" || task.kind === "cover-letter-base" ? task.kind : `${task.kind}:${task.applicationId}`;
 }
 
 function prune() {

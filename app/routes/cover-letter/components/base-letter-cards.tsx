@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { Link, useFetcher } from "react-router"
 import { cn } from "cn"
 import { IconPencil, IconPlus, IconTrash } from "@tabler/icons-react"
@@ -14,6 +14,8 @@ import { COVER_LETTER_LIMITS, storyLabel, storyText, type BaseLetter, type Place
 import { checkStory } from "~/lib/cover-letter-story-checks"
 import { useT } from "~/lib/i18n"
 import type { Finding } from "~/lib/resume-check"
+import { AchievementKinds } from "~/routes/cover-letter/components/achievement-kinds"
+import type { StoryTarget } from "~/routes/cover-letter/components/base-letter-banner"
 import { ResumeLinePicker, type ResumeLine } from "~/routes/cover-letter/components/resume-line-picker"
 
 /**
@@ -127,10 +129,13 @@ export function StoriesCard({
   stories,
   places,
   resumeLines,
+  request,
 }: {
   stories: Story[]
   places: Place[]
   resumeLines: ResumeLine[]
+  /** A form the banner asked to open; each new `seq` is a new ask. */
+  request: { target: StoryTarget; seq: number } | null
 }) {
   const t = useT()
   const lineTexts = resumeLines.map((line) => line.text)
@@ -165,6 +170,16 @@ export function StoriesCard({
     setEditing(i)
   }
   const change = (patch: Partial<Story>) => setDraft((s) => ({ ...s, ...patch }))
+  const didRef = useRef<HTMLTextAreaElement>(null)
+
+  // The banner's links: open the section and the form asked for. While another form is open, only
+  // go to the card, so nothing half written is lost.
+  useEffect(() => {
+    if (!request) return
+    if (editing === null) edit(request.target === "new" ? stories.length : request.target)
+    requestAnimationFrame(() => document.getElementById("letter-stories")?.scrollIntoView({ behavior: "smooth", block: "start" }))
+    // Only for a new ask, not when the stories or the form change.
+  }, [request?.seq])
   // Listed by where they happened, in the order first added; no place comes last.
   const groups: [string | null, { story: Story; i: number }[]][] = []
   stories.forEach((story, i) => {
@@ -235,11 +250,24 @@ export function StoriesCard({
           )}
         </div>
       )}
+      <AchievementKinds
+        did={draft.did}
+        onStart={(text) => {
+          change({ did: text })
+          // Into the field, after the opener, to go on writing.
+          requestAnimationFrame(() => {
+            const field = didRef.current
+            field?.focus()
+            field?.setSelectionRange(text.length, text.length)
+          })
+        }}
+      />
       {(["did", "result"] as const).map((field) => (
         <Field key={field} label={t(`coverLetter.base.${field}`)} hint={t(`coverLetter.base.${field}Hint`)}>
           {(id) => (
             <Textarea
               id={id}
+              ref={field === "did" ? didRef : undefined}
               rows={2}
               required={field === "did"}
               autoFocus={field === "did"}
@@ -268,11 +296,18 @@ export function StoriesCard({
       id="letter-stories"
       title={t("coverLetter.base.stories")}
       meta={stories.length || undefined}
+      openSignal={request?.seq}
     >
       {/* What the card is for, then its buttons and checks, so the buttons read in context. */}
       <div className="flex flex-col gap-5">
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-muted-foreground">{t("coverLetter.base.storiesAbout")}</p>
+          <div className="flex flex-col gap-1 text-sm text-muted-foreground">
+            <p>{t("coverLetter.base.storiesAbout")}</p>
+            {/* Past the two a letter needs, a gentle nudge rather than a banner warning. */}
+            {stories.length >= 2 && stories.length < COVER_LETTER_LIMITS.maxStories && (
+              <p>{t("coverLetter.base.storiesMore")}</p>
+            )}
+          </div>
           {editing === null && stories.length < COVER_LETTER_LIMITS.maxStories && (
             <div className="flex flex-wrap gap-2">
               {resumeLines.length > 0 && (
