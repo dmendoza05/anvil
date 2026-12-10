@@ -27,6 +27,7 @@ import {
   clearTailoredResume,
   deleteApplication,
   getAboutYou,
+  baseDraftView,
   getBaseLetter,
   getCoverLetterHints,
   getApplication,
@@ -47,6 +48,7 @@ import { STATUS_LABELS } from "~/lib/application-status"
 import { formatDate } from "~/lib/format-date"
 import { matchJob, prioritizeForJob } from "~/lib/job-match"
 import { jobPostingText } from "~/lib/job-posting"
+import { baseDraftState } from "~/lib/cover-letter"
 import { guessApproach } from "~/lib/cover-letter-guess"
 import { asksOnsite, postingRequirements } from "~/lib/cover-letter-hints"
 import { draftCoverLetter } from "~/lib/cover-letter-template"
@@ -114,6 +116,8 @@ export async function loader({ params, request }: Route.LoaderArgs) {
             saved: coverLetter,
             aboutYou,
             baseLetter: base && letterResume && baseLetterForJob(base, app, letterResume, posting),
+            /** Whether the base letter is drafted and up to date; null: no achievements yet. */
+            baseDraft: base?.stories.length ? baseDraftState(baseDraftView(base, aboutYou)) : null,
             drawOn: drawOnFor(letterResume, posting),
             /** Chips for the questions: the agent's if it saved some for this posting, else rule-based. */
             hints: getCoverLetterHints(app.id),

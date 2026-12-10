@@ -3,7 +3,7 @@ import { Link, useFetcher } from "react-router"
 
 import { aboutIsEmpty, AboutYouFields, EMPTY_ABOUT_YOU } from "~/components/about-you-form"
 import { Button } from "~/components/ui/button"
-import { EMPTY_ANSWERS, type AboutYou, type CoverLetter, type CoverLetterAnswers, type DrawOn, type JobBaseLetter, pickedStory, secondStory } from "~/lib/cover-letter"
+import { EMPTY_ANSWERS, type AboutYou, type CoverLetter, type CoverLetterAnswers, type DrawOn, type JobBaseLetter, type BaseDraftState, pickedStory, secondStory } from "~/lib/cover-letter"
 import type { CoverLetterHints } from "~/lib/cover-letter-hints"
 import type { Profile } from "~/lib/db/profile.server"
 import { useT } from "~/lib/i18n"
@@ -23,6 +23,8 @@ export type CoverLetterSetup = {
   aboutYou: AboutYou | null
   /** The base letter, with this job's company and role filled in. */
   baseLetter: JobBaseLetter | null
+  /** Whether the base letter is drafted and up to date; null: no achievements yet. */
+  baseDraft: BaseDraftState | null
   /** The posting's requirements: what body paragraph 1 can answer. */
   requirements: string[]
   /** The resume facts to pick from, and the ones preselected for this posting. */
@@ -232,6 +234,14 @@ export function CoverLetterTab({
           {t(setup.baseLetter ? "coverLetter.base.editBase" : "coverLetter.base.write")}
         </Link>
       </p>
+      {(setup.baseDraft === "none" || setup.baseDraft === "behind") && (
+        <p role="note" className="rounded-lg border bg-muted/40 px-3 py-2 text-sm">
+          {t(setup.baseDraft === "none" ? "coverLetter.base.tabNoDraft" : "coverLetter.base.tabBehind")}{" "}
+          <Link to="/cover-letter" className="font-medium underline underline-offset-4">
+            {t("coverLetter.base.tabOpen")}
+          </Link>
+        </p>
+      )}
       <nav ref={navRef} aria-label={t("coverLetter.stepsLabel")}>
         <ol
           className="grid gap-2"

@@ -26,7 +26,7 @@ import { letterExport, type Sender } from "~/lib/letter-export"
 import { NoteCard, type AskFix, type QuickFix } from "./letter-notes"
 import { PAGE_FIELD, ParagraphGuide } from "~/components/cover-letter/paragraph-guide"
 import { ParagraphRewrite } from "~/components/cover-letter/paragraph-rewrite"
-import type { StepId } from "./steps"
+import { STEPS, type StepId } from "./steps"
 import { useAgentRun } from "~/components/use-agent-run"
 
 type SaveResult = { intent: string; error: string | null }
@@ -45,6 +45,18 @@ const QUESTIONS: Record<string, MessageKey> = {
   resumeAttached: "coverLetter.editor.questions.nextStep",
   atYourConvenience: "coverLetter.editor.questions.nextStep",
   placeholder: "coverLetter.editor.questions.placeholder",
+}
+
+/**
+ * The questionnaire step whose answers fill a [blank], by its label: the company, the role and why
+ * belong to "Why this job"; their need to the match; gaps and more value to "What else you bring".
+ */
+function stepForBlank(blank: string): StepId | null {
+  const label = blank.toLowerCase()
+  if (/\bgap|more value|else you bring|value you bring/.test(label)) return "extra"
+  if (/\bneed|requirement/.test(label)) return "match"
+  if (/hook|company|about them|what you know|why|excite|draws|role/.test(label)) return "why"
+  return null
 }
 
 /** What a rewrite the user asked for tells the agent (in English, like the check's messages). */
@@ -194,6 +206,12 @@ export function LetterEditor({
     // Only the user knows how they're closing the gap: answer in the questionnaire, then rewrite.
     if (id === "gaps") {
       return [{ label: t("coverLetter.editor.addressGaps"), apply: () => leave(() => onChangeAnswers("extra")) }]
+    }
+    // A blank the base letter left for this job: its question fills it.
+    const step = id === "placeholder" && phrase ? stepForBlank(phrase) : null
+    if (step) {
+      const label = t(STEPS.find((s) => s.id === step)!.label)
+      return [{ label: t("coverLetter.editor.answerIn", { step: label }), apply: () => leave(() => onChangeAnswers(step)) }]
     }
     if (place.kind === "paragraph" && phrase) {
       const paragraph = doc.paragraphs[place.index]

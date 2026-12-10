@@ -279,6 +279,30 @@ export function letterFromDraft(
   ].filter((p): p is string => Boolean(p?.trim()));
 }
 
+/** How far the base letter's draft is along, for a job's letter to start from it. */
+export type BaseDraftState = "none" | "behind" | "ready";
+
+/**
+ * "none" before anything is drafted, "behind" when a piece is out of date (the user's edits aside)
+ * or an achievement has no paragraph yet, else "ready".
+ */
+export function baseDraftState(
+  view: {
+    opening: { stale: boolean } | null
+    closing: { stale: boolean } | null
+    extra: { stale: boolean; edited: boolean } | null
+    paragraphs: Record<string, { stale: boolean }>
+    missing: string[]
+  } | null,
+): BaseDraftState {
+  if (!view) return "none";
+  const behind =
+    view.missing.length > 0 ||
+    [view.opening, view.closing, ...Object.values(view.paragraphs)].some((p) => !p || p.stale) ||
+    Boolean(view.extra?.stale && !view.extra.edited);
+  return behind ? "behind" : "ready";
+}
+
 /**
  * The base letter as one job sees it, [company] and [role] filled: each story as text with its
  * drafted paragraph (null if none yet), and the draft's opening, closing and extra body 2.

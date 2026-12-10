@@ -2,7 +2,7 @@ import { useState } from "react"
 
 import { AskClaudeButton, useCanRunAgent } from "~/components/claude-run"
 import { ExportButtons } from "~/components/cover-letter-export/export-buttons"
-import { DRAFT_GREETING, DRAFT_NO_SECOND, letterFromDraft, storyLabel, storyText, type BaseLetter, type Story } from "~/lib/cover-letter"
+import { baseDraftState, DRAFT_GREETING, DRAFT_NO_SECOND, letterFromDraft, storyLabel, storyText, type BaseLetter, type Story } from "~/lib/cover-letter"
 import type { BaseDraftView } from "~/lib/db/cover-letters.server"
 import { useT } from "~/lib/i18n"
 import type { LetterExport } from "~/lib/letter-export"
@@ -48,11 +48,7 @@ export function BaseLetterPreview({
     paragraphs,
   })
   /** Something to (re)write: a piece out of date, or an achievement with no paragraph yet. */
-  const behind =
-    draft &&
-    (draft.missing.length > 0 ||
-      [draft.opening, draft.closing, ...Object.values(draft.paragraphs)].some((p) => !p || p.stale) ||
-      Boolean(draft.extra?.stale && !draft.extra.edited))
+  const behind = baseDraftState(draft) === "behind"
 
   /** Under a body paragraph: the achievement it tells, and with 3 or more, a pick of which to show. */
   const storyNote = (slot: 0 | 1, current: Story) => {
