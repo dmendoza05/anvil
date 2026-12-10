@@ -27,7 +27,7 @@ import { NoteCard, type AskFix, type QuickFix } from "./letter-notes"
 import { ParagraphGuide } from "./paragraph-guide"
 import { ParagraphRewrite } from "./paragraph-rewrite"
 import type { StepId } from "./steps"
-import { useAgentRun } from "./use-agent-run"
+import { useAgentRun } from "~/components/use-agent-run"
 
 type SaveResult = { intent: string; error: string | null }
 

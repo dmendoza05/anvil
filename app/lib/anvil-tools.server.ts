@@ -20,7 +20,7 @@ import { analyzeJob } from "./job-analysis";
 import { jobPostingText } from "./job-posting";
 import { resumeLinesOf } from "./cover-letter-copy-check";
 import { findBulletsMissingNumbers, undeclaredNumbers, type DeclaredNumber } from "./resume-numbers";
-import { baseDraftProblems, checkCoverLetter, type LetterContext } from "./cover-letter-check";
+import { checkCoverLetter, draftPieceProblems, type LetterContext } from "./cover-letter-check";
 import { baseLetterFor, COVER_LETTER_LIMITS, generatedLetterSchema } from "./cover-letter";
 import { coverLetterHintsSchema } from "./cover-letter-hints";
 
@@ -270,6 +270,11 @@ function letterContext(app: ReturnType<typeof db.getApplication>): LetterContext
     copy: { resumeLines: resumeLinesOf(app.resume ?? db.getProfile()), posting: jobPostingText(app), names: [app.company, app.role] },
     avoidWords: db.getAboutYou()?.avoidWords ?? [],
   };
+}
+
+/** The companies the user has applied to, which the base letter must not name. */
+function companiesAppliedTo(): string[] {
+  return [...new Set(db.listApplications().map((app) => app.company))];
 }
 
 export const ANVIL_TOOLS = {
@@ -591,34 +596,56 @@ export const ANVIL_TOOLS = {
   get_base_letter: tool({
     title: "Get base letter",
     description:
-      "Read the user's base cover letter, written once for any job on Anvil's Cover letter page: `stories`, their achievements (what they did, where, and the result; the first two carry a letter's body paragraphs), and About you (writingSample to match their style but never copy, voice traits to follow, polish level, avoidWords never to use). Also `draft`, the base letter AI last drafted from them (null if none), and `companies`, the companies they've applied to, which a base letter must not name. Stories and About you are facts from the user, like the profile.",
+      "Read the user's base cover letter, written once for any job on Anvil's Cover letter page: `stories`, their achievements (id, what they did, where, and the result), and About you (writingSample to match their style but never copy, voice traits, polish level, avoidWords never to use). `draft` is what AI drafted from them, in pieces each job's letter is put together from: `opening`, `closing`, `extra` (body 2 for a letter with no second achievement, written only when the user asks), and `paragraphs`, one body paragraph per story id. Each piece says whether the user `edited` it (theirs: never rewrite it) and whether it's `stale` (its story or About you changed since). `missing` lists the stories with no paragraph yet. `draft` is null if nothing is drafted. `companies` are the companies they've applied to, which the base letter must not name. Stories and About you are facts from the user, like the profile.",
     annotations: { readOnlyHint: true },
     run: () => {
       const base = db.getBaseLetter();
+      const aboutYou = db.getAboutYou();
       return {
         stories: base?.stories ?? [],
-        aboutYou: db.getAboutYou() ?? { message: "The user hasn't filled in About you yet." },
-        draft: base?.draft?.text ?? null,
-        companies: [...new Set(db.listApplications().map((app) => app.company))],
+        aboutYou: aboutYou ?? { message: "The user hasn't filled in About you yet." },
+        draft: db.baseDraftView(base, aboutYou),
+        companies: companiesAppliedTo(),
       };
     },
   }),
 
   save_base_letter_draft: tool({
     title: "Save base letter draft",
-    description: `Save a draft of the user's base cover letter: one letter any job's can start from, from the greeting to the signed name, as plain text paragraphs separated by blank lines, no Markdown. Leave what's about one job as short [blanks] the user fills in per job, such as [company], [role] or [why this company]. Under ${COVER_LETTER_LIMITS.baseWords} words without the blanks, naming none of the companies from get_base_letter and none of the user's avoidWords. Anvil refuses a draft that breaks these and says why. Replaces the earlier draft; the stories and About you stay as they are.`,
-    input: { letter: z.string().min(1).max(COVER_LETTER_LIMITS.letter) },
+    description: `Save pieces of the user's base cover letter draft, each plain text with no Markdown, what's about one job left as short [blanks]: \`opening\` (the opening paragraph, after the greeting), \`closing\` (the closing paragraph, before the sign-off), \`extra\` (body 2 when a letter has no second achievement: only when the user asked for it), and \`paragraphs\`, one body paragraph per achievement (\`achievementId\` from get_base_letter). Anvil adds the greeting and the sign-off. Send only the pieces you wrote; the rest stay as they are. A piece the user edited is never replaced: it's listed in \`kept\`. Each piece must stay under its word limit without the blanks (opening ${COVER_LETTER_LIMITS.pieceWords.opening}, paragraph ${COVER_LETTER_LIMITS.pieceWords.paragraph}, closing ${COVER_LETTER_LIMITS.pieceWords.closing}) and name none of the companies from get_base_letter and none of the user's avoidWords; Anvil refuses the save and says why otherwise. The stories and About you stay as they are.`,
+    input: {
+      opening: z.string().max(COVER_LETTER_LIMITS.happened).optional(),
+      closing: z.string().max(COVER_LETTER_LIMITS.happened).optional(),
+      extra: z.string().max(COVER_LETTER_LIMITS.happened).optional(),
+      paragraphs: z
+        .array(z.object({ achievementId: z.string(), text: z.string().max(COVER_LETTER_LIMITS.happened) }))
+        .max(COVER_LETTER_LIMITS.maxStories)
+        .optional(),
+    },
     annotations: { destructiveHint: true, idempotentHint: true },
-    run: ({ letter }) => {
-      const text = letter.trim();
-      const problems = baseDraftProblems(text, {
-        companies: [...new Set(db.listApplications().map((app) => app.company))],
-        avoidWords: db.getAboutYou()?.avoidWords ?? [],
-      });
+    run: ({ opening, closing, extra, paragraphs }) => {
+      const context = { companies: companiesAppliedTo(), avoidWords: db.getAboutYou()?.avoidWords ?? [] };
+      const problems = [
+        ...(opening === undefined ? [] : draftPieceProblems("opening", opening, context).map((p) => `opening: ${p}`)),
+        ...(closing === undefined ? [] : draftPieceProblems("closing", closing, context).map((p) => `closing: ${p}`)),
+        ...(extra === undefined ? [] : draftPieceProblems("paragraph", extra, context).map((p) => `extra: ${p}`)),
+        ...(paragraphs ?? []).flatMap(({ achievementId, text }) =>
+          draftPieceProblems("paragraph", text, context).map((p) => `paragraph ${achievementId}: ${p}`),
+        ),
+      ];
       if (problems.length) throw new ToolError(`Not saved. Fix this and save again:\n- ${problems.join("\n- ")}`);
-      const from = db.baseDraftFingerprint(db.getBaseLetter(), db.getAboutYou());
-      db.saveBaseLetter({ draft: { text, from } });
-      return { saved: true };
+      try {
+        const update = {
+          opening,
+          closing,
+          extra,
+          paragraphs: Object.fromEntries((paragraphs ?? []).map((p) => [p.achievementId, p.text])),
+        };
+        return db.saveBaseDraft(update, false);
+      } catch (error) {
+        if (error instanceof db.ValidationError) throw new ToolError(error.message);
+        throw error;
+      }
     },
   }),
 };

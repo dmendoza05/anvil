@@ -320,21 +320,23 @@ export function namedCompanies(text: string, companies: string[]): string[] {
 const BLANK = /\[[^\]\n]{1,80}\]/g;
 
 /**
- * What's wrong with an AI draft of the base letter, which keeps what's about one
- * job as [blanks]: none at all, too long once the blanks are left out, a company
- * the user applied to named outright, or one of their avoided words.
+ * What's wrong with a piece of the base letter's draft (the opening, the closing or a body
+ * paragraph), written by AI or edited by the user: too long once its [blanks] are left out, a
+ * company the user applied to named outright, or one of their avoided words.
  */
-export function baseDraftProblems(text: string, context: { companies: string[]; avoidWords: string[] }): string[] {
+export function draftPieceProblems(
+  kind: keyof typeof COVER_LETTER_LIMITS.pieceWords,
+  text: string,
+  context: { companies: string[]; avoidWords: string[] },
+): string[] {
   const problems: string[] = [];
-  if (!text.match(BLANK)) problems.push("Leave what's about one job as [blanks], such as [company] and [role].");
+  const max = COVER_LETTER_LIMITS.pieceWords[kind];
   const words = text.replace(BLANK, " ").split(/\s+/).filter(Boolean).length;
-  if (words > COVER_LETTER_LIMITS.baseWords) {
-    problems.push(`It's ${words} words without the blanks. Keep it under ${COVER_LETTER_LIMITS.baseWords}, so each job's parts still fit on one page.`);
-  }
+  if (!text.trim()) problems.push("It's empty.");
+  if (words > max) problems.push(`It's ${words} words without the blanks. Keep it under ${max}.`);
   for (const company of namedCompanies(text.replace(BLANK, " "), context.companies)) {
     problems.push(`It names "${company}". Write [company] instead, so each letter names the right one.`);
   }
-  const { paragraphs } = splitLetter(text);
-  for (const f of avoidWordFindings(paragraphs, context.avoidWords)) problems.push(f.message);
+  for (const f of avoidWordFindings([text], context.avoidWords)) problems.push(f.message);
   return problems;
 }

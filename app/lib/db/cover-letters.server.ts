@@ -7,7 +7,9 @@ import { ValidationError } from "./validate.server";
 import {
   aboutYouSchema,
   baseLetterSchema,
+  type BaseDraft,
   type BaseLetter,
+  type DraftPiece,
   COVER_LETTER_LIMITS,
   coverLetterAnswersSchema,
   EMPTY_ANSWERS,
@@ -252,11 +254,97 @@ export function saveBaseLetter(patch: object): BaseLetter {
   return base;
 }
 
+/** A short fingerprint of what a draft piece is written from. */
+function fingerprint(source: unknown): string {
+  return createHash("sha256").update(JSON.stringify(source)).digest("hex").slice(0, 16);
+}
+
+/** What the opening and closing are written from: About you. */
+function frameFrom(aboutYou: AboutYou | null): string {
+  return fingerprint({ aboutYou });
+}
+
+/** What a story's paragraph is written from: the story and About you. */
+function paragraphFrom(story: BaseLetter["stories"][number], aboutYou: AboutYou | null): string {
+  return fingerprint({ story, aboutYou });
+}
+
+/** A draft piece as the page and the agent see it. */
+export type DraftPieceView = { text: string; edited: boolean; stale: boolean };
+
 /**
- * A fingerprint of what the base letter's AI draft is written from: the stories
- * and About you. When it no longer matches the draft's, the draft is out of date.
+ * The base letter's draft, piece by piece: each with whether the user edited it and whether it's
+ * out of date (what it was written from changed since). `missing` are the stories with no
+ * paragraph yet. Null when nothing is drafted.
  */
-export function baseDraftFingerprint(base: BaseLetter | null, aboutYou: AboutYou | null): string {
-  const source = JSON.stringify({ stories: base?.stories ?? [], aboutYou });
-  return createHash("sha256").update(source).digest("hex").slice(0, 16);
+export function baseDraftView(base: BaseLetter | null, aboutYou: AboutYou | null) {
+  const draft = base?.draft;
+  if (!base || !draft) return null;
+  const frame = frameFrom(aboutYou);
+  const view = (piece: DraftPiece | null, from: string): DraftPieceView | null =>
+    piece && { text: piece.text, edited: piece.edited, stale: piece.from !== from };
+  const paragraphs: Record<string, DraftPieceView> = {};
+  for (const story of base.stories) {
+    const piece = view(draft.paragraphs[story.id] ?? null, paragraphFrom(story, aboutYou));
+    if (piece) paragraphs[story.id] = piece;
+  }
+  return {
+    opening: view(draft.opening, frame),
+    closing: view(draft.closing, frame),
+    extra: view(draft.extra, frame),
+    paragraphs,
+    missing: base.stories.filter((s) => !paragraphs[s.id]).map((s) => s.id),
+  };
+}
+export type BaseDraftView = NonNullable<ReturnType<typeof baseDraftView>>;
+
+/** Pieces of the draft to save: the opening, the closing, the extra body 2, paragraphs by story id. */
+export type DraftUpdate = { opening?: string; closing?: string; extra?: string; paragraphs?: Record<string, string> };
+
+/**
+ * Saves pieces of the base letter's draft, each up to date with what it's written from. By the
+ * user (`edited`), a piece is marked as theirs; by AI, a piece the user edited is kept and listed
+ * in `kept`. Paragraphs of stories that are gone are dropped. Throws on an unknown story id.
+ */
+export function saveBaseDraft(update: DraftUpdate, edited: boolean): { saved: string[]; kept: string[] } {
+  const base = getBaseLetter();
+  if (!base) throw new ValidationError("Add an achievement before drafting the letter.");
+  const aboutYou = getAboutYou();
+  const draft: BaseDraft = base.draft ?? { opening: null, closing: null, extra: null, paragraphs: {} };
+  const saved: string[] = [];
+  const kept: string[] = [];
+  const put = (name: string, current: DraftPiece | null, text: string, from: string): DraftPiece | null => {
+    if (!edited && current?.edited) {
+      kept.push(name);
+      return current;
+    }
+    saved.push(name);
+    return { text: text.trim(), from, edited };
+  };
+  const frame = frameFrom(aboutYou);
+  if (update.opening !== undefined) draft.opening = put("opening", draft.opening, update.opening, frame);
+  if (update.closing !== undefined) draft.closing = put("closing", draft.closing, update.closing, frame);
+  if (update.extra !== undefined) draft.extra = put("extra", draft.extra, update.extra, frame);
+  for (const [id, text] of Object.entries(update.paragraphs ?? {})) {
+    const story = base.stories.find((s) => s.id === id);
+    if (!story) throw new ValidationError(`No achievement has the id "${id}".`);
+    const piece = put(id, draft.paragraphs[id] ?? null, text, paragraphFrom(story, aboutYou));
+    if (piece) draft.paragraphs[id] = piece;
+  }
+  draft.paragraphs = Object.fromEntries(
+    Object.entries(draft.paragraphs).filter(([id]) => base.stories.some((s) => s.id === id)),
+  );
+  saveBaseLetter({ draft });
+  return { saved, kept };
+}
+
+/** Lets AI redraft a piece the user edited: it's no longer marked as theirs. */
+export function releaseDraftPiece(piece: string): void {
+  const draft = getBaseLetter()?.draft;
+  if (!draft) return;
+  const current =
+    piece === "opening" || piece === "closing" || piece === "extra" ? draft[piece] : draft.paragraphs[piece];
+  if (!current?.edited) return;
+  current.edited = false;
+  saveBaseLetter({ draft });
 }

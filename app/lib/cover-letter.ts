@@ -31,6 +31,8 @@ export const COVER_LETTER_LIMITS = {
   maxStories: 10,
   /** Words the base letter may use (blanks not counted), leaving room in a one-page letter for what each job adds. */
   baseWords: 300,
+  /** Words each piece of the base letter's draft may use (blanks not counted): a one-page letter's share. */
+  pieceWords: { opening: 70, paragraph: 120, closing: 70 },
   maxAvoidWords: 20,
   avoidWord: 40,
   /** About you's voice: short traits of the user's writing style. */
@@ -189,6 +191,23 @@ export function storyText(story: Story): string {
     .join(" ");
 }
 
+/**
+ * One piece of the base letter's draft. `from` fingerprints what it was written from (its story and
+ * About you), to tell when it's out of date; `edited` when the user changed it by hand, so a redraft
+ * keeps it.
+ */
+const draftPieceSchema = z.object({
+  text: z.string().max(COVER_LETTER_LIMITS.happened),
+  from: z.string().max(64),
+  edited: z.boolean().default(false),
+});
+export type DraftPiece = z.infer<typeof draftPieceSchema>;
+export type BaseDraft = NonNullable<z.infer<typeof baseLetterObject>["draft"]>;
+
+/** The greeting, and body 2 when there's no second story: the same in every base letter. */
+export const DRAFT_GREETING = "Dear [Hiring manager name],";
+export const DRAFT_NO_SECOND = "[More value you bring, or a gap and how you're closing it]";
+
 const baseLetterObject = z.object({
   stories: z
     .array(storySchema)
@@ -200,14 +219,23 @@ const baseLetterObject = z.object({
     }, "Give each achievement a different name.")
     .default([]),
   /**
-   * The letter AI drafted from the stories and About you, from the greeting to the
-   * signed name, with what's about one job left as [blanks]. `from` fingerprints
-   * what it was drafted from, to tell when it's out of date.
+   * The letter AI drafted from the stories and About you, in pieces a job's letter is put
+   * together from: the opening, the closing, and one body paragraph per story (by its id). What's
+   * about one job stays as [blanks]. A draft saved as one text (the first version) is dropped.
    */
-  draft: z
-    .object({ text: z.string().max(COVER_LETTER_LIMITS.letter), from: z.string().max(64) })
-    .nullable()
-    .default(null),
+  draft: z.preprocess(
+    (raw) => (raw && typeof raw === "object" && "text" in raw ? null : raw),
+    z
+      .object({
+        opening: draftPieceSchema.nullable().default(null),
+        closing: draftPieceSchema.nullable().default(null),
+        /** Body 2 when the letter has no second achievement: written by the user, or by AI from what they asked. */
+        extra: draftPieceSchema.nullable().default(null),
+        paragraphs: z.record(z.string(), draftPieceSchema).default({}),
+      })
+      .nullable()
+      .default(null),
+  ),
 });
 
 /**
@@ -223,6 +251,33 @@ export const baseLetterSchema = z.preprocess((raw) => {
 }, baseLetterObject);
 export type BaseLetter = z.infer<typeof baseLetterSchema>;
 export const EMPTY_BASE_LETTER: BaseLetter = baseLetterSchema.parse({});
+
+/**
+ * A letter put together from the draft's pieces, from the greeting to the signed name: the opening,
+ * the paragraphs of the stories given (body 1, then body 2, else the extra paragraph or a blank for it),
+ * the closing.
+ * Missing pieces are left out.
+ */
+export function letterFromDraft(
+  draft: {
+    opening: { text: string } | null
+    closing: { text: string } | null
+    extra: { text: string } | null
+    paragraphs: Record<string, { text: string }>
+  },
+  storyIds: string[],
+  name: string,
+): string[] {
+  const [first, second] = storyIds.map((id) => draft.paragraphs[id]?.text).filter(Boolean);
+  return [
+    DRAFT_GREETING,
+    draft.opening?.text,
+    first,
+    second ?? (first ? (draft.extra?.text ?? DRAFT_NO_SECOND) : undefined),
+    draft.closing?.text,
+    `Sincerely,\n${name}`,
+  ].filter((p): p is string => Boolean(p?.trim()));
+}
 
 /** The base letter as one job sees it: blanks filled, each story as text. */
 export type JobBaseLetter = Omit<BaseLetter, "stories" | "draft"> & {

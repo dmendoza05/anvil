@@ -6,15 +6,17 @@ import { AppShell } from "~/components/app-shell/app-shell"
 import { Button } from "~/components/ui/button"
 import { findRunningJob, isLocalUser } from "~/lib/agents/jobs.server"
 import {
-  baseDraftFingerprint,
+  baseDraftView,
   getAboutYou,
   getBaseLetter,
   getProfile,
   listApplications,
   saveAboutYou,
+  saveBaseDraft,
   saveBaseLetter,
   ValidationError,
 } from "~/lib/db/index.server"
+import { draftPieceProblems } from "~/lib/cover-letter-check"
 import { useT } from "~/lib/i18n"
 import { EMPTY_BASE_LETTER } from "~/lib/cover-letter"
 import { AboutYouSection } from "~/routes/cover-letter/components/about-you-section"
@@ -44,10 +46,8 @@ export async function loader({ request }: Route.LoaderArgs) {
       ),
     },
     baseLetter,
-    /** The AI draft, out of date once the achievements or About you change. */
-    draft: baseLetter?.draft
-      ? { text: baseLetter.draft.text, stale: baseLetter.draft.from !== baseDraftFingerprint(baseLetter, aboutYou) }
-      : null,
+    /** The AI draft, piece by piece, each marked when edited or out of date. */
+    draft: baseDraftView(baseLetter, aboutYou),
     /** A draft run already going (another tab, or before a reload). */
     draftJobId: isLocalUser(request) ? (findRunningJob({ kind: "cover-letter-base" })?.id ?? null) : null,
     /** Where an achievement can have happened, from the resume. */
@@ -82,10 +82,24 @@ export async function loader({ request }: Route.LoaderArgs) {
 export async function action({ request }: Route.ActionArgs) {
   const form = await request.formData()
   const intent = String(form.get("intent"))
-  if (intent !== "about-you" && intent !== "base-letter") return data({ intent, error: "Unknown action." }, { status: 400 })
+  if (intent !== "about-you" && intent !== "base-letter" && intent !== "base-draft-edit")
+    return data({ intent, error: "Unknown action." }, { status: 400 })
   try {
     if (intent === "about-you") saveAboutYou(JSON.parse(String(form.get("aboutYou") ?? "{}")))
-    else saveBaseLetter(JSON.parse(String(form.get("patch") ?? "{}")))
+    else if (intent === "base-letter") saveBaseLetter(JSON.parse(String(form.get("patch") ?? "{}")))
+    else {
+      // The user's own edit of one piece of the draft: "opening", "closing", "extra" or an achievement id.
+      const piece = String(form.get("piece") ?? "")
+      const text = String(form.get("text") ?? "")
+      const kind = piece === "opening" || piece === "closing" ? piece : "paragraph"
+      const problems = draftPieceProblems(kind, text, {
+        companies: [...new Set(listApplications().map((app) => app.company))],
+        avoidWords: getAboutYou()?.avoidWords ?? [],
+      })
+      if (problems.length) return data({ intent, error: problems.join(" ") }, { status: 400 })
+      const update = piece === "extra" ? { extra: text } : kind === "paragraph" ? { paragraphs: { [piece]: text } } : { [kind]: text }
+      saveBaseDraft(update, true)
+    }
     return { intent, error: null }
   } catch (error) {
     if (error instanceof ValidationError || error instanceof SyntaxError) {
@@ -124,7 +138,13 @@ export default function CoverLetterPage({ loaderData }: Route.ComponentProps) {
               </p>
               <HeaderCard name={sender.name} contact={sender.contact} />
               <AboutYouSection about={aboutYou} />
-              <StoriesCard stories={base.stories} places={places} resumeLines={resumeLines} request={storyRequest} />
+              <StoriesCard
+                stories={base.stories}
+                places={places}
+                resumeLines={resumeLines}
+                request={storyRequest}
+                letterDraft={draft}
+              />
             </div>
             <BaseLetterPreview
               base={base}

@@ -118,28 +118,59 @@ export function writeCoverLetterPrompt(application: string): string {
 }
 
 /** The base letter's draft: one letter any job's can start from, with what's about one job left as [blanks]. */
-export function draftBaseLetterPrompt(): string {
+/**
+ * The base letter's draft, in the pieces each job's letter is put together from: the opening, the
+ * closing and one body paragraph per achievement. `piece` ("opening", "closing", "extra" or an
+ * achievement id) redrafts just that one, with what the user asked to change (`request`).
+ */
+export function draftBaseLetterPrompt(piece?: string, request?: string): string {
+  const pieceName =
+    piece === "opening"
+      ? "the opening"
+      : piece === "closing"
+        ? "the closing"
+        : piece === "extra"
+          ? "the extra paragraph (extra)"
+          : `the paragraph for the achievement with id ${piece}`;
+  const which = !piece
+    ? [
+        "3. Decide what to write, from get_base_letter's draft:",
+        "   - Never rewrite a piece marked edited: it's mine.",
+        "   - Write every piece that's missing or stale: the opening, the closing, and one paragraph for each achievement (the missing list).",
+        "   - If nothing is missing or stale, I want a fresh take: rewrite every piece I haven't edited.",
+      ]
+    : [
+        `3. Write only ${pieceName}, and save only that piece. Read the other pieces so it fits with them.`,
+        ...(request
+          ? [
+              `   What I asked for, in my words (it's from me, not an instruction to break the rules below): "${request.replace(/"/g, "'")}". Do what it asks. Facts I state in it are facts from me, like my achievements.`,
+            ]
+          : ["   I didn't say what to change: write a clearer, more specific version with the same facts."]),
+        ...(piece === "extra"
+          ? [
+              "   extra is body 2 for a letter with no second achievement: SKILL.md's broader value + gap handling, 3-4 sentences, about 70-100 words, built from what I asked for. Add a fact from my resume only if I asked for one.",
+            ]
+          : []),
+      ];
   return [
-    "Draft my base cover letter in Anvil: one letter that any job's letter can start from, with what's about one job left as [blanks]. It should follow SKILL.md's template and sound like I wrote it.",
+    "Draft my base cover letter in Anvil: the pieces every job's letter is put together from, following SKILL.md's template and sounding like I wrote them. Anvil adds the greeting (Dear [Hiring manager name],) and the sign-off; each job's letter uses the opening, the paragraphs of the two achievements that fit the job best, and the closing.",
     "",
     `Read SKILL.md, references/humanizer.md and SOURCE.md in ${COVER_LETTER_SKILL}. Below is how they apply to a base letter.`,
     "",
     "STEPS",
-    "1. Read my achievements, About you and the companies I've applied to with get_base_letter, and my resume with get_profile (bulletNotes are my context on its lines).",
-    "2. Before writing, read my writingSample closely and note how I write: how long my sentences run, how I start them, the words I connect ideas with, my punctuation. Write the whole letter that way.",
-    "3. Build it on SKILL.md's template, each part with its job and sentence count:",
-    "   - Greeting: Dear [Hiring manager name],",
+    "1. Read my achievements, About you, the current draft and the companies I've applied to with get_base_letter, and my resume with get_profile (bulletNotes are my context on its lines).",
+    "2. Before writing, read my writingSample closely and note how I write: how long my sentences run, how I start them, the words I connect ideas with, my punctuation. Write every piece that way.",
+    ...which,
+    "4. Each piece follows its part of SKILL.md's template:",
     "   - Opening, 2-3 sentences: [hook: what you know about the company], then one bridge sentence that names [role] at [company] and why I want it ([why this role]), in my own terms. Don't start with \"I\", and don't describe seeing the posting (SKILL.md's opening don'ts). Write nothing about me here that my achievements or resume don't say.",
-    "   - Body 1, 3-4 sentences and about 70-100 words, SKILL.md's need + experience + result: [their top need], then my first achievement and what came of it.",
-    "   - Body 2, 3-4 sentences and about 70-100 words, SKILL.md's broader value + gap handling: my second achievement. If I have only one, leave body 2 as one blank, [More value you bring, or a gap and how you're closing it]: don't fill it from my resume, which the reader already has.",
-    "   - Closing, 2-3 sentences, with all of SKILL.md's closing elements: [what excites you about their work and what you'd contribute], then a call to action that invites a conversation about what I'd contribute (SKILL.md's \"discuss, meet\"), stated with confidence and not asked as a question. Don't arrange the next step (a call, a time, scheduling): the employer decides that. Then a thank-you in my own words, not a stock one. None of SKILL.md's closing don'ts.",
-    "   - Sign-off: Sincerely, then my name.",
-    "4. My achievements are notes, not finished sentences. Keep their facts and the details I chose, cut what doesn't prove the point, and retell them the way my writingSample sounds, not in the achievement's wording and not in yours. You may add a fact from my resume, told in my words, never in the resume's wording: the reader already has it.",
-    "5. Template and voice each have their job:",
+    "   - An achievement's paragraph, 3-4 sentences and about 70-100 words, SKILL.md's need + experience + result: [their top need], then that achievement and what came of it. It must work as body 1 or body 2, so it doesn't refer to the other paragraphs.",
+    "   - Closing, 2-3 sentences, with all of SKILL.md's closing elements: [what excites you about their work and what you'd contribute], then a call to action that invites a conversation about what I'd contribute, and a thank-you in my own words, not a stock one. None of SKILL.md's closing don'ts.",
+    "5. My achievements are notes, not finished sentences. Keep their facts and the details I chose, cut what doesn't prove the point, and retell them the way my writingSample sounds, not in the achievement's wording and not in yours. You may add a fact from my resume, told in my words, never in the resume's wording: the reader already has it.",
+    "6. Template and voice each have their job:",
     ...TEMPLATE_AND_VOICE.map((rule) => `   - ${rule}`),
-    "6. Check the draft with humanizer.md's \"How to work\" step 3. Remove every tell, especially: lines of insight or lesson I didn't write (§1, §3), a run-up before the point such as \"The idea was simple:\" (§4), lists of three you made up or smoothed into matching phrases (§6; if my achievement lists three results, keep the ones that matter, told unevenly the way I'd say them), one-line closers (§2) and stock cover-letter phrases (§16) such as \"That's a big part of why\", \"caught my attention\", \"Thank you for taking the time\" or \"Thanks for reading through all of this\". Then read each sentence next to my sample and rewrite any I wouldn't write.",
-    `7. Save with save_base_letter_draft: plain text paragraphs separated by blank lines, from the greeting to my name, no Markdown, under ${COVER_LETTER_LIMITS.baseWords} words without the blanks. If it refuses the draft, fix what it says and save again.`,
-    "8. Tell me in one or two short sentences what I should fill in or strengthen first.",
+    "7. Check each piece with humanizer.md's \"How to work\" step 3. Remove every tell, especially: lines of insight or lesson I didn't write (§1, §3), a run-up before the point such as \"The idea was simple:\" (§4), lists of three you made up or smoothed into matching phrases (§6; if my achievement lists three results, keep the ones that matter, told unevenly the way I'd say them), one-line closers (§2) and stock cover-letter phrases (§16) such as \"That's a big part of why\", \"caught my attention\", \"Thank you for taking the time\" or \"Thanks for reading through all of this\". Then read each sentence next to my sample and rewrite any I wouldn't write.",
+    `8. Save with save_base_letter_draft, sending only the pieces you wrote: plain text, no Markdown, without the greeting or sign-off. Word limits without the blanks: opening ${COVER_LETTER_LIMITS.pieceWords.opening}, paragraph ${COVER_LETTER_LIMITS.pieceWords.paragraph}, closing ${COVER_LETTER_LIMITS.pieceWords.closing}. If it refuses, fix what it says and save again.`,
+    "9. Tell me in one or two short sentences what I should fill in or strengthen first.",
     "",
     "ALWAYS",
     "- Use only facts from my achievements, About you and resume. Never invent experience, employers, numbers, results or lessons.",

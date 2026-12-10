@@ -9,8 +9,9 @@ type JobData = { job: AgentJobView | null }
 /**
  * A small background run, followed quietly (no progress panel): start it with
  * the agent picked for this browser, poll it every 2 seconds, and reload the
- * page's data when it's done. For the Cover letter tab's suggestions and the
- * editor's ask fixes; the bigger runs use AskClaudeButton.
+ * page's data when it's done. For the Cover letter tab's suggestions, the letter
+ * editor's ask fixes and the base letter's one-piece redrafts; the bigger runs use
+ * AskClaudeButton.
  */
 export function useAgentRun(runningJobId: string | null = null) {
   const canRun = useCanRunAgent()

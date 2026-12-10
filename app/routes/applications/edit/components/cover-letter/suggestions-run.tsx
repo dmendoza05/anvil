@@ -4,7 +4,7 @@ import { IconLoader2, IconSparkles } from "@tabler/icons-react"
 import { useCanRunAgent } from "~/components/claude-run"
 import type { CoverLetterHints } from "~/lib/cover-letter-hints"
 import { useT } from "~/lib/i18n"
-import { useAgentRun } from "./use-agent-run"
+import { useAgentRun } from "~/components/use-agent-run"
 
 /** Once per posting in this browser tab, so a failed or declined run isn't retried on every visit. */
 function firstTry(applicationId: number, hints: CoverLetterHints): boolean {

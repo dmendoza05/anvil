@@ -49,9 +49,16 @@ per posting in a browser tab, while the questionnaire shows the rule-based chips
 rewrites one paragraph with the user's answer (`revise_cover_letter_paragraph`) and nothing
 else. The Cover letter page's "Draft letter with" button starts `cover-letter-base`, which reads the
 achievements and About you (`get_base_letter`) and saves only the base letter's draft
-(`save_base_letter_draft`), with [blanks] for each job's parts; the page marks the draft out of
-date when what it was drafted from changes. Each job's letter is still written from the
-achievements, not the draft. Both agents can also read the writing guide for their task: the resume-builder
+(`save_base_letter_draft`), with [blanks] for each job's parts. The draft is stored in pieces: the
+opening, the closing and one body paragraph per achievement, so each job's letter can use the two
+achievements that fit it. Each piece remembers what it was written from (a fingerprint of its
+achievement and About you), so only the pieces whose source changed are marked out of date. The
+user can edit any piece; an edited piece is theirs, and drafting again never replaces it. "Redraft"
+on one piece starts `cover-letter-base` with that `piece` and what the user wants changed
+(`request`), and releases the user's edit first. With one achievement, body 2 is the `extra` piece:
+the user writes it, or AI drafts it from what they ask (a request is required, since there's
+nothing else to draw from).
+Each job's letter is still written from the achievements, not the draft. Both agents can also read the writing guide for their task: the resume-builder
 skill, or for cover letters the cover-letter-generator skill.
 
 Cover letters can also be drafted without AI (`app/lib/cover-letter-template.ts`): the

@@ -35,7 +35,7 @@ export type AgentTask =
   | { kind: "tailor"; applicationId: number }
   | { kind: "cover-letter"; applicationId: number }
   /** The Cover letter page's base letter, drafted from the achievements and About you. */
-  | { kind: "cover-letter-base" }
+  | { kind: "cover-letter-base"; piece?: string; request?: string }
   /** The cover-letter questionnaire's suggestions: runs on its own when the Cover letter tab opens. */
   | { kind: "cover-letter-hints"; applicationId: number }
   /** One paragraph of the letter, rewritten for an issue the user asked about in the editor. */
@@ -194,7 +194,7 @@ export function promptFor(task: AgentTask): string {
           : task.kind === "cover-letter-revise"
             ? reviseCoverLetterParagraphPrompt(String(task.applicationId), task)
             : task.kind === "cover-letter-base"
-              ? draftBaseLetterPrompt()
+              ? draftBaseLetterPrompt(task.piece, task.request)
               : importResumePrompt();
   const language = languageInstruction(
     "final message",
