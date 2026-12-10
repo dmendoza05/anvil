@@ -7,8 +7,8 @@
  *
  * Relative imports only: the MCP server may load this outside Vite.
  */
-import type { Approach, CoverLetterAnswers, GeneratedLetter } from "./cover-letter";
-import { recipientParts } from "./cover-letter";
+import type { Approach, CoverLetterAnswers, GeneratedLetter, JobBaseLetter } from "./cover-letter";
+import { pickedStory, recipientParts, secondStory } from "./cover-letter";
 import type { Profile } from "./db/profile.server";
 
 type Input = {
@@ -17,6 +17,8 @@ type Input = {
   role: string;
   answers: CoverLetterAnswers;
   approach: Approach;
+  /** Fills what this job's answers leave blank, with its blanks already filled. */
+  base?: JobBaseLetter | null;
 };
 
 /** "Built a thing" -> "built a thing", but "QA analysis…" and "AWS migration…" stay as they are. */
@@ -29,7 +31,7 @@ function sentence(text: string): string {
   return /[.!?]$/.test(t) ? t : `${t}.`;
 }
 
-export function draftCoverLetter({ profile, company, role, answers, approach }: Input): GeneratedLetter {
+export function draftCoverLetter({ profile, company, role, answers, approach, base }: Input): GeneratedLetter {
   /** The user's story as sentences. */
   const told = (story: string) => story.trim().split(/\n+/).map(sentence).join(" ");
 
@@ -64,15 +66,19 @@ export function draftCoverLetter({ profile, company, role, answers, approach }: 
   const project = answers.drawOn?.projects[0];
   const skills = answers.drawOn?.skills.slice(0, 2).join(" and ");
 
+  const baseStory = pickedStory(base, answers.baseStory)?.text;
+
   // ---------- body 1: Direct Match, their need + your exact experience + the result ----------
   const body1 = answers.match
     ? told(answers.match)
     : answers.proofStory
       ? sentence(answers.proofStory)
-      : `[A time ${role1 ? `as ${role1.replace(" · ", " at ")} ` : ""}you met their top requirement: the problem, what you did and what changed.]`;
+      : baseStory
+        ? baseStory
+        : `[A time ${role1 ? `as ${role1.replace(" · ", " at ")} ` : ""}you met their top requirement: the problem, what you did and what changed.]`;
 
   // ---------- body 2: Broader Value + Gap Handling ----------
-  const extra = answers.extra ? told(answers.extra) : answers.bringStory ? sentence(answers.bringStory) : "";
+  const extra = answers.extra ? told(answers.extra) : answers.bringStory ? sentence(answers.bringStory) : secondStory(base, answers.baseStory)?.text ?? "";
   const gaps = answers.gaps.length
     ? answers.gapsHow
       ? `On ${answers.gaps.slice(0, 2).join(" and ")}: ${lowerFirst(sentence(answers.gapsHow))}`

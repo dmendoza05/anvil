@@ -32,7 +32,7 @@ app/routes/
 │   ├── edit/                   /applications/:id/edit  (tailored resume, before and after, job details)
 │   │   └── components/         the tailoring panels
 │   └── resume/                 /applications/:id/resume  (redirects to edit)
-├── cover-letter/               /cover-letter  (About you and your letters by job)
+├── cover-letter/               /cover-letter  (base letter, About you and achievements)
 ├── resume/                     /resume  (your resume, with the first-time setup)
 │   ├── route.tsx
 │   └── components/             the sections (contact and summary edit in place) and the "fill it in with Claude" hint
@@ -90,6 +90,7 @@ app/components/
 │   ├── section-page.tsx        the page frame, with the "set up your profile first" state
 │   └── entry-card.tsx          an entry's card (edit, move, delete), its form and the Add box
 ├── add-application-dialog.tsx  the "Add application" popup: URL, Text and Manual tabs; "Save job" or "Add & tailor resume" (Dashboard, Job Applications)
+├── collapsible-section.tsx     A card that opens and closes, on the Resume and Cover letter pages
 ├── about-you-form.tsx          About you for cover letters: writing sample, why now, words to leave out
 ├── app-logo.tsx
 ├── application-calendar.tsx    the calendar of when applications were started (Dashboard, Job Applications) and, on the Dashboard, when parts of the resume changed

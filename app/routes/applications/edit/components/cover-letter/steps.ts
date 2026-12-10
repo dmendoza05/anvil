@@ -1,4 +1,4 @@
-import type { AboutYou, CoverLetterAnswers } from "~/lib/cover-letter"
+import type { AboutYou, CoverLetterAnswers, JobBaseLetter } from "~/lib/cover-letter"
 import type { MessageKey } from "~/lib/i18n"
 
 /**
@@ -54,14 +54,14 @@ export function stepAnswered(id: Exclude<StepId, "about-you">, a: CoverLetterAns
   }
 }
 
-/** Blank answers the letter will fill from the resume alone, with the step that asks for each. */
+/** Blank answers the base letter doesn't cover, filled from the resume alone, with the step that asks for each. */
 export type ThinPart = { id: "roleWhy" | "body1" | "body2"; step: StepId }
 
-export function thinParts(a: CoverLetterAnswers): ThinPart[] {
+export function thinParts(a: CoverLetterAnswers, base: JobBaseLetter | null): ThinPart[] {
   const parts: ThinPart[] = []
   if (a.roleParts.length > 0 && !a.roleWhy) parts.push({ id: "roleWhy", step: "why" })
-  if (!a.match) parts.push({ id: "body1", step: "match" })
-  if (!a.extra) parts.push({ id: "body2", step: "extra" })
+  if (!a.match && !base?.stories.length) parts.push({ id: "body1", step: "match" })
+  if (!a.extra && (base?.stories.length ?? 0) < 2) parts.push({ id: "body2", step: "extra" })
   return parts
 }
 

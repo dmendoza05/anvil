@@ -116,13 +116,13 @@ export function AboutYouFields({ value, onChange }: { value: AboutYou; onChange:
 /** A few sentences the user wrote: pasted, or written now from a prompt. */
 function WritingSample({ value, onChange }: { value: string | null; onChange: (value: string | null) => void }) {
   const t = useT()
-  const [mode, setMode] = useState<"paste" | "prompt">("paste")
+  const [mode, setMode] = useState<"paste" | "prompt" | "intro">("paste")
   const count = value ? sentences(value).length : 0
 
   return (
     <Section title={t("aboutYou.sample.title")} hint={t("aboutYou.sample.hint")}>
       <div role="group" aria-label={t("aboutYou.sample.title")} className="flex flex-wrap gap-2">
-        {(["paste", "prompt"] as const).map((m) => (
+        {(["paste", "prompt", "intro"] as const).map((m) => (
           <Toggle
             key={m}
             variant="outline"
@@ -131,15 +131,15 @@ function WritingSample({ value, onChange }: { value: string | null; onChange: (v
             onPressedChange={(on) => on && setMode(m)}
             className={CHIP}
           >
-            {t(m === "paste" ? "aboutYou.sample.paste" : "aboutYou.sample.prompt")}
+            {t(`aboutYou.sample.${m}`)}
           </Toggle>
         ))}
       </div>
-      <Field label={t(mode === "paste" ? "aboutYou.sample.pasteLabel" : "aboutYou.sample.promptLabel")}>
+      <Field label={t(`aboutYou.sample.${mode}Label`)}>
         {(id) => (
           <>
             <p id={`${id}-hint`} className="text-xs text-muted-foreground">
-              {t(mode === "paste" ? "aboutYou.sample.pasteHint" : "aboutYou.sample.promptHint")}
+              {t(`aboutYou.sample.${mode}Hint`)}
             </p>
             <Textarea
               id={id}

@@ -231,7 +231,15 @@ export function MatchStep({
   onChange,
   requirements,
   duties,
-}: StepProps & { requirements: string[]; duties: string[] }) {
+  stories,
+  picked,
+}: StepProps & {
+  requirements: string[]
+  duties: string[]
+  /** The base letter's achievements: `value` is the id a pick saves. */
+  stories: { value: string; label: string }[]
+  picked: string | null
+}) {
   const t = useT()
   // A posting with no requirements section still has duties to answer.
   const needs = requirements.length > 0 ? requirements : duties
@@ -250,9 +258,18 @@ export function MatchStep({
           onChange={([need]) => onChange({ need: need ?? null })}
         />
       )}
+      {stories.length > 0 && (
+        <ChipGroup
+          single
+          label={t("coverLetter.match.baseStory")}
+          chips={stories}
+          picked={picked ? [picked] : []}
+          onChange={([baseStory]) => onChange({ baseStory: baseStory ?? null })}
+        />
+      )}
       <TextBox
         label={t(chips.length > 0 ? "coverLetter.match.story" : "coverLetter.match.storyNoPick")}
-        hint={t("coverLetter.match.storyHint")}
+        hint={t(stories.length > 0 ? "coverLetter.match.baseHint" : "coverLetter.match.storyHint")}
         rows={6}
         max={COVER_LETTER_LIMITS.happened}
         value={answers.match}
@@ -271,7 +288,8 @@ export function ExtraStep({
   onChange,
   gaps,
   onsite,
-}: StepProps & { gaps: GapHint[]; onsite: boolean }) {
+  hasBase,
+}: StepProps & { gaps: GapHint[]; onsite: boolean; hasBase: boolean }) {
   const t = useT()
   const chips = withPicked(
     gaps.map((g) => ({
@@ -286,6 +304,7 @@ export function ExtraStep({
       <p className="text-sm text-muted-foreground">{t("coverLetter.extra.intro")}</p>
       <TextBox
         label={t("coverLetter.extra.story")}
+        hint={hasBase ? t("coverLetter.extra.baseHint") : undefined}
         rows={4}
         max={COVER_LETTER_LIMITS.happened}
         value={answers.extra}

@@ -4,7 +4,14 @@
  *
  * Relative imports only: the MCP server may load this outside Vite.
  */
-import { COVER_LETTER_LIMITS, DRAW_ON_GROUPS, type DrawOn } from "./cover-letter";
+import {
+  baseLetterFor,
+  COVER_LETTER_LIMITS,
+  DRAW_ON_GROUPS,
+  type BaseLetter,
+  type DrawOn,
+  type JobBaseLetter,
+} from "./cover-letter";
 import type { Profile } from "./db/profile.server";
 import { matchJob } from "./job-match";
 
@@ -37,21 +44,41 @@ function itemsOf(resume: Profile): Record<keyof DrawOn, Item[]> {
   };
 }
 
+/** One pattern per keyword the posting and resume share. */
+function sharedTerms(resume: Profile, posting: string): RegExp[] {
+  return (matchJob(resume, posting)?.matched ?? []).map(
+    (k) => new RegExp(`(?<![a-z0-9])${k.term.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![a-z0-9])`),
+  );
+}
+
+const hits = (terms: RegExp[], text: string) => terms.filter((t) => t.test(text.toLowerCase())).length;
+
+/** The base letter for one job, its stories ordered closest to the posting first. */
+export function baseLetterForJob(
+  base: BaseLetter,
+  job: { company: string; role: string },
+  resume: Profile,
+  posting: string,
+): JobBaseLetter {
+  const filled = baseLetterFor(base, job.company, job.role);
+  const terms = sharedTerms(resume, posting);
+  const score = (s: { label: string; text: string }) => hits(terms, `${s.label}\n${s.text}`);
+  return { ...filled, stories: [...filled.stories].sort((a, b) => score(b) - score(a)) };
+}
+
 /** How many of each to preselect: enough to support a one-page letter. */
 const SUGGESTED: Record<keyof DrawOn, number> = { roles: 2, projects: 1, education: 1, skills: 6, other: 1 };
 
 /** Everything the resume offers, and what to preselect for the posting. */
 export function drawOnFor(resume: Profile, posting: string): { options: DrawOn; suggested: DrawOn } {
   const items = itemsOf(resume);
-  const terms = (matchJob(resume, posting)?.matched ?? []).map(
-    (k) => new RegExp(`(?<![a-z0-9])${k.term.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![a-z0-9])`),
-  );
+  const terms = sharedTerms(resume, posting);
   const options = {} as DrawOn;
   const suggested = {} as DrawOn;
   for (const group of DRAW_ON_GROUPS) {
     options[group] = [...new Set(items[group].map((i) => i.label))];
     const scored = items[group]
-      .map((i) => ({ label: i.label, score: terms.filter((t) => t.test(i.text)).length }))
+      .map((i) => ({ label: i.label, score: hits(terms, i.text) }))
       .filter((i) => i.score > 0)
       .sort((a, b) => b.score - a.score);
     suggested[group] = [...new Set(scored.map((i) => i.label))].slice(0, SUGGESTED[group]);

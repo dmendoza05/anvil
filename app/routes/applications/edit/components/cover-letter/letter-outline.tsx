@@ -1,4 +1,4 @@
-import { recipientParts, type AboutYou, type CoverLetterAnswers } from "~/lib/cover-letter"
+import { recipientParts, type AboutYou, pickedStory, secondStory, type CoverLetterAnswers, type JobBaseLetter } from "~/lib/cover-letter"
 import { useT, type MessageKey } from "~/lib/i18n"
 import type { OutlinePart } from "./steps"
 
@@ -18,11 +18,13 @@ const PARTS: { id: OutlinePart; label: MessageKey }[] = [
 export function LetterOutline({
   answers,
   aboutYou,
+  baseLetter,
   active,
   name,
 }: {
   answers: CoverLetterAnswers
   aboutYou: AboutYou | null
+  baseLetter: JobBaseLetter | null
   /** The parts the current step feeds. */
   active: OutlinePart[]
   /** The sender's name, for the sign-off. */
@@ -32,6 +34,8 @@ export function LetterOutline({
   const join = (...parts: (string | null | undefined | false)[]) => parts.filter(Boolean).join(" · ")
   // Each part's lines, empty ones dropped.
   const lines = (...all: (string | null | undefined)[]) => all.filter((l): l is string => Boolean(l))
+
+  const fromBase = (text: string | null | undefined) => text && t("coverLetter.outline.fromBase", { text })
 
   const text: Record<OutlinePart, string[]> = {
     voice: lines(
@@ -46,9 +50,9 @@ export function LetterOutline({
         answers.foundStory,
       ),
     ),
-    match: lines(answers.match ?? answers.proofStory),
+    match: lines(answers.match ?? answers.proofStory ?? fromBase(pickedStory(baseLetter, answers.baseStory)?.text)),
     extra: lines(
-      answers.extra,
+      answers.extra ?? (answers.bringStory ? null : fromBase(secondStory(baseLetter, answers.baseStory)?.text)),
       join(
         !answers.extra && answers.bringStory,
         ...answers.gaps,

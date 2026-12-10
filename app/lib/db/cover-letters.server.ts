@@ -4,6 +4,8 @@ import { getDb, transaction } from "./client.server";
 import { ValidationError } from "./validate.server";
 import {
   aboutYouSchema,
+  baseLetterSchema,
+  type BaseLetter,
   COVER_LETTER_LIMITS,
   coverLetterAnswersSchema,
   EMPTY_ANSWERS,
@@ -141,10 +143,32 @@ export function clearCoverLetter(id: number): boolean {
 
 /** The About you answers, or null if the user hasn't given them yet. */
 export function getAboutYou(): AboutYou | null {
+  moveBaseIntro();
   const row = getDb().prepare("SELECT data FROM about_you WHERE id = 1").get() as { data: string } | undefined;
   if (!row) return null;
   const parsed = aboutYouSchema.safeParse(JSON.parse(row.data));
   return parsed.success ? parsed.data : null;
+}
+
+/**
+ * The base letter used to hold an introduction. It's now part of the writing
+ * sample, added after any text already there; moved once, then dropped from
+ * the base letter.
+ */
+function moveBaseIntro() {
+  const db = getDb();
+  const row = db.prepare("SELECT value FROM app_settings WHERE key = 'base_cover_letter'").get() as
+    | { value: string }
+    | undefined;
+  const raw = row && (JSON.parse(row.value) as { intro?: unknown });
+  if (!raw || typeof raw.intro !== "string" || !raw.intro.trim()) return;
+  const about = db.prepare("SELECT data FROM about_you WHERE id = 1").get() as { data: string } | undefined;
+  const current = about ? aboutYouSchema.safeParse(JSON.parse(about.data)) : null;
+  const base = current?.success ? current.data : aboutYouSchema.parse({});
+  const sample = [base.writingSample, raw.intro.trim()].filter(Boolean).join("\n\n");
+  saveAboutYou({ ...base, writingSample: sample.slice(0, COVER_LETTER_LIMITS.writingSample) });
+  const { intro: _moved, ...rest } = raw;
+  db.prepare("UPDATE app_settings SET value = ? WHERE key = 'base_cover_letter'").run(JSON.stringify(rest));
 }
 
 export function saveAboutYou(input: unknown): AboutYou {
@@ -202,4 +226,26 @@ export function saveCoverLetterHints(id: number, input: unknown): CoverLetterHin
   );
   getDb().prepare("UPDATE applications SET cover_letter_hints = ? WHERE id = ?").run(JSON.stringify(hints), id);
   return hints;
+}
+
+export function getBaseLetter(): BaseLetter | null {
+  const row = getDb().prepare("SELECT value FROM app_settings WHERE key = 'base_cover_letter'").get() as
+    | { value: string }
+    | undefined;
+  if (!row) return null;
+  const parsed = baseLetterSchema.safeParse(JSON.parse(row.value));
+  return parsed.success ? parsed.data : null;
+}
+
+/** Saves the parts given, keeping the rest. */
+export function saveBaseLetter(patch: object): BaseLetter {
+  moveBaseIntro(); // before the save drops it
+  const base = parse(baseLetterSchema, { ...getBaseLetter(), ...patch }, "base letter");
+  getDb()
+    .prepare(
+      `INSERT INTO app_settings (key, value) VALUES ('base_cover_letter', ?)
+       ON CONFLICT (key) DO UPDATE SET value = excluded.value`,
+    )
+    .run(JSON.stringify(base));
+  return base;
 }

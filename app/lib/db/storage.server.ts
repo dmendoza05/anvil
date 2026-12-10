@@ -151,7 +151,7 @@ export function deleteAllData() {
       DELETE FROM resume_import;
       DELETE FROM skill_notes;
       DELETE FROM profile_activity;
-      DELETE FROM app_settings WHERE key = 'target_role';
+      DELETE FROM app_settings WHERE key IN ('target_role', 'base_cover_letter');
       DELETE FROM about_you;
     `);
     db.exec("COMMIT");

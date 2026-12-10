@@ -2,7 +2,7 @@ import { useEffect, useState } from "react"
 import { useFetcher } from "react-router"
 import { IconPencil } from "@tabler/icons-react"
 
-import { CollapsibleSection } from "~/routes/resume/components/collapsible-section"
+import { CollapsibleSection } from "~/components/collapsible-section"
 import { Field } from "~/components/resume-section/entry-card"
 import { Button } from "~/components/ui/button"
 import { Input } from "~/components/ui/input"

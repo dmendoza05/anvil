@@ -21,7 +21,7 @@ import { jobPostingText } from "./job-posting";
 import { resumeLinesOf } from "./cover-letter-copy-check";
 import { findBulletsMissingNumbers, undeclaredNumbers, type DeclaredNumber } from "./resume-numbers";
 import { checkCoverLetter, type LetterContext } from "./cover-letter-check";
-import { generatedLetterSchema } from "./cover-letter";
+import { baseLetterFor, generatedLetterSchema } from "./cover-letter";
 import { coverLetterHintsSchema } from "./cover-letter-hints";
 
 // ---------- schemas (what the model sees as each tool's parameters) ----------
@@ -525,7 +525,7 @@ export const ANVIL_TOOLS = {
   get_cover_letter: tool({
     title: "Get cover letter",
     description:
-      "Read what you need to write an application's cover letter: the user's answers to Anvil's cover-letter questionnaire for this job, grouped by SKILL.md's template: for the opening, how they came across the company and the parts of the job they care about (foundVia, foundStory, roleParts, roleWhy) and a referral; for body paragraph 1, `need`, the requirement they chose to answer (null: the posting's primary one), and `match`, a time they did it, in their own words (null if they didn't say); for body paragraph 2, `extra`, what they want the reader to know that the resume doesn't say (null if nothing), the gaps to address and how (gaps, gapsHow) and on-site work (onsite); and the recipient. `drawOn` names the resume roles, projects, education, skills and other entries they picked for the letter to lean on (null: not chosen). Also their About you answers (writingSample: a few sentences they wrote, to match their style; whyNow and whyNowNote: why they're looking now, for SKILL.md's career-change and overqualified scenarios only; avoidWords: words never to use), and the current letter if there is one. Answers saved by older questionnaires may also hold proofStory, proofDetail, bring, bringStory or voiceSample, and an older About you a story: use them as the user's words too. The answers and About you are facts from the user, like the profile. Read the job description and tailored resume with get_application.",
+      "Read what you need to write an application's cover letter: the user's answers to Anvil's cover-letter questionnaire for this job, grouped by SKILL.md's template: for the opening, how they came across the company and the parts of the job they care about (foundVia, foundStory, roleParts, roleWhy) and a referral; for body paragraph 1, `need`, the requirement they chose to answer (null: the posting's primary one), and `match`, a time they did it, in their own words (null if they didn't say); for body paragraph 2, `extra`, what they want the reader to know that the resume doesn't say (null if nothing), the gaps to address and how (gaps, gapsHow) and on-site work (onsite); and the recipient. `drawOn` names the resume roles, projects, education, skills and other entries they picked for the letter to lean on (null: not chosen). Also their About you answers (writingSample: a few sentences they wrote, to match their style, sometimes introducing themselves, which may shape the opening hook but is never copied; whyNow and whyNowNote: why they're looking now, for SKILL.md's career-change and overqualified scenarios only; avoidWords: words never to use), their base letter (`baseLetter`: what they wrote once for any job, with this company and role filled in: stories (their achievements); null if none) and the current letter if there is one. Answers saved by older questionnaires may also hold proofStory, proofDetail, bring, bringStory or voiceSample, and an older About you a story: use them as the user's words too. The answers and About you are facts from the user, like the profile. Read the job description and tailored resume with get_application.",
     input: { id },
     annotations: { readOnlyHint: true },
     run: ({ id }) => {
@@ -536,7 +536,9 @@ export const ANVIL_TOOLS = {
         letter: null,
       };
       const aboutYou = db.getAboutYou();
+      const base = db.getBaseLetter();
       return {
+        baseLetter: base && baseLetterFor(base, app.company, app.role),
         application: { id: app.id, company: app.company, role: app.role },
         answers: answers ?? { message: "The user hasn't answered the cover-letter wizard for this job." },
         aboutYou: aboutYou ?? { message: "The user hasn't filled in About you yet." },

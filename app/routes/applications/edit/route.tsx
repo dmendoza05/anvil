@@ -27,6 +27,7 @@ import {
   clearTailoredResume,
   deleteApplication,
   getAboutYou,
+  getBaseLetter,
   getCoverLetterHints,
   getApplication,
   getProfile,
@@ -49,7 +50,7 @@ import { jobPostingText } from "~/lib/job-posting"
 import { guessApproach } from "~/lib/cover-letter-guess"
 import { asksOnsite, postingRequirements } from "~/lib/cover-letter-hints"
 import { draftCoverLetter } from "~/lib/cover-letter-template"
-import { drawOnFor } from "~/lib/cover-letter-draw-on"
+import { baseLetterForJob, drawOnFor } from "~/lib/cover-letter-draw-on"
 
 /**
  * One page per job application: its tailored resume (with a live preview and a
@@ -82,6 +83,7 @@ export async function loader({ params, request }: Route.LoaderArgs) {
   // The cover letter works from the tailored resume when there is one.
   const letterResume = resume ?? profile
   const aboutYou = getAboutYou()
+  const base = getBaseLetter()
 
   return {
     application,
@@ -111,6 +113,7 @@ export async function loader({ params, request }: Route.LoaderArgs) {
         ? {
             saved: coverLetter,
             aboutYou,
+            baseLetter: base && letterResume && baseLetterForJob(base, app, letterResume, posting),
             drawOn: drawOnFor(letterResume, posting),
             /** Chips for the questions: the agent's if it saved some for this posting, else rule-based. */
             hints: getCoverLetterHints(app.id),
@@ -190,6 +193,7 @@ export async function action({ params, request }: Route.ActionArgs) {
           const posting = jobPostingText(app)
           if (!profile || !posting) throw new ValidationError("Add your profile and the job description first.")
           const score = matchJob(profile, posting)?.score ?? null
+          const base = getBaseLetter()
           saveGeneratedCoverLetter(
             id,
             draftCoverLetter({
@@ -197,6 +201,7 @@ export async function action({ params, request }: Route.ActionArgs) {
               company: app.company,
               role: app.role,
               answers: saved.answers,
+              base: base && baseLetterForJob(base, app, profile, posting),
               approach: guessApproach(posting, saved.answers, score),
             }),
           )

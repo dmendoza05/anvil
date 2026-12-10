@@ -28,6 +28,7 @@ export const COVER_LETTER_LIMITS = {
   happened: 2000,
   /** A resume line picked as proof: as long as a project description can be. */
   bullet: 2000,
+  maxStories: 10,
   maxAvoidWords: 20,
   avoidWord: 40,
   talkingPoint: 400,
@@ -112,6 +113,127 @@ export const aboutYouSchema = z.object({
   story: optionalText(COVER_LETTER_LIMITS.story),
 });
 
+const asSentence = (part: string) => (/[.!?。！？]$/.test(part) ? part : `${part}.`);
+
+/** Where an achievement happened: how it's listed, and how a sentence starts ("At Globex"). */
+const placeSchema = z.object({
+  label: text(COVER_LETTER_LIMITS.shortAnswer),
+  lead: text(COVER_LETTER_LIMITS.shortAnswer),
+});
+export type Place = z.infer<typeof placeSchema>;
+
+/**
+ * An achievement to reuse (the app's name for what the code calls a story):
+ * SKILL.md's "[Your Exact Experience] + [Specific Result]". The need it answers
+ * comes from each posting.
+ */
+export const storySchema = z.preprocess(
+  (raw) => {
+    // Earlier entries asked for the problem, and called the result what changed.
+    const old = raw as {
+      id?: string;
+      title?: string | null;
+      problem?: string | null;
+      did?: string;
+      changed?: string | null;
+      result?: string | null;
+    } | null;
+    if (!old) return raw;
+    // Achievements used to be required to have a name, and jobs picked them by it: it's their id.
+    const withId = old.id || !old.title ? old : { ...old, id: old.title };
+    if (old.problem === undefined && old.changed === undefined) return withId;
+    const did = [old.problem && asSentence(old.problem), old.did]
+      .filter(Boolean)
+      .join(" ")
+      .slice(0, COVER_LETTER_LIMITS.story);
+    return { ...withId, did, result: old.result ?? old.changed };
+  },
+  z.object({
+    /** What a job's pick (answers.baseStory) points to; stays when the achievement is reworded. */
+    id: text(COVER_LETTER_LIMITS.shortAnswer),
+    /** An optional short name; without one, the achievement goes by its first words. */
+    title: optionalText(COVER_LETTER_LIMITS.shortAnswer),
+    where: placeSchema.nullable().default(null),
+    did: text(COVER_LETTER_LIMITS.story),
+    result: optionalText(COVER_LETTER_LIMITS.story),
+  }),
+);
+export type Story = z.infer<typeof storySchema>;
+
+/** How an achievement is listed: its name, else the first words of what the user did. */
+export function storyLabel(story: { title: string | null; did: string }): string {
+  if (story.title) return story.title;
+  const words = story.did.trim().split(/\s+/);
+  const start = words.slice(0, 6).join(" ").replace(/[.,;:!?]+$/, "");
+  return words.length > 6 || start.length < story.did.trim().replace(/[.!?]+$/, "").length ? `${start}…` : start;
+}
+
+/** The achievement as sentences, starting with where it happened when that reads well. */
+export function storyText(story: Story): string {
+  // "At Globex, I built…" works; "At Globex, Built…" doesn't, so only before "I".
+  const did = story.where && /^I\b/.test(story.did) ? `${story.where.lead}, ${story.did}` : story.did;
+  return [did, story.result]
+    .filter((part): part is string => Boolean(part))
+    .map(asSentence)
+    .join(" ");
+}
+
+const baseLetterObject = z.object({
+  stories: z
+    .array(storySchema)
+    .max(COVER_LETTER_LIMITS.maxStories)
+    .refine((all) => new Set(all.map((s) => s.id)).size === all.length, "Each achievement needs its own id.")
+    .refine((all) => {
+      const named = all.flatMap((s) => (s.title ? [s.title] : []));
+      return new Set(named).size === named.length;
+    }, "Give each achievement a different name.")
+    .default([]),
+});
+
+/**
+ * The base letter, written once on the Cover letter page: parts any job's
+ * letter can start from. Why this company stays out, so it's never reused.
+ * "[company]" and "[role]" stand for the job's.
+ */
+export const baseLetterSchema = z.preprocess((raw) => {
+  // The first version held a single story as text.
+  const old = raw as { story?: unknown; stories?: unknown } | null;
+  if (!old || typeof old.story !== "string" || old.stories) return raw;
+  return { ...old, stories: [{ id: "first", title: null, did: old.story.slice(0, COVER_LETTER_LIMITS.story) }] };
+}, baseLetterObject);
+export type BaseLetter = z.infer<typeof baseLetterSchema>;
+export const EMPTY_BASE_LETTER: BaseLetter = baseLetterSchema.parse({});
+
+/** The base letter as one job sees it: blanks filled, each story as text. */
+export type JobBaseLetter = Omit<BaseLetter, "stories"> & {
+  /** `label` is how it's listed (storyLabel), `where` the place's label. */
+  stories: { id: string; label: string; where: string | null; text: string }[];
+};
+
+export function baseLetterFor(base: BaseLetter, company: string, role: string): JobBaseLetter {
+  const fill = (v: string) => v.replace(/\[company\]/gi, () => company).replace(/\[role\]/gi, () => role);
+  return {
+    ...base,
+    stories: base.stories.map((s) => ({
+      id: s.id,
+      label: fill(storyLabel(s)),
+      where: s.where?.label ?? null,
+      text: fill(storyText(s)),
+    })),
+  };
+}
+
+/** The story for a job: the one picked, else the first (put the closest match first). */
+export function pickedStory(base: JobBaseLetter | null | undefined, id: string | null) {
+  return base?.stories.find((s) => s.id === id) ?? base?.stories[0] ?? null;
+}
+
+/** The story for the second body paragraph: the next one after the picked story. */
+export function secondStory(base: JobBaseLetter | null | undefined, id: string | null) {
+  const first = pickedStory(base, id);
+  return base?.stories.find((s) => s !== first) ?? null;
+}
+
 const approachFields = {
   industry: z.enum(keys(INDUSTRIES)),
   /** null: neither fits (or the posting doesn't say). */
@@ -155,6 +277,8 @@ const answersObject = z.object({
   need: optionalText(COVER_LETTER_LIMITS.shortAnswer),
   /** A time they did what `need` asks for, in their own words; null: take a point from the resume. */
   match: optionalText(COVER_LETTER_LIMITS.happened),
+  /** The base letter story to use, by title; null: the closest to the posting. */
+  baseStory: optionalText(COVER_LETTER_LIMITS.shortAnswer),
   // 3. What else you bring: body paragraph 2, another story, the gaps and on-site work
   /** What they should know that the resume doesn't say, in their own words. */
   extra: optionalText(COVER_LETTER_LIMITS.happened),

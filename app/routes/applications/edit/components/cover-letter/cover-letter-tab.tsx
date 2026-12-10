@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react"
-import { useFetcher } from "react-router"
+import { Link, useFetcher } from "react-router"
 
 import { aboutIsEmpty, AboutYouFields, EMPTY_ABOUT_YOU } from "~/components/about-you-form"
 import { Button } from "~/components/ui/button"
-import { EMPTY_ANSWERS, type AboutYou, type CoverLetter, type CoverLetterAnswers, type DrawOn } from "~/lib/cover-letter"
+import { EMPTY_ANSWERS, type AboutYou, type CoverLetter, type CoverLetterAnswers, type DrawOn, type JobBaseLetter, pickedStory } from "~/lib/cover-letter"
 import type { CoverLetterHints } from "~/lib/cover-letter-hints"
 import type { Profile } from "~/lib/db/profile.server"
 import { useT } from "~/lib/i18n"
@@ -21,6 +21,8 @@ import { DrawOnStep, ExtraStep, MatchStep, WhoFor, WhyStep } from "./wizard-step
 export type CoverLetterSetup = {
   saved: CoverLetter | null
   aboutYou: AboutYou | null
+  /** The base letter, with this job's company and role filled in. */
+  baseLetter: JobBaseLetter | null
   /** The posting's requirements: what body paragraph 1 can answer. */
   requirements: string[]
   /** The resume facts to pick from, and the ones preselected for this posting. */
@@ -224,7 +226,12 @@ export function CoverLetterTab({
 
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-xs text-muted-foreground lg:text-end">{t("coverLetter.intro")}</p>
+      <p className="text-xs text-muted-foreground lg:text-end">
+        {t("coverLetter.intro")}{" "}
+        <Link to="/cover-letter" className="font-medium text-foreground underline underline-offset-4">
+          {t(setup.baseLetter ? "coverLetter.base.editBase" : "coverLetter.base.write")}
+        </Link>
+      </p>
       <nav ref={navRef} aria-label={t("coverLetter.stepsLabel")}>
         <ol
           className="grid gap-2"
@@ -304,6 +311,11 @@ export function CoverLetterTab({
               answers={answers}
               onChange={change}
               requirements={setup.requirements}
+              stories={
+                setup.baseLetter?.stories.map((s) => ({ value: s.id, label: s.where ? `${s.where}: ${s.label}` : s.label })) ??
+                []
+              }
+              picked={pickedStory(setup.baseLetter, answers.baseStory)?.id ?? null}
               duties={setup.hints?.duties ?? []}
             />
           )}
@@ -313,6 +325,7 @@ export function CoverLetterTab({
               onChange={change}
               gaps={setup.hints?.gaps ?? []}
               onsite={setup.onsite}
+              hasBase={(setup.baseLetter?.stories.length ?? 0) > 1}
             />
           )}
           {step === "write" && <WhoFor answers={answers} onChange={change} />}
@@ -327,7 +340,7 @@ export function CoverLetterTab({
               activeJobId={setup.agentJobId}
               saveAnswers={save}
               missingGaps={unaddressedGaps(checkContext.gaps)}
-              thin={thinParts(answers)}
+              thin={thinParts(answers, setup.baseLetter)}
               onGoTo={goTo}
             />
           )}
@@ -375,6 +388,7 @@ export function CoverLetterTab({
           <LetterOutline
             answers={answers}
             aboutYou={about}
+            baseLetter={setup.baseLetter}
             active={current.feeds}
             name={setup.sender.name}
           />
