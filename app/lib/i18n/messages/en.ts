@@ -565,6 +565,8 @@ export const en = {
         again: "Draft again with {name}",
         stale: "Some parts are out of date or missing. Drafting again updates them and keeps your edits.",
         needsStory: "Add an achievement to draft your letter with AI.",
+        noAgent: "Without AI, each job's letter uses your achievements as you wrote them. To draft this letter with AI, set up Claude Code or an AI provider.",
+        openSettings: "Open Settings",
         keepsEdits: "Drafting again rewrites the parts you haven't edited.",
         sample: "Pick which achievement each body paragraph shows. Each job's letter uses the two that fit it best.",
         edited: "Edited by you",

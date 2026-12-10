@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { Link } from "react-router"
 
 import { AskClaudeButton, useCanRunAgent } from "~/components/claude-run"
 import { ExportButtons } from "~/components/cover-letter-export/export-buttons"
@@ -170,6 +171,14 @@ export function BaseLetterPreview({
           {name}
         </p>
       </div>
+      {!canRun && base.stories.length > 0 && (
+        <p className="text-sm text-muted-foreground">
+          {t("coverLetter.base.draft.noAgent")}{" "}
+          <Link to="/settings" className="font-medium text-foreground underline underline-offset-4">
+            {t("coverLetter.base.draft.openSettings")}
+          </Link>
+        </p>
+      )}
       {canRun && (
         <div className="flex flex-col gap-2">
           {behind && <p className="text-sm text-muted-foreground">{t("coverLetter.base.draft.stale")}</p>}

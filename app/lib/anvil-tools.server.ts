@@ -19,6 +19,7 @@ import { numbersRule } from "./claude-prompts";
 import { analyzeJob } from "./job-analysis";
 import { jobPostingText } from "./job-posting";
 import { resumeLinesOf } from "./cover-letter-copy-check";
+import { baseLetterForJob } from "./cover-letter-draw-on";
 import { findBulletsMissingNumbers, undeclaredNumbers, type DeclaredNumber } from "./resume-numbers";
 import { checkCoverLetter, draftPieceProblems, type LetterContext } from "./cover-letter-check";
 import { baseLetterFor, COVER_LETTER_LIMITS, generatedLetterSchema } from "./cover-letter";
@@ -530,7 +531,7 @@ export const ANVIL_TOOLS = {
   get_cover_letter: tool({
     title: "Get cover letter",
     description:
-      "Read what you need to write an application's cover letter: the user's answers to Anvil's cover-letter questionnaire for this job, grouped by SKILL.md's template: for the opening, how they came across the company and the parts of the job they care about (foundVia, foundStory, roleParts, roleWhy) and a referral; for body paragraph 1, `need`, the requirement they chose to answer (null: the posting's primary one), and `match`, a time they did it, in their own words (null if they didn't say); for body paragraph 2, `secondBaseStory`, the base-letter story they picked for it (null: the next best fit), `extra`, what they want the reader to know that the resume doesn't say (null if nothing), the gaps to address and how (gaps, gapsHow) and on-site work (onsite); and the recipient. `drawOn` names the resume roles, projects, education, skills and other entries they picked for the letter to lean on (null: not chosen). Also their About you answers (writingSample: a few sentences they wrote, to match their style, sometimes introducing themselves, which may shape the opening hook but is never copied; voice: traits of their style, which they confirmed, to follow; polish: how far to lift the sample's style (sample: stay close; polished: tidied up, full sentences, no slang; professional: their word choices in a standard business tone); avoidWords: words never to use), their base letter (`baseLetter`: what they wrote once for any job, with this company and role filled in: stories (their achievements, each with `paragraph`, its drafted base-letter paragraph, or null) and `frame` (the drafted opening, closing and extra body 2, each null if not drafted); null if none) and the current letter if there is one. Answers saved by older questionnaires may also hold proofStory, proofDetail, bring, bringStory or voiceSample, and an older About you a story: use them as the user's words too. The answers and About you are facts from the user, like the profile. Read the job description and tailored resume with get_application.",
+      "Read what you need to write an application's cover letter: the user's answers to Anvil's cover-letter questionnaire for this job, grouped by SKILL.md's template: for the opening, how they came across the company and the parts of the job they care about (foundVia, foundStory, roleParts, roleWhy) and a referral; for body paragraph 1, `need`, the requirement they chose to answer (null: the posting's primary one), and `match`, a time they did it, in their own words (null if they didn't say); for body paragraph 2, `secondBaseStory`, the base-letter story they picked for it (null: the first story other than body 1's), `extra`, what they want the reader to know that the resume doesn't say (null if nothing), the gaps to address and how (gaps, gapsHow) and on-site work (onsite); and the recipient. `drawOn` names the resume roles, projects, education, skills and other entries they picked for the letter to lean on (null: not chosen). Also their About you answers (writingSample: a few sentences they wrote, to match their style, sometimes introducing themselves, which may shape the opening hook but is never copied; voice: traits of their style, which they confirmed, to follow; polish: how far to lift the sample's style (sample: stay close; polished: tidied up, full sentences, no slang; professional: their word choices in a standard business tone); avoidWords: words never to use), their base letter (`baseLetter`: what they wrote once for any job, with this company and role filled in: stories (their achievements, ordered closest to this posting first, each with `paragraph`, its drafted base-letter paragraph, or null) and `frame` (the drafted opening, closing and extra body 2, each null if not drafted); null if none) and the current letter if there is one. Answers saved by older questionnaires may also hold proofStory, proofDetail, bring, bringStory or voiceSample, and an older About you a story: use them as the user's words too. The answers and About you are facts from the user, like the profile. Read the job description and tailored resume with get_application.",
     input: { id },
     annotations: { readOnlyHint: true },
     run: ({ id }) => {
@@ -542,8 +543,15 @@ export const ANVIL_TOOLS = {
       };
       const aboutYou = db.getAboutYou();
       const base = db.getBaseLetter();
+      // Ranked like the Cover letter tab ranks them, so a blank pick means what the user saw there.
+      const letterResume = app.resume ?? db.getProfile();
+      const posting = jobPostingText(app);
       return {
-        baseLetter: base && baseLetterFor(base, app.company, app.role),
+        baseLetter:
+          base &&
+          (letterResume && posting
+            ? baseLetterForJob(base, app, letterResume, posting)
+            : baseLetterFor(base, app.company, app.role)),
         application: { id: app.id, company: app.company, role: app.role },
         answers: answers ?? { message: "The user hasn't answered the cover-letter wizard for this job." },
         aboutYou: aboutYou ?? { message: "The user hasn't filled in About you yet." },

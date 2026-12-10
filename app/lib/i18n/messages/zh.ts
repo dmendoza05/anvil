@@ -543,6 +543,8 @@ export const zh: Messages = {
         again: "用 {name} 重新起草",
         stale: "部分内容已过时或缺失。重新起草会更新这些内容，并保留你的修改。",
         needsStory: "添加一项成就，即可用 AI 起草求职信。",
+        noAgent: "没有 AI 时，每个职位的求职信会按你写的原样使用你的成就。要用 AI 起草这封信，请设置 Claude Code 或 AI 服务商。",
+        openSettings: "打开设置",
         keepsEdits: "重新起草会改写你未编辑的部分。",
         sample: "选择每个正文段落展示哪项成就。每个职位的求职信会使用最匹配的两项。",
         edited: "已由你编辑",

@@ -574,6 +574,8 @@ export const es: Messages = {
         again: "Redactar otra vez con {name}",
         stale: "Algunas partes están desactualizadas o faltan. Redactar de nuevo las actualiza y conserva tus cambios.",
         needsStory: "Agrega un logro para redactar tu carta con IA.",
+        noAgent: "Sin IA, la carta de cada empleo usa tus logros tal como los escribiste. Para redactar esta carta con IA, configura Claude Code o un proveedor de IA.",
+        openSettings: "Abrir Configuración",
         keepsEdits: "Redactar de nuevo reescribe las partes que no editaste.",
         sample: "Elige qué logro muestra cada párrafo del cuerpo. La carta de cada empleo usa los dos que mejor encajan.",
         edited: "Editado por ti",

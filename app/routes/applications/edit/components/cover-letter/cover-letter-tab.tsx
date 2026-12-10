@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import { Link, useFetcher } from "react-router"
 
 import { aboutIsEmpty, AboutYouFields, EMPTY_ABOUT_YOU } from "~/components/about-you-form"
+import { useCanRunAgent } from "~/components/claude-run"
 import { Button } from "~/components/ui/button"
 import { EMPTY_ANSWERS, type AboutYou, type CoverLetter, type CoverLetterAnswers, type DrawOn, type JobBaseLetter, type BaseDraftState, pickedStory, secondStory } from "~/lib/cover-letter"
 import type { CoverLetterHints } from "~/lib/cover-letter-hints"
@@ -73,6 +74,8 @@ export function CoverLetterTab({
   active: boolean
 }) {
   const t = useT()
+  // Without AI there's no base draft to make: each letter uses the achievements as written.
+  const canRun = useCanRunAgent()
   const applicationPath = `/applications/${applicationId}/edit`
   const [answers, setAnswers] = useState<CoverLetterAnswers>(() =>
     setup.saved ? withDefaults(setup.saved.answers, setup) : firstAnswers(setup),
@@ -80,7 +83,7 @@ export function CoverLetterTab({
   const [about, setAbout] = useState<AboutYou>(setup.aboutYou ?? EMPTY_ABOUT_YOU)
   // Fixed for this visit: About you stays in the list once it's been answered here.
   const [steps] = useState(() => stepsFor(setup.aboutYou !== null))
-  const [step, setStep] = useState<StepId>(() => firstStep(setup.aboutYou, answers))
+  const [step, setStep] = useState<StepId>(() => firstStep(setup.aboutYou, answers, setup.baseLetter))
   const [furthest, setFurthest] = useState(() => steps.findIndex((s) => s.id === step))
   const [showLetter, setShowLetter] = useState(Boolean(setup.saved?.letter))
   // After moving to another step, scroll back to the step bar.
@@ -199,7 +202,7 @@ export function CoverLetterTab({
       setAnswers(fresh)
       // Nothing to save until they change something.
       sent.current.answers = JSON.stringify(fresh)
-      setStep(firstStep(setup.aboutYou, fresh))
+      setStep(firstStep(setup.aboutYou, fresh, setup.baseLetter))
       setFurthest(0)
       setShowLetter(false)
     }
@@ -239,7 +242,7 @@ export function CoverLetterTab({
           {t(setup.baseLetter ? "coverLetter.base.editBase" : "coverLetter.base.write")}
         </Link>
       </p>
-      {(setup.baseDraft === "none" || setup.baseDraft === "behind") && (
+      {canRun && (setup.baseDraft === "none" || setup.baseDraft === "behind") && (
         <p role="note" className="rounded-lg border bg-muted/40 px-3 py-2 text-sm">
           {t(setup.baseDraft === "none" ? "coverLetter.base.tabNoDraft" : "coverLetter.base.tabBehind")}{" "}
           <Link to="/cover-letter" className="font-medium underline underline-offset-4">
@@ -260,8 +263,10 @@ export function CoverLetterTab({
             const answered =
               s.id === "about-you"
                 ? !aboutIsEmpty(about)
-                : // Preselected, so it only counts once they've been there.
-                  stepAnswered(s.id, answers) && (s.id !== "draw-on" || i <= furthest)
+                : // Preselected picks and base letter cover only count once they've been there.
+                  s.id === "draw-on"
+                  ? stepAnswered(s.id, answers, null) && i <= furthest
+                  : stepAnswered(s.id, answers, null) || (i <= furthest && stepAnswered(s.id, answers, setup.baseLetter))
             // Solid once done; hollow for a step passed without answers, so skipped ones stand out.
             const bar = answered
               ? "bg-primary"

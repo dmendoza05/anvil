@@ -576,6 +576,8 @@ export const fr: Messages = {
         again: "Nouveau brouillon avec {name}",
         stale: "Certaines parties ne sont plus à jour ou manquent. Rédiger à nouveau les met à jour et garde vos modifications.",
         needsStory: "Ajoutez une réalisation pour rédiger votre lettre avec l'IA.",
+        noAgent: "Sans IA, la lettre de chaque offre reprend vos réalisations telles que vous les avez écrites. Pour rédiger cette lettre avec l'IA, configurez Claude Code ou un fournisseur d'IA.",
+        openSettings: "Ouvrir les paramètres",
         keepsEdits: "Rédiger à nouveau réécrit les parties que vous n'avez pas modifiées.",
         sample: "Choisissez la réalisation que montre chaque paragraphe. La lettre de chaque poste utilise les deux qui lui conviennent le mieux.",
         edited: "Modifié par vous",
