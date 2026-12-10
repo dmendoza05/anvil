@@ -1,4 +1,4 @@
-import { recipientParts, type AboutYou, pickedStory, secondStory, type CoverLetterAnswers, type JobBaseLetter } from "~/lib/cover-letter"
+import { recipientParts, type AboutYou, pickedStory, secondStory, storyForLetter, type CoverLetterAnswers, type JobBaseLetter } from "~/lib/cover-letter"
 import { useT, type MessageKey } from "~/lib/i18n"
 import type { OutlinePart } from "./steps"
 
@@ -50,9 +50,9 @@ export function LetterOutline({
         answers.foundStory,
       ),
     ),
-    match: lines(answers.match ?? answers.proofStory ?? fromBase(pickedStory(baseLetter, answers.baseStory)?.text)),
+    match: lines(answers.match ?? answers.proofStory ?? fromBase(storyForLetter(pickedStory(baseLetter, answers.baseStory)))),
     extra: lines(
-      answers.extra ?? (answers.bringStory ? null : fromBase(secondStory(baseLetter, answers.baseStory)?.text)),
+      answers.extra ?? (answers.bringStory ? null : fromBase(storyForLetter(secondStory(baseLetter, answers.baseStory, answers.secondBaseStory)) ?? baseLetter?.frame.extra)),
       join(
         !answers.extra && answers.bringStory,
         ...answers.gaps,

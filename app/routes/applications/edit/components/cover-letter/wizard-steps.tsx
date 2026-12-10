@@ -288,8 +288,16 @@ export function ExtraStep({
   onChange,
   gaps,
   onsite,
-  hasBase,
-}: StepProps & { gaps: GapHint[]; onsite: boolean; hasBase: boolean }) {
+  stories,
+  picked,
+}: StepProps & {
+  gaps: GapHint[]
+  onsite: boolean
+  /** The saved achievements other than body 1's, closest to the posting first. */
+  stories: { value: string; label: string }[]
+  /** Body 2's achievement: the one picked, else the next closest. */
+  picked: string | null
+}) {
   const t = useT()
   const chips = withPicked(
     gaps.map((g) => ({
@@ -302,9 +310,18 @@ export function ExtraStep({
   return (
     <div className="flex flex-col gap-6">
       <p className="text-sm text-muted-foreground">{t("coverLetter.extra.intro")}</p>
+      {stories.length > 0 && (
+        <ChipGroup
+          single
+          label={t("coverLetter.extra.secondStory")}
+          chips={stories}
+          picked={picked ? [picked] : []}
+          onChange={([secondBaseStory]) => onChange({ secondBaseStory: secondBaseStory ?? null })}
+        />
+      )}
       <TextBox
         label={t("coverLetter.extra.story")}
-        hint={hasBase ? t("coverLetter.extra.baseHint") : undefined}
+        hint={stories.length > 0 ? t("coverLetter.extra.baseHint") : undefined}
         rows={4}
         max={COVER_LETTER_LIMITS.happened}
         value={answers.extra}

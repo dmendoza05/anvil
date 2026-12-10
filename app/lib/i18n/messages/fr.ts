@@ -657,9 +657,10 @@ export const fr: Messages = {
       storyHint: "Donnez un exemple : ce que vous avez fait et le résultat.",
     },
     extra: {
-      baseHint: "Laissez vide pour utiliser une autre réalisation enregistrée.",
+      baseHint: "Laissez vide pour utiliser la réalisation choisie ci-dessus.",
       intro: "Ajoutez ce qu'ils devraient aussi savoir et traitez les lacunes.",
       story: "Que devraient-ils savoir que votre CV ne dit pas ?",
+      secondStory: "Quelle autre réalisation doivent-ils voir ?",
     },
     gaps: {
       question: "L'offre demande ceci. Voulez-vous en aborder ?",

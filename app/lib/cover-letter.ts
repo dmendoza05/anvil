@@ -279,16 +279,24 @@ export function letterFromDraft(
   ].filter((p): p is string => Boolean(p?.trim()));
 }
 
-/** The base letter as one job sees it: blanks filled, each story as text. */
+/**
+ * The base letter as one job sees it, [company] and [role] filled: each story as text with its
+ * drafted paragraph (null if none yet), and the draft's opening, closing and extra body 2.
+ */
 export type JobBaseLetter = Omit<BaseLetter, "stories" | "draft"> & {
   /** `label` is how it's listed (storyLabel), `where` the place's label. */
-  stories: { id: string; label: string; where: string | null; text: string }[];
+  stories: { id: string; label: string; where: string | null; text: string; paragraph: string | null }[];
+  frame: { opening: string | null; closing: string | null; extra: string | null };
 };
 
 export function baseLetterFor(base: BaseLetter, company: string, role: string): JobBaseLetter {
-  const fill = (v: string) => v.replace(/\[company\]/gi, () => company).replace(/\[role\]/gi, () => role);
-  // Each job's letter is still written from the stories, not the AI draft.
-  const { draft: _draft, ...rest } = base;
+  // "Inc." ending a sentence keeps one period.
+  const fill = (v: string) =>
+    v
+      .replace(/\[company\](\.?)/gi, (_, dot: string) => (company.endsWith(".") ? company : company + dot))
+      .replace(/\[role\]/gi, () => role);
+  const { draft, ...rest } = base;
+  const piece = (p: { text: string } | null | undefined) => (p ? fill(p.text) : null);
   return {
     ...rest,
     stories: base.stories.map((s) => ({
@@ -296,7 +304,9 @@ export function baseLetterFor(base: BaseLetter, company: string, role: string): 
       label: fill(storyLabel(s)),
       where: s.where?.label ?? null,
       text: fill(storyText(s)),
+      paragraph: piece(draft?.paragraphs[s.id]),
     })),
+    frame: { opening: piece(draft?.opening), closing: piece(draft?.closing), extra: piece(draft?.extra) },
   };
 }
 
@@ -305,10 +315,20 @@ export function pickedStory(base: JobBaseLetter | null | undefined, id: string |
   return base?.stories.find((s) => s.id === id) ?? base?.stories[0] ?? null;
 }
 
-/** The story for the second body paragraph: the next one after the picked story. */
-export function secondStory(base: JobBaseLetter | null | undefined, id: string | null) {
+/**
+ * The story for the second body paragraph: the one picked for it (`secondId`), else the next one
+ * after body 1's (the next closest match).
+ */
+export function secondStory(base: JobBaseLetter | null | undefined, id: string | null, secondId: string | null = null) {
   const first = pickedStory(base, id);
-  return base?.stories.find((s) => s !== first) ?? null;
+  return (
+    base?.stories.find((s) => s.id === secondId && s !== first) ?? base?.stories.find((s) => s !== first) ?? null
+  );
+}
+
+/** A story's words for a letter: its drafted paragraph, else its notes. */
+export function storyForLetter(story: { text: string; paragraph: string | null } | null | undefined): string | null {
+  return story ? (story.paragraph ?? story.text) : null;
 }
 
 const approachFields = {
@@ -359,6 +379,8 @@ const answersObject = z.object({
   // 3. What else you bring: body paragraph 2, another story, the gaps and on-site work
   /** What they should know that the resume doesn't say, in their own words. */
   extra: optionalText(COVER_LETTER_LIMITS.happened),
+  /** The base letter story for body 2, by id; null: the next closest to the posting. */
+  secondBaseStory: optionalText(COVER_LETTER_LIMITS.shortAnswer),
   // Older questionnaires: the story and a detail behind the first pick, and what they bring.
   proofStory: optionalText(COVER_LETTER_LIMITS.answer),
   proofDetail: optionalText(COVER_LETTER_LIMITS.answer),

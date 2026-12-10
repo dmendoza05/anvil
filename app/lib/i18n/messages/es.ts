@@ -655,9 +655,10 @@ export const es: Messages = {
       storyHint: "Da un ejemplo: lo que hiciste y el resultado.",
     },
     extra: {
-      baseHint: "Déjalo vacío para usar otro logro guardado.",
+      baseHint: "Déjalo vacío para usar el logro elegido arriba.",
       intro: "Añade algo más que deban saber y aborda las carencias.",
       story: "¿Qué deberían saber que tu currículum no dice?",
+      secondStory: "¿Qué otro logro deberían ver?",
     },
     gaps: {
       question: "La oferta pide esto. ¿Quieres abordar algo?",

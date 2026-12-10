@@ -8,7 +8,7 @@
  * Relative imports only: the MCP server may load this outside Vite.
  */
 import type { Approach, CoverLetterAnswers, GeneratedLetter, JobBaseLetter } from "./cover-letter";
-import { pickedStory, recipientParts, secondStory } from "./cover-letter";
+import { pickedStory, recipientParts, secondStory, storyForLetter } from "./cover-letter";
 import type { Profile } from "./db/profile.server";
 
 type Input = {
@@ -61,12 +61,16 @@ export function draftCoverLetter({ profile, company, role, answers, approach, ba
   } else {
     opening = `${why}${part}`;
   }
+  // Nothing answered about the opening: the base letter's, in the user's words, its blanks to fill.
+  if (base?.frame.opening && !answers.referral && !answers.foundStory && !answers.roleParts[0]) {
+    opening = base.frame.opening;
+  }
 
   const role1 = answers.drawOn?.roles[0];
   const project = answers.drawOn?.projects[0];
   const skills = answers.drawOn?.skills.slice(0, 2).join(" and ");
 
-  const baseStory = pickedStory(base, answers.baseStory)?.text;
+  const baseStory = storyForLetter(pickedStory(base, answers.baseStory));
 
   // ---------- body 1: Direct Match, their need + your exact experience + the result ----------
   const body1 = answers.match
@@ -78,7 +82,11 @@ export function draftCoverLetter({ profile, company, role, answers, approach, ba
         : `[A time ${role1 ? `as ${role1.replace(" · ", " at ")} ` : ""}you met their top requirement: the problem, what you did and what changed.]`;
 
   // ---------- body 2: Broader Value + Gap Handling ----------
-  const extra = answers.extra ? told(answers.extra) : answers.bringStory ? sentence(answers.bringStory) : secondStory(base, answers.baseStory)?.text ?? "";
+  const extra = answers.extra
+    ? told(answers.extra)
+    : answers.bringStory
+      ? sentence(answers.bringStory)
+      : (storyForLetter(secondStory(base, answers.baseStory, answers.secondBaseStory)) ?? base?.frame.extra ?? "");
   const gaps = answers.gaps.length
     ? answers.gapsHow
       ? `On ${answers.gaps.slice(0, 2).join(" and ")}: ${lowerFirst(sentence(answers.gapsHow))}`
@@ -94,7 +102,7 @@ export function draftCoverLetter({ profile, company, role, answers, approach, ba
   const body2 = body2Parts.length ? body2Parts.join(" ") : `[Something they should know that your resume doesn't say${project ? `, such as from ${project}` : ""}.]`;
 
   // ---------- closing: SKILL.md's closing lines ----------
-  const closing = `I'm excited about the opportunity to bring my ${skills || "[specific skill]"} experience to ${company}'s [specific initiative or product]. I'd welcome the chance to discuss how my background in [key area] could contribute to your team's goals. Thank you for considering my application.`;
+  const closing = base?.frame.closing ?? `I'm excited about the opportunity to bring my ${skills || "[specific skill]"} experience to ${company}'s [specific initiative or product]. I'd welcome the chance to discuss how my background in [key area] could contribute to your team's goals. Thank you for considering my application.`;
 
   const { name } = recipientParts(answers.recipient);
   const greeting = name ? `Dear ${name},` : "Dear Hiring Manager,";

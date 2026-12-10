@@ -3,7 +3,7 @@ import { Link, useFetcher } from "react-router"
 
 import { aboutIsEmpty, AboutYouFields, EMPTY_ABOUT_YOU } from "~/components/about-you-form"
 import { Button } from "~/components/ui/button"
-import { EMPTY_ANSWERS, type AboutYou, type CoverLetter, type CoverLetterAnswers, type DrawOn, type JobBaseLetter, pickedStory } from "~/lib/cover-letter"
+import { EMPTY_ANSWERS, type AboutYou, type CoverLetter, type CoverLetterAnswers, type DrawOn, type JobBaseLetter, pickedStory, secondStory } from "~/lib/cover-letter"
 import type { CoverLetterHints } from "~/lib/cover-letter-hints"
 import type { Profile } from "~/lib/db/profile.server"
 import { useT } from "~/lib/i18n"
@@ -325,7 +325,10 @@ export function CoverLetterTab({
               onChange={change}
               gaps={setup.hints?.gaps ?? []}
               onsite={setup.onsite}
-              hasBase={(setup.baseLetter?.stories.length ?? 0) > 1}
+              stories={(setup.baseLetter?.stories ?? [])
+                .filter((s) => s.id !== pickedStory(setup.baseLetter, answers.baseStory)?.id)
+                .map((s) => ({ value: s.id, label: s.where ? `${s.where}: ${s.label}` : s.label }))}
+              picked={secondStory(setup.baseLetter, answers.baseStory, answers.secondBaseStory)?.id ?? null}
             />
           )}
           {step === "write" && <WhoFor answers={answers} onChange={change} />}

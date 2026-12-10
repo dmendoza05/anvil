@@ -646,9 +646,10 @@ export const en = {
       storyHint: "Give one example: what you did and the result.",
     },
     extra: {
-      baseHint: "Leave blank to use another saved achievement.",
+      baseHint: "Leave blank to use the achievement picked above.",
       intro: "Add anything else they should know, and address any gaps.",
       story: "What should they know that your resume doesn't say?",
+      secondStory: "Which other achievement should they see?",
     },
     gaps: {
       question: "The posting asks for these. Address any?",

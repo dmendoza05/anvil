@@ -58,7 +58,11 @@ on one piece starts `cover-letter-base` with that `piece` and what the user want
 (`request`), and releases the user's edit first. With one achievement, body 2 is the `extra` piece:
 the user writes it, or AI drafts it from what they ask (a request is required, since there's
 nothing else to draw from).
-Each job's letter is still written from the achievements, not the draft. Both agents can also read the writing guide for their task: the resume-builder
+Each job's letter starts from the draft (`baseLetterFor` gives each story its `paragraph` and the
+job a `frame`: opening, closing, extra, with [company] and [role] filled). Body 1 is the Match
+step's pick and body 2 the Extra step's (`secondBaseStory`), each preselected by how closely the
+achievement matches the posting; the user's own answers for the job replace them. AI keeps the
+paragraphs nearly word for word and fills their [blanks]; the no-AI template uses them as written. Both agents can also read the writing guide for their task: the resume-builder
 skill, or for cover letters the cover-letter-generator skill.
 
 Cover letters can also be drafted without AI (`app/lib/cover-letter-template.ts`): the

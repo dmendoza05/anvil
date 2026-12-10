@@ -624,9 +624,10 @@ export const zh: Messages = {
       storyHint: "举一个例子：你做了什么，结果如何。",
     },
     extra: {
-      baseHint: "留空则使用另一项已保存的成果。",
+      baseHint: "留空则使用上面选中的成果。",
       intro: "补充其他希望对方了解的内容，并回应差距。",
       story: "有哪些简历里没写、但对方应该知道的事？",
+      secondStory: "还想让他们看到哪项成就？",
     },
     gaps: {
       question: "招聘信息要求这些。要提及哪些吗？",
