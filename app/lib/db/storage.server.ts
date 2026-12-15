@@ -18,6 +18,7 @@ export type StorageStats = {
     applications: number;
     archivedApplications: number;
     tailoredResumes: number;
+    coverLetters: number;
     chats: number;
     chatMessages: number;
     skillNotes: number;
@@ -48,6 +49,7 @@ export function getStorageStats(): StorageStats {
       applications: count("SELECT count(*) AS n FROM applications WHERE archived_at IS NULL"),
       archivedApplications: count("SELECT count(*) AS n FROM applications WHERE archived_at IS NOT NULL"),
       tailoredResumes: count("SELECT count(*) AS n FROM applications WHERE resume IS NOT NULL"),
+      coverLetters: count("SELECT count(*) AS n FROM applications WHERE json_extract(cover_letter, '$.letter') IS NOT NULL"),
       chats: count("SELECT count(*) AS n FROM chats"),
       chatMessages: count("SELECT count(*) AS n FROM chat_messages"),
       skillNotes: count("SELECT count(*) AS n FROM skill_notes"),
@@ -120,7 +122,7 @@ export function deleteAllChats(): number {
   return Number(getDb().prepare("DELETE FROM chats").run().changes);
 }
 
-/** Deletes archived applications for good, with their tailored resumes and chats. */
+/** Deletes archived applications for good, with their tailored resumes, cover letters and chats. */
 export function deleteArchivedApplications(): number {
   return Number(getDb().prepare("DELETE FROM applications WHERE archived_at IS NOT NULL").run().changes);
 }
@@ -128,9 +130,9 @@ export function deleteArchivedApplications(): number {
 /**
  * Starts Anvil over: deletes every profile but the main one (with its database
  * file), makes the main profile active and unnamed again, and empties its
- * database: resume, applications, chats, skill notes, resume activity and
- * any pending import, and the role picked in onboarding. The main database's
- * schema and other app settings stay.
+ * database: resume, applications, chats, skill notes, About you, resume
+ * activity and any pending import, and the role picked in onboarding. The main
+ * database's schema and other app settings stay.
  */
 export function deleteAllData() {
   for (const profile of resetProfiles()) {
@@ -149,7 +151,8 @@ export function deleteAllData() {
       DELETE FROM resume_import;
       DELETE FROM skill_notes;
       DELETE FROM profile_activity;
-      DELETE FROM app_settings WHERE key = 'target_role';
+      DELETE FROM app_settings WHERE key IN ('target_role', 'base_cover_letter');
+      DELETE FROM about_you;
     `);
     db.exec("COMMIT");
   } catch (error) {

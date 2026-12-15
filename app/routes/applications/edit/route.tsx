@@ -11,6 +11,7 @@ import { DownloadPdfButton, ResumePreviewPanel } from "~/components/resume-previ
 import { CollapsiblePane } from "~/components/collapsible-pane"
 import { JobMatchComparison } from "~/routes/applications/components/job-match"
 import { ClaudeCodeTailor, KeywordMatchCard } from "~/routes/applications/edit/components/tailor-panels"
+import { CoverLetterTab } from "~/routes/applications/edit/components/cover-letter/cover-letter-tab"
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -21,12 +22,23 @@ import {
 import { PinnedAlertDialogContent, PinnedDialogFooter, PinnedDialogHeader } from "~/components/pinned-dialog"
 import { Button } from "~/components/ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "~/components/ui/tabs"
-import { findRunningJob, isLocalUser } from "~/lib/agents/jobs.server"
+import { findRevisionJob, findRunningJob, isLocalUser } from "~/lib/agents/jobs.server"
 import {
   clearTailoredResume,
   deleteApplication,
+  getAboutYou,
+  baseDraftView,
+  getBaseLetter,
+  listRatedSkills,
+  saveSkillNote,
+  getCoverLetterHints,
   getApplication,
   getProfile,
+  saveAboutYou,
+  saveCoverLetterAnswers,
+  saveGeneratedCoverLetter,
+  saveCoverLetterText,
+  clearCoverLetter,
   saveTailoredResume,
   setApplicationArchived,
   updateApplication,
@@ -38,14 +50,20 @@ import { STATUS_LABELS } from "~/lib/application-status"
 import { formatDate } from "~/lib/format-date"
 import { matchJob, prioritizeForJob } from "~/lib/job-match"
 import { jobPostingText } from "~/lib/job-posting"
+import { baseDraftState } from "~/lib/cover-letter"
+import { guessApproach } from "~/lib/cover-letter-guess"
+import { asksOnsite, degreeGaps, postingRequirements } from "~/lib/cover-letter-hints"
+import { draftCoverLetter } from "~/lib/cover-letter-template"
+import { baseLetterForJob, drawOnFor } from "~/lib/cover-letter-draw-on"
 
 /**
  * One page per job application: its tailored resume (with a live preview and a
- * before/after comparison against the resume) and its job details.
+ * before/after comparison against the resume), its cover letter and its job
+ * details.
  * /applications/:id/resume redirects here.
  */
 
-const TABS = ["resume", "compare", "details"] as const
+const TABS = ["resume", "compare", "cover-letter", "details"] as const
 type Tab = (typeof TABS)[number]
 
 function parseId(id: string): number {
@@ -59,13 +77,27 @@ export function meta({ loaderData }: Route.MetaArgs) {
   return [{ title: `${app ? `${app.role} at ${app.company}` : "Application"} · Anvil` }]
 }
 
+/** Ratings and explanations from the Skills page, by lowercase skill name. */
+function skillNotesByName() {
+  return Object.fromEntries(
+    listRatedSkills().flatMap((g) =>
+      g.items.map((s) => [s.name.toLowerCase(), { rating: s.rating, explanation: s.explanation }] as const),
+    ),
+  )
+}
+
 export async function loader({ params, request }: Route.LoaderArgs) {
   const app = getApplication(parseId(params.id))
   if (!app) throw data("Not found", { status: 404 })
-  const { resume, ...application } = app
+  const { resume, coverLetter, ...application } = app
   const posting = jobPostingText(app)
   const profile = getProfile()
   const claudeAvailable = isLocalUser(request)
+  // The cover letter works from the tailored resume when there is one.
+  const letterResume = resume ?? profile
+  const aboutYou = getAboutYou()
+  const base = getBaseLetter()
+  const skillNotes = skillNotesByName()
 
   return {
     application,
@@ -90,6 +122,46 @@ export async function loader({ params, request }: Route.LoaderArgs) {
               : null,
           }
         : null,
+    coverLetter:
+      letterResume && posting
+        ? {
+            saved: coverLetter,
+            aboutYou,
+            baseLetter: base && letterResume && baseLetterForJob(base, app, letterResume, posting),
+            /** Whether the base letter is drafted and up to date; null: no achievements yet. */
+            baseDraft: base?.stories.length ? baseDraftState(baseDraftView(base, aboutYou)) : null,
+            drawOn: drawOnFor(letterResume, posting, skillNotes),
+            /** Ratings and explanations from the Skills page, by lowercase skill name. */
+            skillNotes,
+            /** Required degrees the resume's education doesn't show: gaps to address. */
+            degreeGaps: degreeGaps(posting, letterResume),
+            /** Chips for the questions: the agent's if it saved some for this posting, else rule-based. */
+            hints: getCoverLetterHints(app.id),
+            onsite: asksOnsite(posting),
+            requirements: postingRequirements(posting),
+            /** For the letter check: phrases copied from the posting or the resume. */
+            jobDescription: posting,
+            resume: letterResume,
+            /** An agent already writing this letter (another tab, or before a reload). */
+            sender: {
+              name: letterResume.name,
+              location: letterResume.location,
+              email: letterResume.email,
+              website: letterResume.website,
+              linkedin: letterResume.linkedin,
+              github: letterResume.github,
+            },
+            agentJobId: claudeAvailable
+              ? (findRunningJob({ kind: "cover-letter", applicationId: app.id })?.id ?? null)
+              : null,
+            /** A suggestions run already going for this application. */
+            hintsJobId: claudeAvailable
+              ? (findRunningJob({ kind: "cover-letter-hints", applicationId: app.id })?.id ?? null)
+              : null,
+            /** A paragraph rewrite already going (the editor's ask fixes). */
+            reviseJobId: claudeAvailable ? (findRevisionJob(app.id)?.id ?? null) : null,
+          }
+        : null,
     /** What to preview without a job description: the saved tailored resume, or the master. */
     fallbackPreview: resume ?? profile,
   }
@@ -112,6 +184,63 @@ export async function action({ params, request }: Route.ActionArgs) {
     case "delete":
       deleteApplication(id)
       return redirect("/applications")
+    // The cover-letter wizard saves through fetchers: each returns its own result.
+    case "cover-letter-answers":
+    case "cover-letter-template":
+    case "cover-letter-text":
+    case "cover-letter-clear":
+    case "cover-letter-skill-note":
+    case "about-you": {
+      const intent = form.get("intent") as string
+      try {
+        if (intent === "cover-letter-skill-note") {
+          // How they've used a skill picked for the letter: saved to the Skills page.
+          saveSkillNote({ kind: "skill", name: form.get("name"), explanation: form.get("explanation") })
+          return { intent, error: null }
+        }
+        if (intent === "about-you") {
+          saveAboutYou(JSON.parse(String(form.get("aboutYou") ?? "{}")))
+          return { intent, error: null }
+        }
+        if (intent === "cover-letter-text") {
+          if (!saveCoverLetterText(id, String(form.get("letter") ?? ""))) throw data("Not found", { status: 404 })
+          return { intent, error: null }
+        }
+        if (intent === "cover-letter-clear") {
+          clearCoverLetter(id)
+          return { intent, error: null }
+        }
+        const saved = saveCoverLetterAnswers(id, JSON.parse(String(form.get("answers") ?? "{}")))
+        if (!saved) throw data("Not found", { status: 404 })
+        if (intent === "cover-letter-template") {
+          // Without AI: the answers and resume facts in the skill's structure, gaps left as [placeholders].
+          const app = getApplication(id)!
+          const profile = app.resume ?? getProfile()
+          const posting = jobPostingText(app)
+          if (!profile || !posting) throw new ValidationError("Add your profile and the job description first.")
+          const score = matchJob(profile, posting)?.score ?? null
+          const base = getBaseLetter()
+          saveGeneratedCoverLetter(
+            id,
+            draftCoverLetter({
+              profile,
+              company: app.company,
+              role: app.role,
+              answers: saved.answers,
+              base: base && baseLetterForJob(base, app, profile, posting),
+              skillNotes: skillNotesByName(),
+              approach: guessApproach(posting, saved.answers, score, profile),
+            }),
+          )
+        }
+        return { intent, error: null }
+      } catch (error) {
+        if (error instanceof ValidationError || error instanceof SyntaxError) {
+          return data({ intent, error: error.message }, { status: 400 })
+        }
+        throw error
+      }
+    }
   }
 
   // The resume editor posts the whole resume as "profile"; the details form posts the fields.
@@ -136,13 +265,17 @@ export async function action({ params, request }: Route.ActionArgs) {
 }
 
 export default function ApplicationPage({ loaderData, actionData }: Route.ComponentProps) {
-  const { application, added, updated, archived, tailoring, fallbackPreview, hasProfile } = loaderData
+  const { application, added, updated, archived, tailoring, coverLetter, fallbackPreview, hasProfile } = loaderData
   const result = actionData as ActionResult | undefined
   const [searchParams, setSearchParams] = useSearchParams()
 
   const asked = searchParams.get("tab") as Tab | null
   const tab: Tab =
-    asked && TABS.includes(asked) && (tailoring || asked === "details") ? asked : tailoring ? "resume" : "details"
+    asked && TABS.includes(asked) && (tailoring || asked === "details") && (coverLetter || asked !== "cover-letter")
+      ? asked
+      : tailoring
+        ? "resume"
+        : "details"
   const setTab = (next: Tab) =>
     setSearchParams(
       (params) => {
@@ -206,12 +339,15 @@ export default function ApplicationPage({ loaderData, actionData }: Route.Compon
               <span className="sm:hidden">Compare</span>
               <span className="hidden sm:inline">Before and after</span>
             </TabsTrigger>
+            <TabsTrigger value="cover-letter" disabled={!coverLetter}>
+              Cover letter
+            </TabsTrigger>
             <TabsTrigger value="details">Job details</TabsTrigger>
           </TabsList>
         </div>
 
-        {/* The score and the AI tailor are about the resume, so the Job details tab leaves them out. */}
-        {tailoring && tab !== "details" && (
+        {/* The score and the AI tailor are about the resume, so only the resume tabs show them. */}
+        {tailoring && (tab === "resume" || tab === "compare") && (
           <div className="grid shrink-0 items-start gap-4 lg:grid-cols-2">
             <KeywordMatchCard match={match} masterScore={tailoring.masterScore} saved={tailoring.saved} />
             <div className="flex flex-col gap-2">
@@ -293,6 +429,19 @@ export default function ApplicationPage({ loaderData, actionData }: Route.Compon
                 <ResumePreview profile={resume} compareTo={tailoring.master} side="after" />
               </CollapsiblePane>
             </div>
+          </TabsContent>
+        )}
+
+        {/* Stays mounted like the others, so the wizard keeps its place and what you're typing. */}
+        {coverLetter && (
+          <TabsContent value="cover-letter" keepMounted className="xl:min-h-0 xl:overflow-y-auto">
+            <CoverLetterTab
+              applicationId={application.id}
+              company={application.company}
+              role={application.role}
+              setup={coverLetter}
+              active={tab === "cover-letter"}
+            />
           </TabsContent>
         )}
 

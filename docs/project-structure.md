@@ -32,6 +32,7 @@ app/routes/
 │   ├── edit/                   /applications/:id/edit  (tailored resume, before and after, job details)
 │   │   └── components/         the tailoring panels
 │   └── resume/                 /applications/:id/resume  (redirects to edit)
+├── cover-letter/               /cover-letter  (base letter, About you and achievements)
 ├── resume/                     /resume  (your resume, with the first-time setup)
 │   ├── route.tsx
 │   └── components/             the sections (contact and summary edit in place) and the "fill it in with Claude" hint
@@ -89,6 +90,8 @@ app/components/
 │   ├── section-page.tsx        the page frame, with the "set up your profile first" state
 │   └── entry-card.tsx          an entry's card (edit, move, delete), its form and the Add box
 ├── add-application-dialog.tsx  the "Add application" popup: URL, Text and Manual tabs; "Save job" or "Add & tailor resume" (Dashboard, Job Applications)
+├── collapsible-section.tsx     A card that opens and closes, on the Resume and Cover letter pages
+├── about-you-form.tsx          About you for cover letters: writing sample, why now, words to leave out
 ├── app-logo.tsx
 ├── application-calendar.tsx    the calendar of when applications were started (Dashboard, Job Applications) and, on the Dashboard, when parts of the resume changed
 ├── boot-screen.tsx             the startup checks
@@ -114,12 +117,19 @@ index files.
 | `app/lib/i18n/` | Interface translations. `messages/en.ts` is the source text; `es`, `fr`, `zh` and `ja` must have the same keys (TypeScript checks). Use `useT()` in components and `createTranslator(getLanguage())` on the server. Translated so far: the app shell and the Settings page. |
 | `app/lib/anvil-tools.server.ts` | The Anvil tools an AI agent can use, shared by the MCP server and the API-provider agent. |
 | `app/lib/resume-check.ts` | The resume check (rules from the resume-builder skill). |
+| `app/lib/cover-letter.ts` | Cover letters: the wizard's answers, About you and the saved letter (types, limits, validation). |
+| `app/lib/cover-letter-check.ts` | The cover letter check (rules from the cover-letter-generator skill). |
+| `app/lib/cover-letter-template-check.ts` | The check's template rules: sentences per paragraph and anything said in two paragraphs. |
+| `app/lib/cover-letter-copy-check.ts` | The check's copy rules: text repeated from the resume or the posting. |
+| `app/lib/cover-letter-template.ts` | A cover letter drafted from the wizard's answers without AI. |
+| `app/lib/cover-letter-hints.ts` | Suggestions for the cover-letter questions (the job's duties, gaps, best bullets) from the posting's sections, without AI; an agent can save better ones per posting. |
 | `app/lib/job-match.ts` | The keyword match score between a resume and a job description. |
 | `app/lib/job-posting.ts` | A job posting's parts (description, responsibilities, location, work type, must-haves, nice-to-haves) and `jobPostingText`, which joins them for matching. |
 | `app/lib/import/` | Reads resumes: text from PDF, Word and web pages, and contact-detail detection. |
-| `app/lib/db/` | Storage: connection, migrations, validation, and functions for the profile and applications. Saving the profile records which sections changed that day (`activity.server.ts`). Server-only. |
+| `app/lib/db/` | Storage: connection, migrations, validation, and functions for the profile, applications and cover letters. Saving the profile records which sections changed that day (`activity.server.ts`). Server-only. |
 | `app/components/ui/` | Generated [shadcn/ui](https://ui.shadcn.com/) components (on Base UI). Don't add your own files here: add shadcn components with `pnpm dlx shadcn@latest add <component>`, and put Anvil's components in `app/components/` or a route's `components/`. See [`.claude/rules/shadcn-ui.md`](../.claude/rules/shadcn-ui.md). |
 | `mcp/` | The MCP server Claude Code uses (its tools come from `app/lib/anvil-tools.server.ts`). See [claude-code.md](claude-code.md). |
 | `.claude/skills/resume-builder/` | The resume-builder skill, unchanged from its repo. See `SOURCE.md` there. |
+| `.claude/skills/cover-letter-generator/` | The cover-letter-generator skill, unchanged from its repo. See `SOURCE.md` there for how Anvil adapts it. |
 | `data/` | Your database (`anvil.sqlite`). Created on first run and gitignored. |
 | `docs/` | Documentation and the README banner. |

@@ -25,7 +25,7 @@ import {
 import { SKILL } from "~/lib/claude-prompts"
 import { readEnvFile } from "~/lib/env-file.server"
 import type { AgentTask, JobReporter } from "./jobs.server"
-import { promptFor, stepLabel, TOOLS } from "./jobs.server"
+import { promptFor, skillFor, stepLabel, TOOLS } from "./jobs.server"
 import { isModelId, PROVIDERS, type ProviderId } from "./providers"
 
 /** The most model turns in one run: plenty for read, draft, check, save. */
@@ -235,8 +235,8 @@ type Message =
 type ToolResult = { text: string; error: boolean }
 
 /** Reads a file of the resume-builder skill: the stand-in for Claude Code's Read tool. */
-function readGuide(file: string | undefined): ToolResult {
-  const root = path.join(process.cwd(), SKILL)
+function readGuide(skill: string, file: string | undefined): ToolResult {
+  const root = path.join(process.cwd(), skill)
   try {
     if (!file) {
       const files = (fs.readdirSync(root, { recursive: true }) as string[]).filter((f) => f.endsWith(".md")).sort()
@@ -267,18 +267,20 @@ function toolsFor(task: AgentTask) {
     function: {
       name: "read_guide",
       description:
-        "Read the resume-builder skill, the resume-writing guide Anvil follows. Call it without a path to list its files, then read SKILL.md and the references it points to.",
+        task.kind.startsWith("cover-letter")
+          ? "Read the cover-letter-generator skill, the cover-letter guide Anvil follows. Call it without a path to list its files, then read SKILL.md, SOURCE.md and references/humanizer.md."
+          : "Read the resume-builder skill, the resume-writing guide Anvil follows. Call it without a path to list its files, then read SKILL.md and the references it points to.",
       parameters: schemaOf({ path: z.string().optional().describe('A path inside the skill folder, e.g. "SKILL.md"') }),
     },
   }
   return [...anvil, guide]
 }
 
-function systemPrompt(): string {
+function systemPrompt(task: AgentTask): string {
   return [
     anvilInstructions(SKILL),
     "",
-    `Where the instructions say to read files in ${SKILL}, use the read_guide tool with a path relative to that folder (for example "SKILL.md").`,
+    `Where the instructions say to read files in ${skillFor(task)}, use the read_guide tool with a path relative to that folder (for example "SKILL.md").`,
     "Slash commands like /mcp__anvil__improve_resume are Claude Code features: don't suggest them.",
   ].join("\n")
 }
@@ -330,7 +332,7 @@ export async function runProviderAgent(
   const allowed = new Set<string>([...TOOLS[task.kind], "read_guide"])
   const tools = toolsFor(task)
   const messages: Message[] = [
-    { role: "system", content: systemPrompt() },
+    { role: "system", content: systemPrompt(task) },
     { role: "user", content: promptFor(task) },
   ]
   let cost = 0
@@ -402,7 +404,7 @@ export async function runProviderAgent(
         input = undefined
       }
       if (input === undefined) result = { text: "The arguments weren't valid JSON. Try again.", error: true }
-      else if (name === "read_guide") result = readGuide((input as { path?: string }).path)
+      else if (name === "read_guide") result = readGuide(skillFor(task), (input as { path?: string }).path)
       else result = callAnvilTool(name as AnvilToolName, input)
     }
     return result.error ? `Error: ${result.text}` : result.text

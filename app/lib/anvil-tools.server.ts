@@ -10,6 +10,7 @@
 import { z } from "zod";
 
 import { APPLICATION_STATUSES } from "./application-status";
+import { COVER_LETTER_SKILL } from "./claude-prompts";
 import * as db from "./db/index.server";
 import { matchJob } from "./job-match";
 import { SKILL_RATING_LABELS } from "./skill-ratings";
@@ -17,7 +18,12 @@ import { checkResume } from "./resume-check";
 import { numbersRule } from "./claude-prompts";
 import { analyzeJob } from "./job-analysis";
 import { jobPostingText } from "./job-posting";
+import { resumeLinesOf } from "./cover-letter-copy-check";
+import { baseLetterForJob } from "./cover-letter-draw-on";
 import { findBulletsMissingNumbers, undeclaredNumbers, type DeclaredNumber } from "./resume-numbers";
+import { checkCoverLetter, draftPieceProblems, type LetterContext } from "./cover-letter-check";
+import { baseLetterFor, COVER_LETTER_LIMITS, generatedLetterSchema } from "./cover-letter";
+import { coverLetterHintsSchema } from "./cover-letter-hints";
 
 // ---------- schemas (what the model sees as each tool's parameters) ----------
 
@@ -181,6 +187,7 @@ function summarize(app: ReturnType<typeof db.listApplications>[number]) {
     jobUrl: app.jobUrl,
     hasJobDescription: jobPostingText(app) !== null,
     hasTailoredResume: Boolean(app.resume),
+    hasCoverLetter: Boolean(app.coverLetter?.letter),
     archived: app.archivedAt !== null,
     startedOn: app.startedOn,
     submittedOn: app.submittedOn,
@@ -248,6 +255,27 @@ function resumeFor(resume: unknown, applicationId: number | undefined): unknown 
   const profile = db.getProfile();
   if (!profile) throw new ToolError("No profile saved yet.");
   return profile;
+}
+
+/**
+ * What the cover letter check compares a letter with: the application's posting,
+ * the resume the letter draws on (tailored, else the profile) and the About you voice
+ * it was written in (else the current one).
+ */
+function letterContext(app: ReturnType<typeof db.getApplication>): LetterContext {
+  if (!app) return {};
+  const required = (db.getCoverLetterHints(app.id)?.gaps ?? []).filter((g) => g.level === "required").map((g) => g.label);
+  return {
+    company: app.company,
+    gaps: { required, picked: app.coverLetter?.answers.gaps ?? [] },
+    copy: { resumeLines: resumeLinesOf(app.resume ?? db.getProfile()), posting: jobPostingText(app), names: [app.company, app.role] },
+    avoidWords: db.getAboutYou()?.avoidWords ?? [],
+  };
+}
+
+/** The companies the user has applied to, which the base letter must not name. */
+function companiesAppliedTo(): string[] {
+  return [...new Set(db.listApplications().map((app) => app.company))];
 }
 
 export const ANVIL_TOOLS = {
@@ -466,6 +494,168 @@ export const ANVIL_TOOLS = {
         : { scored, score: null, message: "The job description names no skills Anvil recognizes, so there is no score." };
     },
   }),
+
+  get_cover_letter_hints: tool({
+    title: "Get cover letter suggestions",
+    description:
+      "Read the suggestions Anvil's cover-letter questionnaire shows for one application, as chips the user can pick: the job's duties and the requirements their resume doesn't show (gaps, required or preferred). `hints.source` is \"rules\" when Anvil made them without AI from the posting's sections, or \"ai\" when an agent saved them. Read the posting and resume with get_application and get_profile.",
+    input: { id },
+    annotations: { readOnlyHint: true },
+    run: ({ id }) => {
+      const app = db.getApplication(id) ?? notFound(id);
+      const posting = jobPostingText(app);
+      if (!posting) throw new ToolError("That application has no job description, so there's nothing to suggest from.");
+      return {
+        application: { id: app.id, company: app.company, role: app.role },
+        hints: db.getCoverLetterHints(id),
+      };
+    },
+  }),
+
+  save_cover_letter_hints: tool({
+    title: "Save cover letter suggestions",
+    description:
+      "Save better suggestions for one application's cover-letter questionnaire. Chips are short (a few words, under 60 characters), specific, and in plain words a person would say. `duties`: up to 8 parts of the job, from the posting, worded from the applicant's side (\"Building the LIMS scientists use every day\"). `gaps`: up to 8 requirements the resume doesn't show, most important first, each with `level` required or preferred (\"Python with Django or Flask\"); skip anything the resume shows. Use only facts from the posting and resume. Replaces earlier suggestions; they're kept until the posting changes.",
+    input: {
+      id,
+      duties: coverLetterHintsSchema.shape.duties,
+      gaps: coverLetterHintsSchema.shape.gaps,
+    },
+    annotations: { destructiveHint: true, idempotentHint: true },
+    run: ({ id, ...input }) => {
+      if (!db.saveCoverLetterHints(id, input)) notFound(id);
+      return { saved: true, applicationId: id };
+    },
+  }),
+
+  get_cover_letter: tool({
+    title: "Get cover letter",
+    description:
+      "Read what you need to write an application's cover letter: the user's answers to Anvil's cover-letter questionnaire for this job, grouped by SKILL.md's template: for the opening, how they came across the company and the parts of the job they care about (foundVia, foundStory, roleParts, roleWhy) and a referral; for body paragraph 1, `need`, the requirement they chose to answer (null: the posting's primary one), and `match`, a time they did it, in their own words (null if they didn't say); for body paragraph 2, `secondBaseStory`, the base-letter story they picked for it (null: the first story other than body 1's), `extra`, what they want the reader to know that the resume doesn't say (null if nothing), the gaps to address and how (gaps, gapsHow) and on-site work (onsite); and the recipient. `drawOn` names the resume roles, projects, education, skills and other entries they picked for the letter to lean on (null: not chosen). Also their About you answers (writingSample: a few sentences they wrote, to match their style, sometimes introducing themselves, which may shape the opening hook but is never copied; voice: traits of their style, which they confirmed, to follow; polish: how far to lift the sample's style (sample: stay close; polished: tidied up, full sentences, no slang; professional: their word choices in a standard business tone); avoidWords: words never to use), their base letter (`baseLetter`: what they wrote once for any job, with this company and role filled in: stories (their achievements, ordered closest to this posting first, each with `paragraph`, its drafted base-letter paragraph, or null) and `frame` (the drafted opening, closing and extra body 2, each null if not drafted); null if none) and the current letter if there is one. Answers saved by older questionnaires may also hold proofStory, proofDetail, bring, bringStory or voiceSample, and an older About you a story: use them as the user's words too. The answers and About you are facts from the user, like the profile. Read the job description and tailored resume with get_application.",
+    input: { id },
+    annotations: { readOnlyHint: true },
+    run: ({ id }) => {
+      const app = db.getApplication(id) ?? notFound(id);
+      const { answers, aboutYou: _usedAboutYou, ...letter } = app.coverLetter ?? {
+        answers: null,
+        aboutYou: null,
+        letter: null,
+      };
+      const aboutYou = db.getAboutYou();
+      const base = db.getBaseLetter();
+      // Ranked like the Cover letter tab ranks them, so a blank pick means what the user saw there.
+      const letterResume = app.resume ?? db.getProfile();
+      const posting = jobPostingText(app);
+      return {
+        baseLetter:
+          base &&
+          (letterResume && posting
+            ? baseLetterForJob(base, app, letterResume, posting)
+            : baseLetterFor(base, app.company, app.role)),
+        application: { id: app.id, company: app.company, role: app.role },
+        answers: answers ?? { message: "The user hasn't answered the cover-letter wizard for this job." },
+        aboutYou: aboutYou ?? { message: "The user hasn't filled in About you yet." },
+        ...letter,
+      };
+    },
+  }),
+
+  save_cover_letter: tool({
+    title: "Save cover letter",
+    description:
+      "Save the cover letter written for one application, following the cover-letter-generator skill. `letter` runs from the greeting to the signed name, as plain text paragraphs separated by blank lines, no Markdown; Anvil adds the contact details and date when it exports. `approach` is what you chose: industry tone, the scenario (career change, stretch role...) and the opening hook type. Use only facts from the profile, tailored resume, skills and the user's answers. Replaces any earlier letter for this application; the user's wizard answers stay.",
+    // No alternative openings or talking points: Anvil doesn't show them, so writing them would only cost tokens.
+    input: { id, ...generatedLetterSchema.omit({ alternatives: true, talkingPoints: true }).shape },
+    annotations: { destructiveHint: true, idempotentHint: true },
+    run: ({ id, ...generated }) => {
+      if (!db.saveGeneratedCoverLetter(id, { ...generated, alternatives: [], talkingPoints: [] })) notFound(id);
+      return { saved: true, applicationId: id, ...checkCoverLetter(generated.letter, letterContext(db.getApplication(id))) };
+    },
+  }),
+
+  revise_cover_letter_paragraph: tool({
+    title: "Revise a cover letter paragraph",
+    description:
+      "Replace one paragraph of an application's saved cover letter with your rewrite: `paragraph` counts from 0 after the greeting, as check_cover_letter's findings do. Plain text, one paragraph, no blank lines. The rest of the letter stays as it is. Returns the check of the whole letter with your paragraph in it.",
+    input: { id, paragraph: z.number().int().min(0), text: z.string() },
+    annotations: { destructiveHint: true, idempotentHint: true },
+    run: ({ id, paragraph, text }) => {
+      if (!db.reviseCoverLetterParagraph(id, paragraph, text)) notFound(id);
+      const app = db.getApplication(id);
+      return { saved: true, applicationId: id, paragraph, ...checkCoverLetter(app?.coverLetter?.letter ?? "", letterContext(app)) };
+    },
+  }),
+
+  check_cover_letter: tool({
+    title: "Check cover letter",
+    description:
+      "Check a cover letter against the cover-letter-generator skill's quality checklist: 250-400 words in 3-4 paragraphs, no \"I am writing to apply\" or other cliché openers and closers, doesn't start with \"I\", names the company, has at least one number and a clear call to action, a greeting (never \"To Whom It May Concern\") and a signed sign-off, and no leftover [placeholders]. It also checks the template's shape: each paragraph's sentence count (opening 2-3, body 3-4, closing 2-3), anything said in two paragraphs, and, with `applicationId`, text copied from the resume or the job description, words the user listed in About you as ones they'd never use, and the posting's required skills the resume doesn't show that neither the user's answers nor the letter address. Each finding has the paragraph it's in (`paragraph`, counted from 0 after the greeting) and the phrase. Pass a draft as `letter` to check it before saving (with `applicationId` for the full check), or only `applicationId` to check the saved letter. It can't judge how the letter reads: still go through SKILL.md's Quality Checklist.",
+    input: { letter: z.string().optional(), applicationId: id.optional() },
+    annotations: { readOnlyHint: true },
+    run: ({ letter, applicationId }) => {
+      const app = applicationId ? (db.getApplication(applicationId) ?? notFound(applicationId)) : null;
+      const target = letter ?? app?.coverLetter?.letter;
+      if (!target) throw new ToolError(app ? "That application has no cover letter yet." : "Pass a draft as `letter`, or an applicationId.");
+      const result = checkCoverLetter(target, letterContext(app));
+      return { issues: result.findings.length, ...result };
+    },
+  }),
+
+  get_base_letter: tool({
+    title: "Get base letter",
+    description:
+      "Read the user's base cover letter, written once for any job on Anvil's Cover letter page: `stories`, their achievements (id, what they did, where, and the result), and About you (writingSample to match their style but never copy, voice traits, polish level, avoidWords never to use). `draft` is what AI drafted from them, in pieces each job's letter is put together from: `opening`, `closing`, `extra` (body 2 for a letter with no second achievement, written only when the user asks), and `paragraphs`, one body paragraph per story id. Each piece says whether the user `edited` it (theirs: never rewrite it) and whether it's `stale` (its story or About you changed since). `missing` lists the stories with no paragraph yet. `draft` is null if nothing is drafted. `companies` are the companies they've applied to, which the base letter must not name. Stories and About you are facts from the user, like the profile.",
+    annotations: { readOnlyHint: true },
+    run: () => {
+      const base = db.getBaseLetter();
+      const aboutYou = db.getAboutYou();
+      return {
+        stories: base?.stories ?? [],
+        aboutYou: aboutYou ?? { message: "The user hasn't filled in About you yet." },
+        draft: db.baseDraftView(base, aboutYou),
+        companies: companiesAppliedTo(),
+      };
+    },
+  }),
+
+  save_base_letter_draft: tool({
+    title: "Save base letter draft",
+    description: `Save pieces of the user's base cover letter draft, each plain text with no Markdown, what's about one job left as short [blanks]: \`opening\` (the opening paragraph, after the greeting), \`closing\` (the closing paragraph, before the sign-off), \`extra\` (body 2 when a letter has no second achievement: only when the user asked for it), and \`paragraphs\`, one body paragraph per achievement (\`achievementId\` from get_base_letter). Anvil adds the greeting and the sign-off. Send only the pieces you wrote; the rest stay as they are. A piece the user edited is never replaced: it's listed in \`kept\`. Each piece must stay under its word limit without the blanks (opening ${COVER_LETTER_LIMITS.pieceWords.opening}, paragraph ${COVER_LETTER_LIMITS.pieceWords.paragraph}, closing ${COVER_LETTER_LIMITS.pieceWords.closing}) and name none of the companies from get_base_letter and none of the user's avoidWords; Anvil refuses the save and says why otherwise. The stories and About you stay as they are.`,
+    input: {
+      opening: z.string().max(COVER_LETTER_LIMITS.happened).optional(),
+      closing: z.string().max(COVER_LETTER_LIMITS.happened).optional(),
+      extra: z.string().max(COVER_LETTER_LIMITS.happened).optional(),
+      paragraphs: z
+        .array(z.object({ achievementId: z.string(), text: z.string().max(COVER_LETTER_LIMITS.happened) }))
+        .max(COVER_LETTER_LIMITS.maxStories)
+        .optional(),
+    },
+    annotations: { destructiveHint: true, idempotentHint: true },
+    run: ({ opening, closing, extra, paragraphs }) => {
+      const context = { companies: companiesAppliedTo(), avoidWords: db.getAboutYou()?.avoidWords ?? [] };
+      const problems = [
+        ...(opening === undefined ? [] : draftPieceProblems("opening", opening, context).map((p) => `opening: ${p}`)),
+        ...(closing === undefined ? [] : draftPieceProblems("closing", closing, context).map((p) => `closing: ${p}`)),
+        ...(extra === undefined ? [] : draftPieceProblems("paragraph", extra, context).map((p) => `extra: ${p}`)),
+        ...(paragraphs ?? []).flatMap(({ achievementId, text }) =>
+          draftPieceProblems("paragraph", text, context).map((p) => `paragraph ${achievementId}: ${p}`),
+        ),
+      ];
+      if (problems.length) throw new ToolError(`Not saved. Fix this and save again:\n- ${problems.join("\n- ")}`);
+      try {
+        const update = {
+          opening,
+          closing,
+          extra,
+          paragraphs: Object.fromEntries((paragraphs ?? []).map((p) => [p.achievementId, p.text])),
+        };
+        return db.saveBaseDraft(update, false);
+      } catch (error) {
+        if (error instanceof db.ValidationError) throw new ToolError(error.message);
+        throw error;
+      }
+    },
+  }),
 };
 
 export type AnvilToolName = keyof typeof ANVIL_TOOLS;
@@ -500,6 +690,7 @@ export function anvilInstructions(skillPath: string, estimates = db.getAllowEsti
     `Write resume content by the resume-builder skill in this project (${skillPath}/SKILL.md and its references): action-verb bullets with domain context and numbers where the facts support them, and run check_resume before saving. ` +
     "When saving with update_profile or save_tailored_resume, declare in newNumbers every number the user gave you in conversation, computed, or (only if allowed) estimated; Anvil refuses numbers it can't trace. " +
     "To find bullets that need numbers, use find_bullets_missing_numbers. To judge a job posting or whether to apply, use analyze_job_posting. " +
+    `For cover letters, follow the cover-letter-generator skill (${COVER_LETTER_SKILL}/SKILL.md and its SOURCE.md for how Anvil adapts it), not the resume-builder skill, with the same rule: only facts from the profile and what the user tells you. ` +
     "When the user uploads a resume in the app, its text waits in get_resume_import until it is turned into the profile."
   );
 }

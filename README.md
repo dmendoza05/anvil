@@ -28,7 +28,7 @@ no API key to set up.
   languages. A built-in **resume check** flags weak verbs like "Responsible for", pronouns,
   periods at the end of bullets, numbers written as words, bullets without a number, "Current"
   instead of "Present", roles without a technologies line, and more.
-- **Job applications.** Track each job you apply for. Each application's page has three tabs:
+- **Job applications.** Track each job you apply for. Each application's page has four tabs:
   - **Resume** opens a copy of your resume for that job, with the skills, bullets and
     projects the posting asks for moved to the top. Nothing is added or reworded. Edit it next
     to a live preview, save it with that application only (your resume doesn't change)
@@ -36,6 +36,19 @@ no API key to set up.
     tailor with another AI service (OpenAI, Gemini, Grok, DeepSeek, Ollama…).
   - **Before and after** shows your resume and the tailored one side by side, with what
     was added and left out highlighted.
+  - **Cover letter** asks five short sets of questions: why this job, your proof, what you
+    bring, gaps and fit, and a line in your own words. You can pick from suggestions
+    (the job's duties, the requirements your resume doesn't show), and you tell your own
+    stories for the body paragraphs; an outline beside them shows which answer feeds which part of
+    the letter. With an AI agent, it improves the suggestions on its own when you open the tab.
+    The first time, it also asks about you (your voice, why you're looking, a story), which
+    every letter reuses. Your answers save as you go. Then **Draft letter with Claude** (or one of your
+    API providers) writes the letter by the [cover-letter-generator skill](#agent-skills) and
+    Anvil's guide to sounding like a person, using only your answers and resume. Without an AI agent, Anvil drafts it from your answers, leaving
+    [brackets] where only you can fill in the words. Then edit it with the skill's checklist
+    updating as you type, swap in one of the alternative openings, and save it to the
+    application. **PDF** matches your resume's header; **.txt** and **Copy** are for pasting into
+    application forms.
   - **Job details** changes the company, role, link, job description or status.
 - **Keyword match score.** The share of the posting's skills and terms (TypeScript, GraphQL,
   accessibility, mentoring…) that your resume also contains, with a breakdown of what you have
@@ -240,6 +253,12 @@ over `.env`, so Settings can't change a key set that way.
   narrower descriptions so they don't compete with resume-builder, and the quantifier and job
   analyzer call Anvil's `find_bullets_missing_numbers` and `analyze_job_posting` tools and
   follow the Estimated numbers setting. Each skill's `SOURCE.md` has the commit and its changes.
+- **[cover-letter-generator](https://github.com/Paramchoudhary/ResumeSkills/tree/main/skills/cover-letter-generator)**
+  (MIT) by Resume Skills, vendored unchanged in `.claude/skills/cover-letter-generator/` (see
+  its `SOURCE.md` for the commit and how Anvil adapts it). Anvil follows it for cover letters:
+  250-400 words, an opening hook instead of "I am writing to apply", a body paragraph that
+  ties your strongest experience to the job's top need, honest handling of gaps, and a clear
+  call to action.
 
 ### Built with
 
