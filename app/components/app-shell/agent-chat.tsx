@@ -4,13 +4,13 @@ import { useFetcher, useMatches, useRevalidator, useRouteLoaderData } from "reac
 import {
   IconAlertTriangle,
   IconExternalLink,
-  IconGripVertical,
   IconLoader2,
   IconLogin2,
   IconMessageChatbot,
   IconPlayerStopFilled,
   IconPlus,
   IconSend2,
+  IconSettings,
   IconShieldQuestion,
   IconX,
 } from "@tabler/icons-react"
@@ -35,6 +35,7 @@ import { ChatTabRail, type RailChat } from "./chat/chat-tab-rail"
 import { lastPanelChatId, SETTINGS_TAB, useOpenChats, type ChatTab } from "./chat/use-open-chats"
 import { usePanelWidth } from "./chat/use-panel-width"
 import { useResizable } from "./chat/use-resizable"
+import { AttachButton, AttachmentChips, DropOverlay, sendForm, useChatAttachments } from "./chat/chat-attachments"
 import { floatingChatIds, focusFloatingChat, useFloatingChatIds, useRegisterFloatingChat } from "./chat/floating-chats"
 
 const POLL_MS = 1000
@@ -821,8 +822,14 @@ function useChatSession() {
     (fields: Record<string, string>) => submit(fields, { method: "post", action: "/api/chat" }),
     [submit],
   )
+  /** Sends a message with files attached (multipart, so the files go too). */
+  const postFiles = useCallback(
+    (fields: Record<string, string>, files: File[]) =>
+      submit(sendForm(fields, files), { method: "post", action: "/api/chat", encType: "multipart/form-data" }),
+    [submit],
+  )
 
-  return { fetcher, view, chatId, running, sending, post }
+  return { fetcher, view, chatId, running, sending, post, postFiles }
 }
 
 /** A chat as plain text, for copying. */
@@ -860,10 +867,11 @@ function Conversation({
   /** Closes the tab; the chat stays. */
   onClose: () => void
 }) {
-  const { fetcher, view, running, sending, post } = useChatSession()
+  const { fetcher, view, running, sending, post, postFiles } = useChatSession()
   const { load } = fetcher
   const floatingIds = useFloatingChatIds()
   const [draft, setDraft] = useState(initialDraft ?? "")
+  const attachments = useChatAttachments()
   const listRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -893,13 +901,18 @@ function Conversation({
 
   const send = () => {
     const message = draft.trim()
-    if (!message || running || sending) return
-    post({ intent: "send", message, chatId: String(chatId) })
+    const files = attachments.files
+    if ((!message && files.length === 0) || running || sending) return
+    const fields = { intent: "send", message, chatId: String(chatId) }
+    if (files.length > 0) postFiles(fields, files)
+    else post(fields)
     setDraft("")
+    attachments.clear()
   }
 
   return (
-    <>
+    <div className="relative flex min-h-0 flex-1 flex-col" {...attachments.dropProps}>
+      <DropOverlay show={attachments.dragging} />
       <div className="flex items-center justify-between gap-2 border-b px-4 py-2 text-xs text-muted-foreground">
         <span className="truncate">{label}</span>
         <div className="flex shrink-0 items-center gap-1">
@@ -975,6 +988,7 @@ function Conversation({
           onNewChat={() => onNewChat(applicationId)}
         />
         {view?.error && <p className="text-xs text-destructive">{view.error}</p>}
+        <AttachmentChips attachments={attachments} disabled={sending} />
         <Textarea
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
@@ -989,7 +1003,10 @@ function Conversation({
           className="max-h-48"
         />
         <div className="flex items-center justify-between gap-2">
-          <p className="text-xs text-muted-foreground">Enter to send, Shift+Enter for a new line</p>
+          <div className="flex min-w-0 items-center gap-1">
+            <AttachButton attachments={attachments} disabled={sending} className="-ms-1" />
+            <p className="text-xs text-muted-foreground">Enter to send, Shift+Enter for a new line</p>
+          </div>
           {running ? (
             <Button
               type="button"
@@ -1001,14 +1018,14 @@ function Conversation({
               Stop
             </Button>
           ) : (
-            <Button type="submit" size="sm" disabled={!draft.trim() || sending}>
+            <Button type="submit" size="sm" disabled={(!draft.trim() && attachments.files.length === 0) || sending}>
               {sending ? <IconLoader2 className="animate-spin" /> : <IconSend2 />}
               Send
             </Button>
           )}
         </div>
       </form>
-    </>
+    </div>
   )
 }
 
@@ -1079,8 +1096,10 @@ function useMovable(popupRef: React.RefObject<HTMLElement | null>, open: boolean
 
   const handleProps = {
     onPointerDown: (e: React.PointerEvent<HTMLElement>) => {
-      // Its buttons stay buttons.
-      if (e.button !== 0 || (e.target as HTMLElement).closest("button:not([data-move-handle])")) return
+      const target = e.target as HTMLElement
+      // Its buttons stay buttons. And only presses on the handle itself: React bubbles events from
+      // portals (the header's settings menu) up to it, and capturing those would swallow their clicks.
+      if (e.button !== 0 || !e.currentTarget.contains(target) || target.closest("button:not([data-move-handle])")) return
       e.preventDefault()
       e.currentTarget.setPointerCapture(e.pointerId)
       drag.current = { pointer: e.pointerId, x: e.clientX, y: e.clientY, from: offset }
@@ -1120,7 +1139,9 @@ function useMovable(popupRef: React.RefObject<HTMLElement | null>, open: boolean
  * shows the same conversation.
  * It shows `chatId`'s chat, or else opens with `message` typed in the box, unsent; sending it starts
  * a new chat about the resume, which goes on from there: Claude's answers, its requests to change
- * things, and a box to reply. "Open in panel" carries the chat over to the side panel. While open,
+ * things, and a box to reply. The settings button at the start of the header opens the chat's menu
+ * (ChatActionsMenu): switch to another recent chat or start a new one here, reply length, open in
+ * the side panel, copy, clear. While open,
  * its chat is listed as floating (floating-chats), so the panel's menu goes to this window instead
  * of opening another. Without a Claude sign-in it points to the panel, which signs in.
  */
@@ -1157,8 +1178,24 @@ export function FloatingAgentChat({
   const move = useMovable(popupRef, open)
   const resize = useResizable(popupRef)
   const close = () => onOpenChange(false)
-  // The chat it shows, once there is one: the one it was given, or the one sending started.
+  // The chat it shows, once there is one: the one it was given, the one sending started, or one picked from its menu.
   const [chatId, setChatId] = useState<number | null>(initialChatId ?? null)
+  // What the conversation starts from; a new key when the menu switches chats or starts a new one.
+  const [shown, setShown] = useState<{ key: string; chatId?: number; message: string }>({
+    key: "initial",
+    chatId: initialChatId,
+    message,
+  })
+  const switchTo = (next: number) => {
+    // Already in another floating window: go there instead of showing it twice.
+    if (next === chatId || focusFloatingChat(next)) return
+    setChatId(next)
+    setShown({ key: `chat-${next}`, chatId: next, message: "" })
+  }
+  const startNew = () => {
+    setChatId(null)
+    setShown({ key: `new-${Date.now()}`, message: "" })
+  }
   const toPanel = (draft?: string) => {
     close()
     openAgentChat(draft, chatId ?? undefined)
@@ -1185,6 +1222,31 @@ export function FloatingAgentChat({
       return DOMRect.fromRect({ x, y: HEADER_HEIGHT, width: 0, height: 0 })
     },
   }))
+
+  /**
+   * The header, which is the handle: drag it to move the window, or focus it and use the arrow
+   * keys. `menu` is the chat's settings menu, where the grip used to be.
+   */
+  const header = (menu?: React.ReactNode) => (
+    <header
+      {...move.handleProps}
+      role="group"
+      tabIndex={0}
+      aria-label="Chat window: drag or use the arrow keys to move it"
+      // Only on the header itself: arrow keys in its buttons and menu stay theirs.
+      onKeyDown={(e) => {
+        if (e.target === e.currentTarget) move.onMoveKey(e)
+      }}
+      // Above its button and lined up on its end edge, the resize grip takes the top-start corner: leave it room.
+      className="flex shrink-0 cursor-grab touch-none items-center gap-2 border-b py-2 ps-2 pe-2 outline-none select-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset active:cursor-grabbing group-data-[side=top]/chat:group-data-[align=end]/chat:ps-6"
+    >
+      {menu ?? <IconMessageChatbot className="ms-1.5 size-4 shrink-0 text-primary" aria-hidden />}
+      <PopoverPrimitive.Title className="min-w-0 flex-1 truncate font-medium">{title}</PopoverPrimitive.Title>
+      <Button variant="ghost" size="icon-sm" aria-label="Close" title="Close" onClick={close}>
+        <IconX />
+      </Button>
+    </header>
+  )
 
   return (
     <PopoverPrimitive.Root
@@ -1222,56 +1284,38 @@ export function FloatingAgentChat({
               "transition-shadow duration-150 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
             )}
           >
-            {/* The header is the handle: drag it to move the window. */}
-            <header
-              {...move.handleProps}
-              // Above its button and lined up on its end edge, the resize grip takes the top-start corner: leave it room.
-              className="flex shrink-0 cursor-grab touch-none items-center gap-2 border-b py-2 ps-2 pe-2 select-none active:cursor-grabbing group-data-[side=top]/chat:group-data-[align=end]/chat:ps-6"
-            >
-              <button
-                type="button"
-                data-move-handle
-                aria-label="Move the chat (arrow keys)"
-                title="Drag to move"
-                onKeyDown={move.onMoveKey}
-                className="flex size-7 shrink-0 cursor-grab items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50 active:cursor-grabbing"
-              >
-                <IconGripVertical className="size-4" aria-hidden />
-              </button>
-              <IconMessageChatbot className="size-4 shrink-0 text-primary" aria-hidden />
-              <PopoverPrimitive.Title className="min-w-0 flex-1 truncate font-medium">{title}</PopoverPrimitive.Title>
-              {login.data?.auth?.loggedIn && (
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label="Open in the chat panel"
-                  title="Open in the chat panel"
-                  onClick={() => toPanel()}
-                >
-                  <IconExternalLink />
-                </Button>
-              )}
-              <Button variant="ghost" size="icon-sm" aria-label="Close" title="Close" onClick={close}>
-                <IconX />
-              </Button>
-            </header>
             {!login.data ? (
-              <div className="flex items-center justify-center p-6 text-muted-foreground">
-                <IconLoader2 className="animate-spin" aria-label="Loading" />
-              </div>
+              <>
+                {header()}
+                <div className="flex items-center justify-center p-6 text-muted-foreground">
+                  <IconLoader2 className="animate-spin" aria-label="Loading" />
+                </div>
+              </>
             ) : !login.data.auth?.loggedIn ? (
-              <div className="flex min-h-0 flex-col items-start gap-3 overflow-y-auto p-4">
-                <p className="flex gap-2">
-                  <IconLogin2 className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
-                  Claude Code on this computer isn't signed in. Sign in from the chat panel, then try again.
-                </p>
-                <Button variant="outline" size="sm" onClick={() => toPanel(message)}>
-                  <IconMessageChatbot />
-                  Open the chat panel
-                </Button>
-              </div>
+              <>
+                {header()}
+                <div className="flex min-h-0 flex-col items-start gap-3 overflow-y-auto p-4">
+                  <p className="flex gap-2">
+                    <IconLogin2 className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
+                    Claude Code on this computer isn't signed in. Sign in from the chat panel, then try again.
+                  </p>
+                  <Button variant="outline" size="sm" onClick={() => toPanel(message)}>
+                    <IconMessageChatbot />
+                    Open the chat panel
+                  </Button>
+                </div>
+              </>
             ) : (
-              <FloatingConversation message={message} chatId={initialChatId} onChatId={setChatId} />
+              <FloatingConversation
+                key={shown.key}
+                message={shown.message}
+                chatId={shown.chatId}
+                onChatId={setChatId}
+                header={header}
+                onSwitch={switchTo}
+                onNewChat={startNew}
+                onOpenInPanel={() => toPanel()}
+              />
             )}
             <ResizeHandles handleProps={resize.handleProps} />
           </PopoverPrimitive.Popup>
@@ -1335,15 +1379,30 @@ function FloatingConversation({
   message,
   chatId: existing,
   onChatId,
+  header,
+  onSwitch,
+  onNewChat,
+  onOpenInPanel,
 }: {
   message: string
   /** An existing chat to show and go on with. */
   chatId?: number
   /** Tells the window which chat it shows, once it has one. */
   onChatId: (chatId: number) => void
+  /** The window's header, given the settings menu to show in it. */
+  header: (menu: React.ReactNode) => React.ReactNode
+  /** Shows another chat in this window. */
+  onSwitch: (chatId: number) => void
+  /** Starts over with a new chat in this window. */
+  onNewChat: () => void
+  onOpenInPanel: () => void
 }) {
   const session = useChatSession()
-  const { fetcher, view, running, sending, post } = session
+  // The recent chats and the chat settings, loaded when the menu opens.
+  const chats = useFetcher<ChatTabsView>()
+  const { load: loadChats } = chats
+  const { fetcher, view, running, sending, post, postFiles } = session
+  const attachments = useChatAttachments()
   // A deleted chat isn't gone on with: the first message starts a new one.
   const chatId = session.chatId ?? (view?.gone ? null : existing) ?? null
   const { load } = fetcher
@@ -1367,16 +1426,45 @@ function FloatingConversation({
 
   const send = () => {
     const text = draft.trim()
-    if (!text || running || sending) return
+    const files = attachments.files
+    if ((!text && files.length === 0) || running || sending) return
     // The first message starts a new chat about the resume; the rest go on in it.
-    post({ intent: "send", message: text, ...(chatId ? { chatId: String(chatId) } : {}) })
+    const fields = { intent: "send", message: text, ...(chatId ? { chatId: String(chatId) } : {}) }
+    if (files.length > 0) postFiles(fields, files)
+    else post(fields)
     setDraft("")
+    attachments.clear()
   }
 
   const messages = view?.messages ?? []
 
+  const menu = (
+    <ChatActionsMenu
+      trigger={{ icon: <IconSettings />, label: "Chat settings", size: "icon-sm" }}
+      replyLength={view?.chat?.replyLength ?? "default"}
+      defaultShort={chats.data?.settings.shortAnswers ?? false}
+      running={running || sending}
+      hasMessages={messages.length > 0}
+      onReplyLength={chatId ? (length) => post({ intent: "reply-length", chatId: String(chatId), length }) : undefined}
+      switcher={{
+        chats: chats.data?.recent,
+        currentId: chatId,
+        onSwitch,
+        onNewChat,
+      }}
+      onOpenInPanel={onOpenInPanel}
+      onCopy={() => void navigator.clipboard?.writeText(transcript(messages))}
+      onClear={() => chatId && post({ intent: "clear", chatId: String(chatId) })}
+      onOpenChange={(open) => {
+        if (open) loadChats("/api/chat?chats=1&ids=")
+      }}
+    />
+  )
+
   return (
-    <>
+    <div className="relative flex min-h-0 flex-1 flex-col" {...attachments.dropProps}>
+      <DropOverlay show={attachments.dragging} />
+      {header(menu)}
       <div ref={listRef} className="flex min-h-24 flex-1 flex-col gap-3 overflow-y-auto p-3" aria-live="polite">
         {existing && !view ? (
           <div className="flex flex-1 items-center justify-center text-muted-foreground">
@@ -1424,7 +1512,11 @@ function FloatingConversation({
         }}
       >
         {view?.error && <p className="px-1 text-xs text-destructive">{view.error}</p>}
+        <div className="px-1 empty:hidden">
+          <AttachmentChips attachments={attachments} disabled={sending} />
+        </div>
         <div className="flex items-end gap-2">
+          <AttachButton attachments={attachments} disabled={sending} className="mb-1" />
           <Textarea
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
@@ -1451,14 +1543,20 @@ function FloatingConversation({
               <IconPlayerStopFilled />
             </Button>
           ) : (
-            <Button type="submit" size="icon" aria-label="Send" title="Send" disabled={!draft.trim() || sending}>
+            <Button
+              type="submit"
+              size="icon"
+              aria-label="Send"
+              title="Send"
+              disabled={(!draft.trim() && attachments.files.length === 0) || sending}
+            >
               {sending ? <IconLoader2 className="animate-spin" /> : <IconSend2 />}
             </Button>
           )}
         </div>
         <p className="px-1 text-xs text-muted-foreground">Enter to send, Shift+Enter for a new line</p>
       </form>
-    </>
+    </div>
   )
 }
 

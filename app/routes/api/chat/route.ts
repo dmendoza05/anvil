@@ -2,7 +2,16 @@ import { data } from "react-router";
 import type { Route } from "./+types/route";
 
 import { getAvailableAgents, isLocalUser, isSameOrigin, stepLabel } from "~/lib/agents/jobs.server";
-import { getLiveTurn, isChatRunning, sendChatMessage, stopChat } from "~/lib/agents/claude-chat.server";
+import {
+  getLiveTurn,
+  isChatRunning,
+  sendChatMessage,
+  stopChat,
+  type ChatAttachment,
+} from "~/lib/agents/claude-chat.server";
+import { MAX_CHAT_FILES } from "~/lib/import/limits";
+import { extractTextFromFile } from "~/lib/import/extract.server";
+import { ValidationError } from "~/lib/db/validate.server";
 import {
   allowToolForChat,
   clearChat,
@@ -203,14 +212,27 @@ export async function action({ request }: Route.ActionArgs) {
     case "send": {
       const message = String(form.get("message") ?? "").trim();
       let chat = form.get("chatId") ? requireChat(form.get("chatId")) : null;
-      if (!message) return view(chat, "Write a message first.");
+      const files = form.getAll("file").filter((f): f is File => f instanceof File && f.name !== "");
+      if (!message && files.length === 0) return view(chat, "Write a message first.");
       if (message.length > MAX_CHAT_MESSAGE) {
         return view(chat, `That message is too long: keep it under ${MAX_CHAT_MESSAGE.toLocaleString("en-US")} characters.`);
+      }
+      if (files.length > MAX_CHAT_FILES) return view(chat, `A message can carry at most ${MAX_CHAT_FILES} files.`);
+      if (chat && isChatRunning(chat.id)) return view(chat, "Claude is still answering. Wait for it, or stop it.");
+      // Read the files before starting a chat, so a file that can't be read doesn't leave an empty one.
+      const attachments: ChatAttachment[] = [];
+      for (const file of files) {
+        try {
+          attachments.push({ name: file.name, text: await extractTextFromFile(file) });
+        } catch (error) {
+          if (error instanceof ValidationError) return view(chat, `${file.name}: ${error.message}`);
+          throw error;
+        }
       }
       chat ??= createChat(parseApplicationId(form.get("applicationId")));
       if (isChatRunning(chat.id)) return view(chat, "Claude is still answering. Wait for it, or stop it.");
       const firstMessage = listChatMessages(chat.id).length === 0;
-      sendChatMessage(chat, message, { firstMessage });
+      sendChatMessage(chat, message, { firstMessage, attachments });
       return view(chat);
     }
 
