@@ -223,8 +223,8 @@ function BulletRow({
             variant="ghost"
             size="icon-sm"
             className="text-primary"
-            title="Ask Claude to improve this bullet"
-            aria-label={`Ask Claude to improve ${label}`}
+            title="Ask AI to improve this bullet"
+            aria-label={`Ask AI to improve ${label}`}
             onClick={() => openClaudeChat(writeBulletPrompt(roleName, bullet.text, others, allowEstimates, bullet.note, findings.map((f) => f.message)))}
           >
             <IconSparkles />

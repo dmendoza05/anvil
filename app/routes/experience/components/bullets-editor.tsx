@@ -76,7 +76,7 @@ export function BulletsEditor({
               <TableHead className="px-2">Bullet</TableHead>
               {chat && (
                 <TableHead className="w-0 px-1">
-                  <span className="sr-only">Ask Claude</span>
+                  <span className="sr-only">Ask AI</span>
                 </TableHead>
               )}
               <TableHead className="w-0 px-1">
@@ -141,8 +141,8 @@ export function BulletsEditor({
                       variant="ghost"
                       size="icon-sm"
                       className="text-primary"
-                      title={bullet.text.trim() ? "Ask Claude to improve this bullet" : "Ask Claude to help write this bullet"}
-                      aria-label={`Ask Claude to help with bullet ${i + 1}`}
+                      title={bullet.text.trim() ? "Ask AI to improve this bullet" : "Ask AI to help write this bullet"}
+                      aria-label={`Ask AI to help with bullet ${i + 1}`}
                       onClick={() => askClaude(bullet)}
                     >
                       <IconSparkles />

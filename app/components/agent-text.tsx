@@ -19,10 +19,10 @@ function pointerPosition(event: Event | undefined): { x: number; y: number } | n
 }
 
 /**
- * Text that suggests rewriting it with Claude: it highlights on hover, and
+ * Text that suggests rewriting it with AI: it highlights on hover, and
  * hovering (or tapping, or right-clicking) opens a small menu of actions, like
  * a context menu. With a mouse or pen the menu opens at the pointer; on touch
- * screens and from the keyboard, under the text. "Rewrite with Claude" opens the chat with a
+ * screens and from the keyboard, under the text. "Rewrite with AI" opens the chat with a
  * request about this text, ready to send. Without the chat it's plain text.
  *
  * @example
@@ -131,7 +131,7 @@ export function ClaudeText({
           <PopoverPrimitive.Popup className="z-50 flex min-w-48 origin-(--transform-origin) flex-col rounded-2xl bg-popover p-1 text-sm text-popover-foreground shadow-lg ring-1 ring-foreground/5 duration-100 outline-none data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 dark:ring-foreground/10">
             <MenuItem onClick={rewrite}>
               <IconSparkles className="text-primary" />
-              Rewrite with Claude
+              Rewrite with AI
             </MenuItem>
             <MenuItem onClick={copy}>
               {copied ? <IconCheck /> : <IconCopy />}

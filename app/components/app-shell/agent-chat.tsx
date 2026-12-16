@@ -895,7 +895,7 @@ function Conversation({
               send()
             }
           }}
-          placeholder={running ? "Claude is answering…" : "Ask Claude about your resume…"}
+          placeholder={running ? "AI is answering…" : "Ask AI about your resume…"}
           aria-label="Message"
           className="max-h-48"
         />
@@ -1289,8 +1289,8 @@ function FloatingConversation({
             {sending
               ? "Starting the chat…"
               : message
-                ? "Send the message below as it is, or change it first. Claude can read your resume; before it changes anything, it asks you here."
-                : "Ask Claude anything. It can read your Anvil data; before it changes anything, it asks you here."}
+                ? "Send the message below as it is, or change it first. The AI can read your resume; before it changes anything, it asks you here."
+                : "Ask AI anything. It can read your Anvil data; before it changes anything, it asks you here."}
           </p>
         ) : (
           messages.map((m) =>
@@ -1380,7 +1380,7 @@ function EmptyState({ context, onPick }: { context: ChatContext; onPick: (text: 
   return (
     <div className="flex flex-1 flex-col justify-end gap-3">
       <p className="text-muted-foreground">
-        Ask Claude anything about {context.applicationId === null ? "your resume" : "this application"}. It can read
+        Ask AI anything about {context.applicationId === null ? "your resume" : "this application"}. It can read
         your Anvil data; before it changes anything, it asks you here.
       </p>
       <div className="flex flex-col gap-2">

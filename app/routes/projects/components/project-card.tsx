@@ -154,8 +154,8 @@ function DescriptionLine({ project, index }: { project: Project; index: number }
             variant="ghost"
             size="icon-sm"
             className="shrink-0 text-primary"
-            title="Ask Claude to help write this description"
-            aria-label={`Ask Claude to help with ${label}`}
+            title="Ask AI to help write this description"
+            aria-label={`Ask AI to help with ${label}`}
             onClick={() =>
               openClaudeChat(
                 writeProjectDescriptionPrompt(project.name, editing ? text.trim() : saved, project.technologies ?? [], allowEstimates),
