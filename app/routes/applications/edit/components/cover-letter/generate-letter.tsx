@@ -2,7 +2,7 @@ import { useState } from "react"
 import { useFetcher } from "react-router"
 import { IconCheck, IconCopy, IconFileText, IconLoader2 } from "@tabler/icons-react"
 
-import { agentName, AskClaudeButton, useCanRunAgent, type AgentKind } from "~/components/claude-run"
+import { agentName, AskClaudeButton, useCanRunAgent, type AgentKind } from "~/components/agent-run"
 import { PROVIDERS } from "~/lib/agents/providers"
 import { Button } from "~/components/ui/button"
 import { useT } from "~/lib/i18n"

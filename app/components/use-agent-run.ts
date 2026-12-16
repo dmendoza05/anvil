@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react"
 import { useFetcher, useRevalidator } from "react-router"
 
-import { agentName, useAgentChoice, useCanRunAgent } from "~/components/claude-run"
-import type { AgentJobView } from "~/routes/api/claude/route"
+import { agentName, useAgentChoice, useCanRunAgent } from "~/components/agent-run"
+import type { AgentJobView } from "~/routes/api/agent/route"
 
 type JobData = { job: AgentJobView | null }
 
@@ -33,7 +33,7 @@ export function useAgentRun(runningJobId: string | null = null) {
   // Follow the run until it ends.
   useEffect(() => {
     if (!jobId || status !== "running" || poll.state !== "idle") return
-    const timer = setTimeout(() => poll.load(`/api/claude?job=${jobId}`), 2000)
+    const timer = setTimeout(() => poll.load(`/api/agent?job=${jobId}`), 2000)
     return () => clearTimeout(timer)
   }, [jobId, status, poll.state, poll])
 
@@ -57,7 +57,7 @@ export function useAgentRun(runningJobId: string | null = null) {
     start: (fields: Record<string, string>) =>
       startFetcher.submit(
         { ...fields, agent: choice.agent ?? "claude", ...(choice.provider && { model: choice.model }) },
-        { method: "post", action: "/api/claude" },
+        { method: "post", action: "/api/agent" },
       ),
   }
 }

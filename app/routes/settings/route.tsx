@@ -34,7 +34,7 @@ import {
 import { isSafeEnvValue, writeEnvFile } from "~/lib/env-file.server"
 import { formatBytes } from "~/lib/format-bytes"
 import { createTranslator, useT, type Translator } from "~/lib/i18n"
-import { useClaudeChatAvailable } from "~/components/app-shell/claude-chat"
+import { useClaudeChatAvailable } from "~/components/app-shell/agent-chat"
 import { AgentsSection } from "./components/agents-section"
 import { GeneralSection } from "./components/general-section"
 import { ApiKeysSection } from "./components/api-keys-section"

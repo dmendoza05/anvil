@@ -1,7 +1,7 @@
 import { useEffect } from "react"
 import { IconLoader2, IconSparkles } from "@tabler/icons-react"
 
-import { useCanRunAgent } from "~/components/claude-run"
+import { useCanRunAgent } from "~/components/agent-run"
 import type { CoverLetterHints } from "~/lib/cover-letter-hints"
 import { useT } from "~/lib/i18n"
 import { useAgentRun } from "~/components/use-agent-run"

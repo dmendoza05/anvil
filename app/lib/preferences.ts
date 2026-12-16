@@ -18,6 +18,8 @@ export const PREF_KEYS = {
   model: (provider: ProviderId) => `anvil:${provider}-model`,
   /** "Skip" on the startup screen's Claude Code install instructions, for good. */
   skipClaudeInstall: "anvil:skip-claude-install",
+  /** The chat side panel's width in pixels, once the user resized it. */
+  chatPanelWidth: "anvil:chat-panel-width",
 } as const
 
 export function readPref(key: string): string | null {

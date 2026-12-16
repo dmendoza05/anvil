@@ -1,4 +1,4 @@
-import { agentName, AskClaudeButton, useCanRunAgent } from "~/components/claude-run"
+import { agentName, AskClaudeButton, useCanRunAgent } from "~/components/agent-run"
 import { PROVIDERS } from "~/lib/agents/providers"
 
 const command = (

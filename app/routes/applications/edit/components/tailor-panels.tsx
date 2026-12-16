@@ -1,7 +1,7 @@
 import { useState } from "react"
 import { IconCheck, IconChevronDown, IconCopy } from "@tabler/icons-react"
 
-import { agentName, AskClaudeButton, useCanRunAgent } from "~/components/claude-run"
+import { agentName, AskClaudeButton, useCanRunAgent } from "~/components/agent-run"
 import { PROVIDERS } from "~/lib/agents/providers"
 import { JobMatchBadge } from "~/routes/applications/components/job-match"
 import { Button } from "~/components/ui/button"

@@ -10,12 +10,12 @@
 import { z } from "zod";
 
 import { APPLICATION_STATUSES } from "./application-status";
-import { COVER_LETTER_SKILL } from "./claude-prompts";
+import { COVER_LETTER_SKILL } from "./agent-prompts";
 import * as db from "./db/index.server";
 import { matchJob } from "./job-match";
 import { SKILL_RATING_LABELS } from "./skill-ratings";
 import { checkResume } from "./resume-check";
-import { numbersRule } from "./claude-prompts";
+import { numbersRule } from "./agent-prompts";
 import { analyzeJob } from "./job-analysis";
 import { jobPostingText } from "./job-posting";
 import { resumeLinesOf } from "./cover-letter-copy-check";

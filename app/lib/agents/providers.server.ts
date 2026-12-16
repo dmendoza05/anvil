@@ -22,7 +22,7 @@ import {
   type AnvilTool,
   type AnvilToolName,
 } from "~/lib/anvil-tools.server"
-import { SKILL } from "~/lib/claude-prompts"
+import { SKILL } from "~/lib/agent-prompts"
 import { readEnvFile, writeEnvFile } from "~/lib/env-file.server"
 import type { AgentTask, JobReporter } from "./jobs.server"
 import { promptFor, skillFor, stepLabel, TOOLS } from "./jobs.server"

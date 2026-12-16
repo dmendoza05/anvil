@@ -50,7 +50,8 @@ app/routes/
 │   └── backup/                 /settings/backup  (downloads a copy of the database)
 └── api/                        endpoints the AI buttons and the chat panel use
     ├── chat/                   /api/chat
-    ├── claude/                 /api/claude  (button runs)
+    ├── agent/                  /api/agent  (button runs, with any agent)
+    ├── claude/                 Claude Code itself
     │   ├── status/             /api/claude/status
     │   └── login/              /api/claude/login
     ├── models/                 /api/models/:provider
@@ -96,7 +97,7 @@ app/components/
 ├── application-calendar.tsx    the calendar of when applications were started (Dashboard, Job Applications) and, on the Dashboard, when parts of the resume changed
 ├── boot-screen.tsx             the startup checks
 ├── application-form.tsx        an application's fields, with its started, sent and response dates (Add dialog, Add and Edit pages)
-├── claude-run.tsx              the Ask Claude buttons and run status
+├── agent-run.tsx               the Ask Claude buttons and run status
 ├── date-picker.tsx             a day picked from a calendar, never in the future
 ├── collapsible-pane.tsx
 ├── item-menu.tsx               the "…" menu (rename, move, remove) and the confirm-delete dialog

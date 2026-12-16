@@ -91,7 +91,7 @@ user's own words, with no resume lines to pick from, and either can be left empt
 then makes one short point from the resume.
 
 The agent writes each letter in two passes: first by the skill's SKILL.md template, filling its
-parts from the questionnaire (the writing instructions in `app/lib/claude-prompts.ts` say which
+parts from the questionnaire (the writing instructions in `app/lib/agent-prompts.ts` say which
 answer feeds which part, to tell the user's story, and to use the resume only to support it),
 then a
 polish of the wording with the humanizer (`references/humanizer.md`), matched to the writing
@@ -122,7 +122,7 @@ tailoring run for the new application and opens its page following that run (`?c
 
 ## Chat with Claude Code
 
-The chat panel (`app/components/app-shell/claude-chat.tsx`, endpoint `app/routes/api/chat/route.ts`) runs
+The chat panel (`app/components/app-shell/agent-chat.tsx`, endpoint `app/routes/api/chat/route.ts`) runs
 `claude -p` for each message (`app/lib/agents/claude-chat.server.ts`). A chat stores the id of
 its Claude Code session: the first message starts it with `--session-id`, later ones pass
 `--resume`, so Claude remembers the conversation without a long-running process. Messages are

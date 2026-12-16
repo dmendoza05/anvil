@@ -13,7 +13,7 @@
 import { z } from "zod";
 
 import { ValidationError } from "~/lib/db/index.server";
-import { numbersRule } from "~/lib/claude-prompts";
+import { numbersRule } from "~/lib/agent-prompts";
 import { MAX_BULLET } from "~/lib/resume-limits";
 import { askJson } from "./ask-json.server";
 import type { AgentChoice } from "./jobs.server";

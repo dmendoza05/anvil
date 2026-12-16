@@ -37,10 +37,11 @@ export const en = {
   shell: {
     github: "Anvil on GitHub",
     darkMode: "Dark mode",
-    chat: "Chat with Claude",
+    chat: "Chat with AI",
     chatShort: "Chat",
-    chatWorking: "Claude is answering",
-    chatFinished: "Claude finished answering",
+    chatWorking: "AI is answering",
+    chatFinished: "AI finished answering",
+    resizeChat: "Resize the chat panel (arrow keys, double-click to reset)",
   },
 
   menu: {
@@ -126,8 +127,8 @@ export const en = {
   },
 
   chatButtons: {
-    title: "Chat with Claude buttons",
-    description: "Where the buttons that open the chat with Claude show.",
+    title: "AI chat buttons",
+    description: "Where the buttons that open the AI chat show.",
     both: "Both buttons",
     header: "Only the top button",
     corner: "Only the bottom button",
@@ -135,10 +136,10 @@ export const en = {
       title: "When the bottom button shows",
       always: "Always",
       chat: "When there's a conversation",
-      activity: "Only while Claude works or has a new reply",
+      activity: "Only while the AI works or has a new reply",
       alwaysHint: "Shown whenever the chat is closed.",
       chatHint: "Shown once you've chatted, so you can get back to the conversation.",
-      activityHint: "Shown while Claude answers, and until you've read its reply. Then it hides.",
+      activityHint: "Shown while the AI answers, and until you've read its reply. Then it hides.",
     },
   },
 

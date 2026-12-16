@@ -3,7 +3,7 @@ import { Popover as PopoverPrimitive } from "@base-ui/react/popover"
 import { IconCheck, IconCopy, IconSparkles } from "@tabler/icons-react"
 import { cn } from "cn"
 
-import { openClaudeChat, useClaudeChatAvailable } from "~/components/app-shell/claude-chat"
+import { openClaudeChat, useClaudeChatAvailable } from "~/components/app-shell/agent-chat"
 import { Popover, PopoverTrigger } from "~/components/ui/popover"
 
 /** Where the pointer was, relative to the text's top-left corner, so the menu stays put if the page scrolls. */

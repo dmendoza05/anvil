@@ -2,7 +2,7 @@ import { useState } from "react"
 import { Form, useNavigation } from "react-router"
 import { IconAlertTriangle, IconBulb, IconCircleCheck, IconMessageCircle, IconRefresh, IconX } from "@tabler/icons-react"
 
-import { FloatingClaudeChat, useClaudeChatAvailable } from "~/components/app-shell/claude-chat"
+import { FloatingClaudeChat, useClaudeChatAvailable } from "~/components/app-shell/agent-chat"
 import { Alert, AlertDescription, AlertTitle } from "~/components/ui/alert"
 import { Button } from "~/components/ui/button"
 import { countsText, isIssue } from "~/components/section-findings"

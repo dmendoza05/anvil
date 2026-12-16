@@ -35,10 +35,11 @@ export const zh: Messages = {
   shell: {
     github: "GitHub 上的 Anvil",
     darkMode: "深色模式",
-    chat: "与 Claude 对话",
+    chat: "与 AI 对话",
     chatShort: "对话",
-    chatWorking: "Claude 正在回答",
-    chatFinished: "Claude 已回答完毕",
+    chatWorking: "AI 正在回答",
+    chatFinished: "AI 已回答完毕",
+    resizeChat: "调整聊天面板大小（方向键，双击恢复默认）",
   },
 
   menu: {
@@ -121,8 +122,8 @@ export const zh: Messages = {
   },
 
   chatButtons: {
-    title: "与 Claude 聊天按钮",
-    description: "打开与 Claude 聊天的按钮显示的位置。",
+    title: "AI 聊天按钮",
+    description: "打开 AI 聊天的按钮显示的位置。",
     both: "两个按钮都显示",
     header: "仅显示顶部按钮",
     corner: "仅显示底部按钮",
@@ -130,10 +131,10 @@ export const zh: Messages = {
       title: "底部按钮何时显示",
       always: "始终显示",
       chat: "有对话时",
-      activity: "仅在 Claude 工作中或有新回复时",
+      activity: "仅在 AI 工作中或有新回复时",
       alwaysHint: "聊天关闭时始终显示。",
       chatHint: "聊天过后显示，方便回到对话。",
-      activityHint: "Claude 回答时显示，直到你读完它的回复，之后隐藏。",
+      activityHint: "AI 回答时显示，直到你读完它的回复，之后隐藏。",
     },
   },
 

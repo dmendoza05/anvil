@@ -23,7 +23,7 @@ const { ANVIL_TOOLS, anvilInstructions, callAnvilTool } = await import("../app/l
 const db = await import("../app/lib/db/index.server");
 
 const { SKILL, importResumePrompt, tailorResumePrompt, improveResumePrompt, writeCoverLetterPrompt } = await import(
-  "../app/lib/claude-prompts"
+  "../app/lib/agent-prompts"
 );
 
 // ---------- server ----------

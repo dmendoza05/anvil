@@ -2,7 +2,7 @@ import { useEffect, useState } from "react"
 import { useFetcher } from "react-router"
 import { IconPencil } from "@tabler/icons-react"
 
-import { ClaudeText } from "~/components/claude-text"
+import { ClaudeText } from "~/components/agent-text"
 import { Field } from "~/components/resume-section/entry-card"
 import { Button } from "~/components/ui/button"
 import { Textarea } from "~/components/ui/textarea"

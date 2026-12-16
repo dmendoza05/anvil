@@ -3,7 +3,7 @@ import { Link, useFetcher, useLocation, useRouteLoaderData } from "react-router"
 import { IconChevronDown, IconDeviceFloppy, IconLoader2, IconSparkles, IconTargetArrow } from "@tabler/icons-react"
 
 import { AlreadyAppliedFields, ApplicationFields } from "~/components/application-form"
-import { AgentPicker, agentName, useAgentChoice, useCanRunAgent } from "~/components/claude-run"
+import { AgentPicker, agentName, useAgentChoice, useCanRunAgent } from "~/components/agent-run"
 import { Button } from "~/components/ui/button"
 import { ButtonGroup } from "~/components/ui/button-group"
 import { Dialog, DialogClose, DialogDescription, DialogTitle, DialogTrigger } from "~/components/ui/dialog"

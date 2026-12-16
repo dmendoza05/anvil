@@ -1,5 +1,5 @@
 /**
- * Where the "Chat with Claude" buttons show (Settings → General): both the
+ * Where the "Chat with AI" buttons show (Settings → General): both the
  * header button and the round one in the bottom-right corner, or only one.
  * With only the corner one, it's always there, since it's the way in.
  */

@@ -99,7 +99,7 @@ export function setAllowEstimates(allow: boolean) {
   write("estimate_numbers", allow ? "1" : null);
 }
 
-/** Which "Chat with Claude" buttons show: the header one, the corner one, or both (the default). */
+/** Which "Chat with AI" buttons show: the header one, the corner one, or both (the default). */
 export function getChatButtons(): ChatButtons {
   const value = read("chat_buttons");
   return isChatButtons(value) ? value : DEFAULT_CHAT_BUTTONS;

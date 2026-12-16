@@ -2,7 +2,7 @@ import { useEffect, useId, useState } from "react"
 import { useFetcher } from "react-router"
 import { IconCheck, IconPlus, IconSparkles, IconX } from "@tabler/icons-react"
 
-import { agentName, useAgentChoice, useCanRunAgent } from "~/components/claude-run"
+import { agentName, useAgentChoice, useCanRunAgent } from "~/components/agent-run"
 
 import { Field } from "~/components/resume-section/entry-card"
 import { Button } from "~/components/ui/button"

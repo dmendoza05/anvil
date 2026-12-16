@@ -1,7 +1,7 @@
 import { Form, Link, useNavigation } from "react-router"
 import { IconArrowLeft, IconFileUpload, IconPencil, IconSparkles, IconWorld } from "@tabler/icons-react"
 
-import { AgentPicker, agentName, useAgentChoice, useCanRunAgent } from "~/components/claude-run"
+import { AgentPicker, agentName, useAgentChoice, useCanRunAgent } from "~/components/agent-run"
 import { Badge } from "~/components/ui/badge"
 import { Button } from "~/components/ui/button"
 import { Input } from "~/components/ui/input"

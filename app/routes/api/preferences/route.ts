@@ -15,7 +15,7 @@ import { isTimeZone } from "~/lib/locale";
  * - intent=detected-timezone, zone=<the browser's zone>, sent in auto mode
  * - intent=language, language=<en, es, fr, zh or ja>
  * - intent=estimates, allow=on|off: whether agents may estimate numbers
- * - intent=chat-buttons, buttons=both|header|corner: which "Chat with Claude" buttons show
+ * - intent=chat-buttons, buttons=both|header|corner: which "Chat with AI" buttons show
  * - intent=chat-bubble, bubble=always|chat|activity: when the corner chat button shows
  * - intent=status-layout, layout=list|grid: the layout status pages open in
  */

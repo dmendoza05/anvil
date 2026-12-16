@@ -19,7 +19,7 @@ import type { AgentName } from "~/lib/agent-settings"
 import { isProviderId, PROVIDERS, type ProviderId } from "~/lib/agents/providers"
 import { PREF_KEYS, readPref, writePref } from "~/lib/preferences"
 import type { loader as rootLoader } from "~/root"
-import type { AgentJobView } from "~/routes/api/claude/route"
+import type { AgentJobView } from "~/routes/api/agent/route"
 import type { loader as modelsLoader } from "~/routes/api/models/route"
 
 const PARAM = "claude"
@@ -184,7 +184,7 @@ export function AskClaudeButton({
         ...(agent !== "claude" && { model: choice.model }),
         ...(applicationId !== undefined && { applicationId: String(applicationId) }),
       },
-      { method: "post", action: "/api/claude" },
+      { method: "post", action: "/api/agent" },
     )
   }
 
@@ -348,7 +348,7 @@ export function ClaudeJobStatus() {
 
   useEffect(() => {
     if (!jobId || gone) return
-    const url = `/api/claude?job=${encodeURIComponent(jobId)}`
+    const url = `/api/agent?job=${encodeURIComponent(jobId)}`
     if (!job) {
       if (state === "idle") {
         requested.current = jobId

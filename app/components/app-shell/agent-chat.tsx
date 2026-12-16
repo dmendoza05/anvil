@@ -7,7 +7,7 @@ import {
   IconGripVertical,
   IconLoader2,
   IconLogin2,
-  IconMessageCircle,
+  IconMessageChatbot,
   IconPlayerStopFilled,
   IconPlus,
   IconSend2,
@@ -33,6 +33,7 @@ import { ChatNudge } from "./chat/chat-nudge"
 import { ChatSettingsTab } from "./chat/chat-settings-tab"
 import { ChatTabRail, type RailChat } from "./chat/chat-tab-rail"
 import { SETTINGS_TAB, useOpenChats, type ChatTab } from "./chat/use-open-chats"
+import { usePanelWidth } from "./chat/use-panel-width"
 import { useResizable } from "./chat/use-resizable"
 import { floatingChatIds, focusFloatingChat, useFloatingChatIds, useRegisterFloatingChat } from "./chat/floating-chats"
 
@@ -166,6 +167,9 @@ export function ClaudeChatButton() {
   const [floating, setFloating] = useState<{ chatId: number; open: boolean } | null>(null)
   // A floating window to go to once the panel has closed, instead of the panel's button.
   const focusAfterClose = useRef<number | null>(null)
+  // The panel's width, dragged from its inner edge and remembered in this browser.
+  const panelRef = useRef<HTMLDivElement>(null)
+  const panelWidth = usePanelWidth(panelRef)
   const { working, finished, hasChat, onActivity } = useChatActivity(open)
   const root = useRouteLoaderData<typeof rootLoader>("root")
   const buttons = root?.chatButtons ?? DEFAULT_CHAT_BUTTONS
@@ -212,7 +216,7 @@ export function ClaudeChatButton() {
       >
         {showHeader && (
           <SheetTrigger render={<Button variant="outline" size="sm" className={cn("relative", working && "run-border")} />}>
-            <IconMessageCircle />
+            <IconMessageChatbot />
             <span className="hidden sm:inline">{t("shell.chat")}</span>
             <span className="sm:hidden">{t("shell.chatShort")}</span>
             {working && <span className="sr-only">{t("shell.chatWorking")}</span>}
@@ -228,8 +232,11 @@ export function ClaudeChatButton() {
           </SheetTrigger>
         )}
         <SheetContent
+          ref={panelRef}
           side="right"
-          className="w-full gap-0 data-[side=right]:sm:max-w-xl"
+          // 36rem (max-w-xl) until the user drags it wider or narrower; always leaving some page beside it.
+          className="w-full gap-0 data-[side=right]:sm:w-[var(--chat-width,36rem)] data-[side=right]:sm:max-w-[calc(100vw-3rem)]"
+          style={panelWidth.style}
           // Closed to go to a floating chat: focus goes there, not back to the panel's button.
           finalFocus={() => {
             const chatId = focusAfterClose.current
@@ -237,6 +244,23 @@ export function ClaudeChatButton() {
             return chatId === null || !focusFloatingChat(chatId)
           }}
         >
+          {/* The inner edge: drag it (or use the arrow keys) to resize the panel. Not on a phone, where it fills the screen. */}
+          <div
+            {...panelWidth.handleProps}
+            role="separator"
+            aria-orientation="vertical"
+            aria-label={t("shell.resizeChat")}
+            aria-valuenow={panelWidth.width ?? undefined}
+            aria-valuemin={panelWidth.minWidth}
+            tabIndex={0}
+            title={t("shell.resizeChat")}
+            className={cn(
+              "absolute inset-y-0 left-0 z-20 hidden w-3 -translate-x-1/2 cursor-ew-resize touch-none outline-none sm:block",
+              // A line on the edge while hovered, dragged or focused.
+              "after:absolute after:inset-y-0 after:left-1/2 after:w-0.5 after:-translate-x-1/2 after:bg-primary after:opacity-0 after:transition-opacity",
+              "hover:after:opacity-60 focus-visible:after:opacity-100 active:after:opacity-100",
+            )}
+          />
           {open && <ChatPanel initialDraft={draft} initialChatId={startChatId} onActivity={onActivity} />}
         </SheetContent>
       </Sheet>
@@ -278,7 +302,7 @@ function ChatBubble({ working, finished, onOpen }: { working: boolean; finished:
         working && "run-border [--run-inset:-8px]",
       )}
     >
-      <IconMessageCircle className="size-6" />
+      <IconMessageChatbot className="size-6" />
       {finished && (
         <span
           aria-hidden
@@ -298,6 +322,7 @@ function ChatPanel({
   initialChatId?: number
   onActivity: OnActivity
 }) {
+  const t = useT()
   const context = useChatContext()
   const login = useFetcher<ClaudeLoginView>({ key: "claude-login" })
   const { load: loadLogin } = login
@@ -321,7 +346,7 @@ function ChatPanel({
   return (
     <>
       <SheetHeader className="border-b pe-14">
-        <SheetTitle>Chat with Claude</SheetTitle>
+        <SheetTitle>{t("shell.chat")}</SheetTitle>
         <SheetDescription className="truncate">{about}</SheetDescription>
       </SheetHeader>
       {!login.data ? (
@@ -546,12 +571,6 @@ function ChatTabs({
       onValueChange={(value) => select(value as ChatTab)}
       className="min-h-0 flex-1 gap-0"
     >
-      <ChatTabRail
-        chats={railChats}
-        unread={unread}
-        creating={creator.state !== "idle"}
-        onNewChat={() => newChatAbout(context.applicationId)}
-      />
       <TabsContent value={selected} className="flex min-h-0 min-w-0 flex-1 flex-col">
         {selected === SETTINGS_TAB ? (
           <ChatSettingsTab
@@ -576,6 +595,13 @@ function ChatTabs({
           />
         )}
       </TabsContent>
+      {/* On the right, after the conversation: the chat tabs, with Settings at the bottom. */}
+      <ChatTabRail
+        chats={railChats}
+        unread={unread}
+        creating={creator.state !== "idle"}
+        onNewChat={() => newChatAbout(context.applicationId)}
+      />
     </Tabs>
   )
 }
@@ -1012,7 +1038,7 @@ function useMovable(popupRef: React.RefObject<HTMLElement | null>, open: boolean
 export function FloatingClaudeChat({
   message = "",
   chatId: initialChatId,
-  title = "Chat with Claude",
+  title = "Chat with AI",
   trigger,
   open,
   onOpenChange,
@@ -1117,7 +1143,7 @@ export function FloatingClaudeChat({
               >
                 <IconGripVertical className="size-4" aria-hidden />
               </button>
-              <IconMessageCircle className="size-4 shrink-0 text-primary" aria-hidden />
+              <IconMessageChatbot className="size-4 shrink-0 text-primary" aria-hidden />
               <PopoverPrimitive.Title className="min-w-0 flex-1 truncate font-medium">{title}</PopoverPrimitive.Title>
               {login.data?.auth?.loggedIn && (
                 <Button
@@ -1145,7 +1171,7 @@ export function FloatingClaudeChat({
                   Claude Code on this computer isn't signed in. Sign in from the chat panel, then try again.
                 </p>
                 <Button variant="outline" size="sm" onClick={() => toPanel(message)}>
-                  <IconMessageCircle />
+                  <IconMessageChatbot />
                   Open the chat panel
                 </Button>
               </div>

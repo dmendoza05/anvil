@@ -35,10 +35,11 @@ export const es: Messages = {
   shell: {
     github: "Anvil en GitHub",
     darkMode: "Modo oscuro",
-    chat: "Chatear con Claude",
+    chat: "Chatear con la IA",
     chatShort: "Chat",
-    chatWorking: "Claude está respondiendo",
-    chatFinished: "Claude terminó de responder",
+    chatWorking: "La IA está respondiendo",
+    chatFinished: "La IA terminó de responder",
+    resizeChat: "Cambiar el tamaño del panel del chat (teclas de flecha, doble clic para restablecer)",
   },
 
   menu: {
@@ -125,8 +126,8 @@ export const es: Messages = {
   },
 
   chatButtons: {
-    title: "Botones de chat con Claude",
-    description: "Dónde se muestran los botones que abren el chat con Claude.",
+    title: "Botones del chat con IA",
+    description: "Dónde se muestran los botones que abren el chat con IA.",
     both: "Ambos botones",
     header: "Solo el botón de arriba",
     corner: "Solo el botón de abajo",
@@ -134,10 +135,10 @@ export const es: Messages = {
       title: "Cuándo se muestra el botón de abajo",
       always: "Siempre",
       chat: "Cuando hay una conversación",
-      activity: "Solo mientras Claude trabaja o tiene una respuesta nueva",
+      activity: "Solo mientras la IA trabaja o tiene una respuesta nueva",
       alwaysHint: "Se muestra siempre que el chat está cerrado.",
       chatHint: "Se muestra cuando ya has chateado, para volver a la conversación.",
-      activityHint: "Se muestra mientras Claude responde y hasta que leas su respuesta. Después se oculta.",
+      activityHint: "Se muestra mientras la IA responde y hasta que leas su respuesta. Después se oculta.",
     },
   },
 

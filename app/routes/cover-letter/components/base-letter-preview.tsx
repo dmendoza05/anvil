@@ -1,7 +1,7 @@
 import { useState } from "react"
 import { Link } from "react-router"
 
-import { AskClaudeButton, useCanRunAgent } from "~/components/claude-run"
+import { AskClaudeButton, useCanRunAgent } from "~/components/agent-run"
 import { ExportButtons } from "~/components/cover-letter-export/export-buttons"
 import { baseDraftState, DRAFT_GREETING, DRAFT_NO_SECOND, letterFromDraft, storyLabel, storyText, type BaseLetter, type Story } from "~/lib/cover-letter"
 import type { BaseDraftView } from "~/lib/db/cover-letters.server"

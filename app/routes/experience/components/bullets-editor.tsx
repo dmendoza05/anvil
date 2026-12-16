@@ -2,11 +2,11 @@ import { useRef, useState } from "react"
 import { useRouteLoaderData } from "react-router"
 import { IconArrowDown, IconArrowUp, IconPlus, IconSparkles, IconTrash } from "@tabler/icons-react"
 
-import { openClaudeChat, useClaudeChatAvailable } from "~/components/app-shell/claude-chat"
+import { openClaudeChat, useClaudeChatAvailable } from "~/components/app-shell/agent-chat"
 import { Button } from "~/components/ui/button"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "~/components/ui/table"
 import { Textarea } from "~/components/ui/textarea"
-import { writeBulletPrompt } from "~/lib/claude-prompts"
+import { writeBulletPrompt } from "~/lib/agent-prompts"
 import type { loader as rootLoader } from "~/root"
 
 type Bullet = { id: number; text: string }

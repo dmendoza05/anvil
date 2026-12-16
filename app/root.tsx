@@ -51,7 +51,7 @@ export async function loader({ request }: Route.LoaderArgs) {
     timeZone: getTimeZoneSetting(),
     /** Whether agents may estimate numbers the user hasn't given (Settings → General). */
     allowEstimates: getAllowEstimates(),
-    /** Which "Chat with Claude" buttons show (Settings → General). */
+    /** Which "Chat with AI" buttons show (Settings → General). */
     chatButtons: getChatButtons(),
     /** When the corner chat button shows, if picked (Settings → General). */
     chatBubble: getChatBubble(),

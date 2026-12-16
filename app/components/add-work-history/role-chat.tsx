@@ -3,7 +3,7 @@ import { useFetcher } from "react-router"
 import { IconArrowUp, IconCheck, IconLoader2, IconPlus, IconRefresh, IconSparkles } from "@tabler/icons-react"
 import { cn } from "cn"
 
-import { agentName, useAgentChoice, useCanRunAgent } from "~/components/claude-run"
+import { agentName, useAgentChoice, useCanRunAgent } from "~/components/agent-run"
 import { Button } from "~/components/ui/button"
 import { Textarea } from "~/components/ui/textarea"
 import type { RoleChatResult } from "~/routes/api/role-chat/route"
