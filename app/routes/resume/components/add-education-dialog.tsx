@@ -3,6 +3,7 @@ import { Link, useFetcher } from "react-router"
 import { IconArrowRight, IconCheck, IconPlus } from "@tabler/icons-react"
 import { cn } from "cn"
 
+import { CustomFieldsInput } from "~/components/custom-fields"
 import { useToday } from "~/components/date-picker"
 import { MonthPicker } from "~/components/month-picker"
 import { CloseGuardProvider, useCloseGuard, useCloseGuardBusy, useCloseGuardDirty, useCloseGuardSaved } from "~/components/close-guard"
@@ -401,6 +402,8 @@ function SchoolFields({ saving }: { saving: boolean }) {
           </Field>
         </div>
       </fieldset>
+
+      <CustomFieldsInput disabled={saving} placeholder={{ label: "Thesis", value: "Faster graph queries on GPUs" }} />
     </>
   )
 }

@@ -1,5 +1,6 @@
 import { useRef } from "react"
 
+import { CustomFieldLines, CustomFieldsInput } from "~/components/custom-fields"
 import { EntryCard, EntryForm, Field, type EntryIndex } from "~/components/resume-section/entry-card"
 import { RoleDatesFields } from "~/components/role-dates-fields"
 import { SkillSuggestionsInput } from "~/components/skill-suggestions-input"
@@ -70,6 +71,7 @@ export function RoleCard({
           <span className="font-semibold">{skillsLabel(role)}:</span> {role.technologies.join(", ")}
         </p>
       )}
+      <CustomFieldLines fields={role.customFields} className="mt-3" />
     </EntryCard>
   )
 }
@@ -139,6 +141,7 @@ export function RoleForm({
             </Field>
           </div>
         </fieldset>
+        <CustomFieldsInput defaultValue={role?.customFields} placeholder={{ label: "Team", value: "Platform Engineering" }} />
       </div>
     </EntryForm>
   )

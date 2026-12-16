@@ -1,14 +1,17 @@
-import { useId, useState } from "react"
+import { useId, useRef, useState } from "react"
 import { IconPlus, IconX } from "@tabler/icons-react"
 import { cn } from "cn"
 
+import { CustomFieldsInput, type CustomFieldsHandle } from "~/components/custom-fields"
 import { Button } from "~/components/ui/button"
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuGroup,
+  DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "~/components/ui/dropdown-menu"
 import { Input } from "~/components/ui/input"
@@ -21,7 +24,8 @@ import { MAX_PROJECT_DESCRIPTION } from "~/lib/resume-limits"
  * The fields of a custom section's entry, for its forms (the section page's
  * and the Resume page's popup): Name and Description always, then the
  * optional fields picked from the "Add field" menu, each with a button to
- * take it off. A field taken off isn't posted, so saving clears it.
+ * take it off. A field taken off isn't posted, so saving clears it. The
+ * menu's last item adds a field the user names themselves (custom fields).
  */
 export function CustomEntryFields({
   entry,
@@ -36,6 +40,7 @@ export function CustomEntryFields({
   autoFocus?: boolean
 }) {
   const id = useId()
+  const custom = useRef<CustomFieldsHandle>(null)
   const [shown, setShown] = useState<OptionalEntryField[]>(initialFields)
   const toggle = (field: OptionalEntryField, on: boolean) =>
     setShown((list) => (on ? [...list, field] : list.filter((f) => f !== field)))
@@ -106,6 +111,10 @@ export function CustomEntryFields({
         ))}
       </div>
 
+      <CustomFieldsInput ref={custom} defaultValue={entry?.customFields} disabled={disabled} addButton={false}
+        placeholder={{ label: "Credential ID", value: "ABC-123" }}
+      />
+
       <div>
         <DropdownMenu>
           <DropdownMenuTrigger
@@ -129,6 +138,11 @@ export function CustomEntryFields({
               </DropdownMenuCheckboxItem>
               ))}
             </DropdownMenuGroup>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onClick={() => custom.current?.add()} className="flex-col items-start gap-0.5">
+              <span className="font-medium">Custom field</span>
+              <span className="text-xs text-muted-foreground">Name it yourself, like Repository or Grade</span>
+            </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </div>

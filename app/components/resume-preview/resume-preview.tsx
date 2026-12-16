@@ -1,4 +1,4 @@
-import type { CustomSection, Experience, Profile, Project } from "~/lib/db/profile.server"
+import type { CustomField, CustomSection, Experience, Profile, Project } from "~/lib/db/profile.server"
 import { cn } from "~/lib/utils"
 import { skillsLabel } from "~/lib/resume-limits"
 import { educationDetails } from "~/lib/education"
@@ -24,7 +24,14 @@ export function ResumePreview({
   className?: string
 }) {
   const diff = compareTo ? makeDiff(compareTo, side) : null
-  const contacts = [profile.location, profile.email, profile.website, profile.linkedin, profile.github].filter(Boolean)
+  const contacts = [
+    profile.location,
+    profile.email,
+    profile.website,
+    profile.linkedin,
+    profile.github,
+    ...(profile.customFields ?? []).map((f) => f.value),
+  ].filter(Boolean)
   const education = profile.education ?? []
 
   return (
@@ -111,6 +118,7 @@ export function ResumePreview({
                       ))}
                     </p>
                   )}
+                  <CustomFieldLines fields={exp.customFields} />
                 </div>
               )
             })}
@@ -147,6 +155,7 @@ export function ResumePreview({
                       ))}
                     </p>
                   )}
+                  <CustomFieldLines fields={project.customFields} />
                 </div>
               )
             })}
@@ -183,6 +192,7 @@ export function ResumePreview({
                         <span className="font-semibold">Technologies:</span> {entry.technologies.join(", ")}
                       </p>
                     )}
+                    <CustomFieldLines fields={entry.customFields} />
                   </div>
                 ))}
               </div>
@@ -210,6 +220,11 @@ export function ResumePreview({
                     {line}
                   </p>
                 ))}
+                {ed.customFields?.map((f, j) => (
+                  <p key={j} className="text-neutral-700">
+                    {f.label}: {f.value}
+                  </p>
+                ))}
               </li>
             ))}
           </ul>
@@ -232,6 +247,20 @@ export function DiffLegend() {
         Left out or reworded from your resume
       </span>
     </p>
+  )
+}
+
+/** An entry's custom fields, one "Label: value" line each, styled like its Technologies line. */
+function CustomFieldLines({ fields }: { fields?: CustomField[] }) {
+  if (!fields?.length) return null
+  return (
+    <>
+      {fields.map((f, i) => (
+        <p key={i} className="text-xs text-neutral-600 italic">
+          <span className="font-semibold">{f.label}:</span> {f.value}
+        </p>
+      ))}
+    </>
   )
 }
 

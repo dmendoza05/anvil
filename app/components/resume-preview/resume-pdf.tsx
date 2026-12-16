@@ -5,7 +5,7 @@
  */
 import { Document, Page, StyleSheet, Text, View, pdf } from "@react-pdf/renderer"
 
-import type { Profile } from "~/lib/db/profile.server"
+import type { CustomField, Profile } from "~/lib/db/profile.server"
 import { skillsLabel } from "~/lib/resume-limits"
 import { educationDetails } from "~/lib/education"
 import { entryContext } from "~/lib/custom-entry-fields"
@@ -49,7 +49,14 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 }
 
 function ResumeDocument({ profile }: { profile: Profile }) {
-  const contacts = [profile.location, profile.email, profile.website, profile.linkedin, profile.github].filter(Boolean)
+  const contacts = [
+    profile.location,
+    profile.email,
+    profile.website,
+    profile.linkedin,
+    profile.github,
+    ...(profile.customFields ?? []).map((f) => f.value),
+  ].filter(Boolean)
   const education = profile.education ?? []
 
   return (
@@ -96,6 +103,7 @@ function ResumeDocument({ profile }: { profile: Profile }) {
                 {exp.technologies && exp.technologies.length > 0 && (
                   <Text style={s.tech}>{skillsLabel(exp)}: {exp.technologies.join(", ")}</Text>
                 )}
+                <CustomFieldTexts fields={exp.customFields} />
               </View>
             ))}
           </Section>
@@ -113,6 +121,7 @@ function ResumeDocument({ profile }: { profile: Profile }) {
                 {project.technologies && project.technologies.length > 0 && (
                   <Text style={s.tech}>Technologies: {project.technologies.join(", ")}</Text>
                 )}
+                <CustomFieldTexts fields={project.customFields} />
               </View>
             ))}
           </Section>
@@ -136,6 +145,7 @@ function ResumeDocument({ profile }: { profile: Profile }) {
                   {entry.technologies && entry.technologies.length > 0 ? (
                     <Text style={s.tech}>Technologies: {entry.technologies.join(", ")}</Text>
                   ) : null}
+                  <CustomFieldTexts fields={entry.customFields} />
                 </View>
               ))}
             </Section>
@@ -156,12 +166,30 @@ function ResumeDocument({ profile }: { profile: Profile }) {
                 {educationDetails(ed).map((line) => (
                   <Text key={line}>{line}</Text>
                 ))}
+                {ed.customFields?.map((f, j) => (
+                  <Text key={j}>
+                    {f.label}: {f.value}
+                  </Text>
+                ))}
               </View>
             ))}
           </Section>
         )}
       </Page>
     </Document>
+  )
+}
+
+/** An entry's custom fields, one "Label: value" line each, like its Technologies line. */
+function CustomFieldTexts({ fields }: { fields?: CustomField[] }) {
+  return (
+    <>
+      {fields?.map((f, i) => (
+        <Text key={i} style={s.tech}>
+          {f.label}: {f.value}
+        </Text>
+      ))}
+    </>
   )
 }
 

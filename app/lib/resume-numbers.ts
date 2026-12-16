@@ -57,6 +57,14 @@ function allText(profile: Profile): string {
     ...(profile.projects ?? []).flatMap((p) => [p.name, p.description, ...(p.technologies ?? [])]),
     ...(profile.education ?? []).flatMap((e) => [e.institution, e.degree, e.date, e.gpa, e.honors, e.minor, ...(e.coursework ?? [])]),
     ...(profile.customSections ?? []).flatMap((s) => [s.title, ...s.entries.flatMap((e) => [e.title, e.subtitle, e.date, e.description, e.location, ...(e.technologies ?? [])])]),
+    // The custom fields the user named and filled in, on the contact details and every entry.
+    ...[
+      profile,
+      ...(profile.experience ?? []),
+      ...(profile.projects ?? []),
+      ...(profile.education ?? []),
+      ...(profile.customSections ?? []).flatMap((s) => s.entries),
+    ].flatMap((entry) => (entry.customFields ?? []).flatMap((f) => [f.label, f.value])),
   ]
     .filter(Boolean)
     .join("\n")

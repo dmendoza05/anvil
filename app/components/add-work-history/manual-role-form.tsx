@@ -3,6 +3,7 @@ import { useFetcher } from "react-router"
 import { IconArrowLeft, IconCheck } from "@tabler/icons-react"
 import { cn } from "cn"
 
+import { CustomFieldsInput } from "~/components/custom-fields"
 import { Button } from "~/components/ui/button"
 import { Checkbox } from "~/components/ui/checkbox"
 import { DialogClose, DialogDescription, DialogTitle } from "~/components/ui/dialog"
@@ -169,6 +170,8 @@ export function ManualRoleForm({
               </Field>
             </div>
           </fieldset>
+
+          <CustomFieldsInput disabled={saving} placeholder={{ label: "Team", value: "Platform Engineering" }} />
 
           {hasRoles && (
             <Label className="flex items-center gap-2 text-sm font-normal">

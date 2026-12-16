@@ -1,3 +1,4 @@
+import { CustomFieldLines } from "~/components/custom-fields"
 import { CustomEntryFields } from "~/components/resume-section/custom-entry-fields"
 import { EntryCard, EntryForm, type EntryIndex } from "~/components/resume-section/entry-card"
 import type { CustomEntry } from "~/lib/db/profile.server"
@@ -34,7 +35,7 @@ export function CustomEntryCard({
       }
       editor={(onDone) => <CustomEntryForm index={index} entry={entry} onDone={onDone} />}
     >
-      {entry.description || entry.url || entry.technologies?.length ? (
+      {entry.description || entry.url || entry.technologies?.length || entry.customFields?.length ? (
         <div className="flex flex-col gap-1 text-sm">
           {entry.description && <p className="leading-relaxed">{entry.description}</p>}
           {entry.url && <p className="break-all text-muted-foreground">{entry.url}</p>}
@@ -43,6 +44,7 @@ export function CustomEntryCard({
               <span className="font-semibold">Technologies:</span> {entry.technologies.join(", ")}
             </p>
           ) : null}
+          <CustomFieldLines fields={entry.customFields} />
         </div>
       ) : undefined}
     </EntryCard>

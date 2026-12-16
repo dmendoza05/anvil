@@ -3,6 +3,7 @@ import { useFetcher } from "react-router"
 import { IconPencil } from "@tabler/icons-react"
 
 import { CollapsibleSection } from "~/components/collapsible-section"
+import { CustomFieldsInput } from "~/components/custom-fields"
 import { Field } from "~/components/resume-section/entry-card"
 import { Button } from "~/components/ui/button"
 import { Input } from "~/components/ui/input"
@@ -19,7 +20,10 @@ const FIELDS = [
 /** The resume's name, headline and contact details, in a collapsible section, with an Edit button that edits them in place. */
 export function ContactSection({ profile, alert }: { profile: Profile; alert?: React.ReactNode }) {
   const [editing, setEditing] = useState(false)
-  const fields = FIELDS.filter(([, key]) => profile[key])
+  const fields: { label: string; value: string }[] = [
+    ...FIELDS.flatMap(([label, key]) => (profile[key] ? [{ label, value: profile[key] }] : [])),
+    ...(profile.customFields ?? []),
+  ]
 
   return (
     <CollapsibleSection
@@ -45,10 +49,10 @@ export function ContactSection({ profile, alert }: { profile: Profile; alert?: R
           </div>
           {fields.length > 0 && (
             <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 text-sm">
-              {fields.map(([label, key]) => (
-                <div key={key} className="contents">
+              {fields.map(({ label, value }, i) => (
+                <div key={i} className="contents">
                   <dt className="text-muted-foreground">{label}</dt>
-                  <dd className="min-w-0 wrap-anywhere">{profile[key]}</dd>
+                  <dd className="min-w-0 wrap-anywhere">{value}</dd>
                 </div>
               ))}
             </dl>
@@ -121,6 +125,11 @@ export function ContactForm({
           {(id) => <Input id={id} name="github" maxLength={500} defaultValue={initial.github} placeholder="github.com/you" />}
         </Field>
       </div>
+      <CustomFieldsInput
+        defaultValue={initial.customFields}
+        hint="A phone number, portfolio or other contact detail. Printed on your resume with the others."
+        placeholder={{ label: "Phone", value: "(555) 123-4567" }}
+      />
       <div className="flex flex-wrap items-center gap-2">
         <Button type="submit" size="sm" disabled={saving}>
           {saving ? "Saving…" : submitText}

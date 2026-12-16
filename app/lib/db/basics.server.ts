@@ -1,5 +1,5 @@
 import { transaction } from "./client.server";
-import { getProfile, saveProfile, type Profile } from "./profile.server";
+import { customFieldsFromForm, getProfile, saveProfile, type Profile } from "./profile.server";
 import { ValidationError } from "./validate.server";
 
 // The Resume page edits the profile's basics in place: the contact
@@ -23,6 +23,7 @@ const emptyProfile = (): Profile => ({
 /** Save the contact details from the page's form, starting the profile if there isn't one. */
 export function saveContact(form: FormData): void {
   if (!text(form.get("name"))) throw new ValidationError("Your name is required.");
+  const customFields = customFieldsFromForm(form);
   transaction(() => {
     const profile = getProfile() ?? emptyProfile();
     for (const field of CONTACT_FIELDS) {
@@ -30,6 +31,8 @@ export function saveContact(form: FormData): void {
       if (field === "name") profile.name = value;
       else profile[field] = value || undefined;
     }
+    // A form without the custom fields editor (the welcome page's) keeps the ones saved.
+    if (form.has("customFields")) profile.customFields = customFields;
     saveProfile(profile);
   });
 }

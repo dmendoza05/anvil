@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react"
 import { useFetcher, useRouteLoaderData } from "react-router"
 import { IconPencil, IconSparkles } from "@tabler/icons-react"
-
 import { openAgentChat, useAgentChatAvailable } from "~/components/app-shell/agent-chat"
+import { CustomFieldLines, CustomFieldsInput } from "~/components/custom-fields"
 import { EntryCard, EntryForm, Field, type EntryIndex } from "~/components/resume-section/entry-card"
 import { SkillSuggestionsInput } from "~/components/skill-suggestions-input"
 import { Button } from "~/components/ui/button"
@@ -51,6 +51,7 @@ export function ProjectCard({
           <span className="font-semibold">Technologies:</span> {project.technologies.join(", ")}
         </p>
       )}
+      <CustomFieldLines fields={project.customFields} className="mt-3" />
     </EntryCard>
   )
 }
@@ -219,6 +220,7 @@ export function ProjectForm({
           />
         )}
       </Field>
+      <CustomFieldsInput defaultValue={project?.customFields} />
     </EntryForm>
   )
 }

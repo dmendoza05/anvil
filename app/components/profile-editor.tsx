@@ -2,10 +2,11 @@ import { useEffect, useMemo, useState } from "react"
 import { Form, Link, useNavigation } from "react-router"
 import { IconPlus, IconTrash } from "@tabler/icons-react"
 
+import { CustomFieldsInput } from "~/components/custom-fields"
 import { Button } from "~/components/ui/button"
 import { Input } from "~/components/ui/input"
 import { Textarea } from "~/components/ui/textarea"
-import type { Profile } from "~/lib/db/profile.server"
+import type { CustomField, Profile } from "~/lib/db/profile.server"
 import { DEFAULT_SKILLS_LABEL, MAX_SKILLS_LABEL } from "~/lib/resume-limits"
 
 /*
@@ -22,9 +23,10 @@ type ExperienceDraft = {
   bullets: string
   technologies: string
   skillsLabel: string
+  customFields: CustomField[]
 }
 type SkillDraft = { label: string; items: string }
-type ProjectDraft = { name: string; description: string; url: string; technologies: string }
+type ProjectDraft = { name: string; description: string; url: string; technologies: string; customFields: CustomField[] }
 type EducationDraft = {
   institution: string
   degree: string
@@ -34,6 +36,7 @@ type EducationDraft = {
   honors: string
   minor: string
   coursework: string
+  customFields: CustomField[]
 }
 
 type Draft = {
@@ -44,6 +47,7 @@ type Draft = {
   website: string
   linkedin: string
   github: string
+  customFields: CustomField[]
   summary: string
   experience: ExperienceDraft[]
   skills: SkillDraft[]
@@ -51,9 +55,9 @@ type Draft = {
   education: EducationDraft[]
 }
 
-const emptyExperience: ExperienceDraft = { company: "", title: "", location: "", start: "", end: "", bullets: "", technologies: "", skillsLabel: "" }
+const emptyExperience: ExperienceDraft = { company: "", title: "", location: "", start: "", end: "", bullets: "", technologies: "", skillsLabel: "", customFields: [] }
 const emptySkill: SkillDraft = { label: "", items: "" }
-const emptyProject: ProjectDraft = { name: "", description: "", url: "", technologies: "" }
+const emptyProject: ProjectDraft = { name: "", description: "", url: "", technologies: "", customFields: [] }
 const emptyEducation: EducationDraft = {
   institution: "",
   degree: "",
@@ -63,6 +67,7 @@ const emptyEducation: EducationDraft = {
   honors: "",
   minor: "",
   coursework: "",
+  customFields: [],
 }
 
 function toDraft(p: Partial<Profile>): Draft {
@@ -74,6 +79,7 @@ function toDraft(p: Partial<Profile>): Draft {
     website: p.website ?? "",
     linkedin: p.linkedin ?? "",
     github: p.github ?? "",
+    customFields: p.customFields ?? [],
     summary: p.summary ?? "",
     experience: p.experience?.length
       ? p.experience.map((e) => ({
@@ -85,6 +91,7 @@ function toDraft(p: Partial<Profile>): Draft {
           bullets: e.bullets.join("\n"),
           technologies: (e.technologies ?? []).join(", "),
           skillsLabel: e.skillsLabel ?? "",
+          customFields: e.customFields ?? [],
         }))
       : [emptyExperience],
     skills: p.skills?.length
@@ -96,6 +103,7 @@ function toDraft(p: Partial<Profile>): Draft {
           description: pr.description ?? "",
           url: pr.url ?? "",
           technologies: (pr.technologies ?? []).join(", "),
+          customFields: pr.customFields ?? [],
         }))
       : [emptyProject],
     education: p.education?.length
@@ -108,6 +116,7 @@ function toDraft(p: Partial<Profile>): Draft {
           honors: ed.honors ?? "",
           minor: ed.minor ?? "",
           coursework: (ed.coursework ?? []).join(", "),
+          customFields: ed.customFields ?? [],
         }))
       : [emptyEducation],
   }
@@ -115,7 +124,13 @@ function toDraft(p: Partial<Profile>): Draft {
 
 const list = (text: string, separator: string | RegExp) =>
   text.split(separator).map((s) => s.trim()).filter(Boolean)
-const isBlank = (row: Record<string, string>) => Object.values(row).every((v) => !v.trim())
+const isBlank = (row: Record<string, string | CustomField[]>) =>
+  Object.values(row).every((v) => (typeof v === "string" ? !v.trim() : v.length === 0))
+/** Custom fields with a label or a value (the server says which half is missing), or undefined when there are none. */
+const fields = (list: CustomField[]) => {
+  const kept = list.map((f) => ({ label: f.label.trim(), value: f.value.trim() })).filter((f) => f.label || f.value)
+  return kept.length ? kept : undefined
+}
 const opt = (v: string) => v.trim() || undefined
 
 function fromDraft(d: Draft): Profile {
@@ -127,6 +142,7 @@ function fromDraft(d: Draft): Profile {
     website: opt(d.website),
     linkedin: opt(d.linkedin),
     github: opt(d.github),
+    customFields: fields(d.customFields),
     summary: opt(d.summary),
     experience: d.experience.filter((e) => !isBlank(e)).map((e) => ({
       company: e.company.trim(),
@@ -137,6 +153,7 @@ function fromDraft(d: Draft): Profile {
       bullets: list(e.bullets.replace(/^[•\-*]\s*/gm, ""), "\n"),
       technologies: list(e.technologies, ","),
       skillsLabel: opt(e.skillsLabel),
+      customFields: fields(e.customFields),
     })),
     skills: d.skills.filter((s) => !isBlank(s)).map((s) => ({ label: s.label.trim(), items: list(s.items, ",") })),
     projects: d.projects.filter((p) => !isBlank(p)).map((p) => ({
@@ -144,6 +161,7 @@ function fromDraft(d: Draft): Profile {
       description: opt(p.description),
       url: opt(p.url),
       technologies: list(p.technologies, ","),
+      customFields: fields(p.customFields),
     })),
     education: d.education.filter((ed) => !isBlank(ed)).map((ed) => ({
       institution: ed.institution.trim(),
@@ -154,6 +172,7 @@ function fromDraft(d: Draft): Profile {
       honors: opt(ed.honors),
       minor: opt(ed.minor),
       coursework: list(ed.coursework, ","),
+      customFields: fields(ed.customFields),
     })),
   }
 }
@@ -162,7 +181,9 @@ function fromDraft(d: Draft): Profile {
 export function friendlyProfileError(message: string) {
   const labels: Record<string, string> = { experience: "Position", skills: "Skill group", projects: "Project", education: "School" }
   const fields: Record<string, string> = { label: "group name", institution: "school name" }
-  return message.replace(/^(experience|skills|projects|education)\[(\d+)\]\.(\w+)/, (_, section: string, i: string, field: string) =>
+  return message
+    .replace(/customFields\[(\d+)\]/, (_, n: string) => `custom field ${Number(n) + 1}`)
+    .replace(/^(experience|skills|projects|education)\[(\d+)\]\.(\w+)/, (_, section: string, i: string, field: string) =>
     `${labels[section]} ${Number(i) + 1}: ${fields[field] ?? field}`,
   ).replace(/^name is required/, "Your name is required")
 }
@@ -241,6 +262,13 @@ export function ProfileEditor({
             <Input value={draft.github} onChange={(e) => set("github", e.target.value)} placeholder="github.com/you" />
           </Field>
         </div>
+        <CustomFieldsInput
+          post={false}
+          value={draft.customFields}
+          onChange={(customFields) => set("customFields", customFields)}
+          hint="A phone number, portfolio or other contact detail. Printed with the others."
+          placeholder={{ label: "Phone", value: "(555) 123-4567" }}
+        />
         <Field label="Summary" hint="2–4 sentences about what you do best">
           <Textarea rows={4} value={draft.summary} onChange={(e) => set("summary", e.target.value)} />
         </Field>
@@ -301,6 +329,12 @@ export function ProfileEditor({
                 <Input value={exp.technologies} onChange={(e) => updateRow("experience", i, { technologies: e.target.value })} placeholder="React, Node.js, PostgreSQL" />
               </Field>
             </div>
+            <CustomFieldsInput
+              post={false}
+              value={exp.customFields}
+              onChange={(customFields) => updateRow("experience", i, { customFields })}
+              placeholder={{ label: "Team", value: "Platform Engineering" }}
+            />
           </Row>
         ))}
         <AddButton onClick={() => addRow("experience", emptyExperience)}>Add position</AddButton>
@@ -323,6 +357,11 @@ export function ProfileEditor({
             <Field label="Technologies" hint="Separate with commas">
               <Input value={project.technologies} onChange={(e) => updateRow("projects", i, { technologies: e.target.value })} />
             </Field>
+            <CustomFieldsInput
+              post={false}
+              value={project.customFields}
+              onChange={(customFields) => updateRow("projects", i, { customFields })}
+            />
           </Row>
         ))}
         <AddButton onClick={() => addRow("projects", emptyProject)}>Add project</AddButton>
@@ -357,6 +396,12 @@ export function ProfileEditor({
                 <Input value={ed.coursework} onChange={(e) => updateRow("education", i, { coursework: e.target.value })} placeholder="Algorithms, Databases" />
               </Field>
             </div>
+            <CustomFieldsInput
+              post={false}
+              value={ed.customFields}
+              onChange={(customFields) => updateRow("education", i, { customFields })}
+              placeholder={{ label: "Thesis", value: "Faster graph queries on GPUs" }}
+            />
           </Row>
         ))}
         <AddButton onClick={() => addRow("education", emptyEducation)}>Add school</AddButton>
