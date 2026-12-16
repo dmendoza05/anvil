@@ -31,13 +31,16 @@ export function SettingsSection({
   )
 }
 
-/** One setting or group of settings, in a bordered box. */
+/**
+ * One setting or group of settings, in a bordered box. `inset` drops the box,
+ * for a card that's a row in a shared one (the Danger zone's red box).
+ */
 export function SettingsCard({
   id,
   title,
   description,
   aside,
-  tone,
+  inset = false,
   children,
 }: {
   /** The anchor the Settings nav links to. */
@@ -46,14 +49,14 @@ export function SettingsCard({
   description?: React.ReactNode
   /** Shown on the right of the title: a status badge or a switch. */
   aside?: React.ReactNode
-  tone?: "danger"
+  inset?: boolean
   children?: React.ReactNode
 }) {
   return (
-    <div id={id} className={cn("flex scroll-mt-4 flex-col gap-4 rounded-xl border p-4", tone === "danger" && "border-destructive/40")}>
+    <div id={id} className={cn("flex scroll-mt-4 flex-col gap-4 p-4", !inset && "rounded-xl border")}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
-          <h3 className={cn("font-medium", tone === "danger" && "text-destructive")}>{title}</h3>
+          <h3 className="font-medium">{title}</h3>
           {description && <p className="text-sm text-muted-foreground">{description}</p>}
         </div>
         {aside}

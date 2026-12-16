@@ -13,6 +13,17 @@ export const zh: Messages = {
     save: "保存",
   },
 
+  closeGuard: {
+    discardTitle: "放弃更改？",
+    discardDescription: "你在这里输入的内容将会丢失。",
+    keepEditing: "继续编辑",
+    discard: "放弃",
+    busyTitle: "仍在处理中，确定关闭？",
+    busyDescription: "Anvil 仍在保存或等待回复。现在关闭可能会丢失。",
+    keepWaiting: "继续等待",
+    closeAnyway: "仍然关闭",
+  },
+
   nav: {
     coverLetter: "求职信",
     dashboard: "仪表板",
@@ -35,10 +46,11 @@ export const zh: Messages = {
   shell: {
     github: "GitHub 上的 Anvil",
     darkMode: "深色模式",
-    chat: "与 Claude 对话",
+    chat: "与 AI 对话",
     chatShort: "对话",
-    chatWorking: "Claude 正在回答",
-    chatFinished: "Claude 已回答完毕",
+    chatWorking: "AI 正在回答",
+    chatFinished: "AI 已回答完毕",
+    resizeChat: "调整聊天面板大小（方向键，双击恢复默认）",
   },
 
   menu: {
@@ -100,6 +112,9 @@ export const zh: Messages = {
     database: "数据库",
     cleanup: "清理",
     browser: "此浏览器",
+    dangerZone: "危险区域",
+    resetSettings: "重置设置",
+    deleteKeys: "删除 API 密钥",
     deleteAll: "删除所有数据",
   },
 
@@ -118,8 +133,8 @@ export const zh: Messages = {
   },
 
   chatButtons: {
-    title: "与 Claude 聊天按钮",
-    description: "打开与 Claude 聊天的按钮显示的位置。",
+    title: "AI 聊天按钮",
+    description: "打开 AI 聊天的按钮显示的位置。",
     both: "两个按钮都显示",
     header: "仅显示顶部按钮",
     corner: "仅显示底部按钮",
@@ -127,10 +142,10 @@ export const zh: Messages = {
       title: "底部按钮何时显示",
       always: "始终显示",
       chat: "有对话时",
-      activity: "仅在 Claude 工作中或有新回复时",
+      activity: "仅在 AI 工作中或有新回复时",
       alwaysHint: "聊天关闭时始终显示。",
       chatHint: "聊天过后显示，方便回到对话。",
-      activityHint: "Claude 回答时显示，直到你读完它的回复，之后隐藏。",
+      activityHint: "AI 回答时显示，直到你读完它的回复，之后隐藏。",
     },
   },
 
@@ -315,6 +330,9 @@ export const zh: Messages = {
     noImport: "没有待处理的导入。",
     typeDelete: "输入 DELETE 以确认。",
     busyDelete: "请等 Claude 完成后再全部删除。",
+    keysDeleted: { one: "已删除 {count} 个服务商的已保存设置。", other: "已删除 {count} 个服务商的已保存设置。" },
+    busyDeleteKeys: "请等正在运行的 AI 任务完成后再删除密钥。",
+    settingsReset: { one: "已重置 {count} 项设置。", other: "已重置 {count} 项设置。" },
   },
 
   storage: {
@@ -377,6 +395,33 @@ export const zh: Messages = {
     reset: "重置偏好设置",
     note: "主题、智能体和模型选择、“不再显示”的对话框以及智能体开关都保存在此浏览器中，而不是数据库中。重置不会影响你的数据。",
     done: "已在此浏览器上重置偏好设置。",
+    confirmTitle: "重置此浏览器的偏好设置？",
+    confirm: "主题、所选的代理和模型、已隐藏的确认以及代理开关将在此浏览器上恢复默认。你的数据不会改变。",
+  },
+
+  dangerZone: {
+    title: "危险区域",
+    description: "删除和重置。这些操作都无法撤销：如果之后可能还需要，请先下载备份。",
+  },
+
+  resetSettings: {
+    title: "设置",
+    description: "时区、估算数字、聊天按钮、状态页面布局、聊天选项和界面语言将在所有档案中恢复默认。你的数据、API 密钥和此浏览器的偏好设置保持不变。",
+    changed: { one: "有 {count} 项设置已偏离默认值。", other: "有 {count} 项设置已偏离默认值。" },
+    none: "所有设置均为默认值。",
+    button: "重置设置",
+    confirmTitle: "重置所有设置？",
+    confirm: "你在所有档案中更改过的每项设置都将恢复默认。你的数据、API 密钥和此浏览器的偏好设置不会改变。",
+  },
+
+  deleteKeys: {
+    title: "API 密钥",
+    description: "保存在 Anvil 的 .env 文件中的各服务商密钥、模型和地址。在 Anvil 之外作为环境变量设置的密钥保持不变。",
+    saved: "已为 {list} 保存。",
+    none: "没有保存的密钥。",
+    button: "删除密钥",
+    confirmTitle: "删除所有 API 密钥？",
+    confirm: "Anvil 将清除所有服务商的密钥、模型和地址。使用它们的代理在你重新添加密钥前将无法工作。密钥在各服务商处仍然有效：如有需要，请到那里撤销。",
   },
 
   deleteAll: {
@@ -386,6 +431,13 @@ export const zh: Messages = {
     confirmTitle: "删除你的所有数据？",
     confirm: "这将删除除第一个之外的所有个人资料，并清空第一个：简历、技能备注、“关于你”的回答、基础求职信、每个申请及其定制简历和求职信，以及所有对话。此操作无法撤销：如果之后可能需要，请先下载每个个人资料的备份。API 密钥和浏览器偏好设置会保留。",
     typeToConfirm: "输入 <b>DELETE</b> 以确认",
+  },
+
+  farewell: {
+    title: "你的所有数据已删除",
+    description: "感谢使用 Anvil，后会有期！",
+    deleted: "所有档案均已删除，包括其中的简历、技能、求职申请、定制简历、求职信和聊天。Anvil 已恢复到刚安装时的状态。",
+    kept: "你的 API 密钥和此浏览器的偏好设置已保留。",
   },
 
   aboutYou: {

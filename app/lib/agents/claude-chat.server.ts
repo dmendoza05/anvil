@@ -24,7 +24,7 @@ import {
   updateChatMessage,
   type Chat,
 } from "~/lib/db/index.server";
-import { COVER_LETTER_SKILL, numbersRule, SKILL } from "~/lib/claude-prompts";
+import { COVER_LETTER_SKILL, numbersRule, SKILL } from "~/lib/agent-prompts";
 import { getActiveProfileId } from "~/lib/db/profiles.server";
 import type { AnvilToolName } from "~/lib/anvil-tools.server";
 import { languageInstruction, stepLabel } from "./jobs.server";

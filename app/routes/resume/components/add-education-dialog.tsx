@@ -3,8 +3,10 @@ import { Link, useFetcher } from "react-router"
 import { IconArrowRight, IconCheck, IconPlus } from "@tabler/icons-react"
 import { cn } from "cn"
 
+import { CustomFieldsInput } from "~/components/custom-fields"
 import { useToday } from "~/components/date-picker"
 import { MonthPicker } from "~/components/month-picker"
+import { CloseGuardProvider, useCloseGuard, useCloseGuardBusy, useCloseGuardDirty, useCloseGuardSaved } from "~/components/close-guard"
 import {
   PinnedDialogBody,
   PinnedDialogContent,
@@ -49,14 +51,16 @@ export function AddEducationDialog({ hasSchools }: { hasSchools: boolean }) {
   // Bumped each time the popup opens, so the form starts empty.
   const [round, setRound] = useState(0)
 
+  const guard = useCloseGuard({
+    open,
+    onOpenChange: (next: boolean) => {
+      if (next) setRound((n) => n + 1)
+      setOpen(next)
+    },
+  })
+
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(next) => {
-        if (next) setRound((n) => n + 1)
-        setOpen(next)
-      }}
-    >
+    <Dialog open={open} onOpenChange={guard.onOpenChange}>
       <DialogTrigger
         render={
           <Button variant="outline" size="sm">
@@ -80,8 +84,12 @@ export function AddEducationDialog({ hasSchools }: { hasSchools: boolean }) {
             </Link>
           </>
         }
+        {...guard.contentProps}
       >
-        <EducationForm key={round} hasSchools={hasSchools} onDone={() => setOpen(false)} />
+        <CloseGuardProvider guard={guard}>
+          <EducationForm key={round} hasSchools={hasSchools} onDone={() => setOpen(false)} />
+        </CloseGuardProvider>
+        {guard.confirm}
       </PinnedDialogContent>
     </Dialog>
   )
@@ -96,6 +104,8 @@ function EducationForm({ hasSchools, onDone }: { hasSchools: boolean; onDone: ()
   const [saved, setSaved] = useState<string[]>([])
   const fetcher = useFetcher<SectionAction>()
   const saving = fetcher.state !== "idle"
+  useCloseGuardBusy(saving)
+  const markSaved = useCloseGuardSaved()
   const error = fetcher.data?.ok === false ? fetcher.data.error : null
 
   // Once a save goes through, close, or start over when adding another.
@@ -103,6 +113,7 @@ function EducationForm({ hasSchools, onDone }: { hasSchools: boolean; onDone: ()
     if (fetcher.state !== "idle" || !fetcher.data?.ok || pending === null) return
     setSaved((list) => [...list, pending])
     setPending(null)
+    markSaved()
     if (addAnother) setRound((n) => n + 1)
     else onDone()
   }, [fetcher.state, fetcher.data])
@@ -188,6 +199,8 @@ function SchoolFields({ saving }: { saving: boolean }) {
   const id = useId()
   const today = useToday()
   const thisMonth: YearMonth = { year: Number(today.slice(0, 4)), month: Number(today.slice(5, 7)) - 1 }
+  // The dropdowns and the month picker fire no input event: tell the popup's close guard.
+  const markDirty = useCloseGuardDirty()
 
   const [kindValue, setKindValue] = useState<EducationKind>("university")
   const kind = EDUCATION_KINDS.find((k) => k.value === kindValue) ?? EDUCATION_KINDS[0]
@@ -221,6 +234,7 @@ function SchoolFields({ saving }: { saving: boolean }) {
             onValueChange={(value) => {
               const next = EDUCATION_KINDS.find((k) => k.value === value)
               if (!next) return
+              markDirty()
               setKindValue(next.value)
               setDegreeValue(next.degrees[0].value)
             }}
@@ -256,7 +270,11 @@ function SchoolFields({ saving }: { saving: boolean }) {
           <Select
             items={degreeItems}
             value={degreeValue}
-            onValueChange={(value) => value && setDegreeValue(value)}
+            onValueChange={(value) => {
+              if (!value) return
+              markDirty()
+              setDegreeValue(value)
+            }}
             disabled={saving}
           >
             <SelectTrigger id={`${id}-degree`} className="w-full">
@@ -322,7 +340,10 @@ function SchoolFields({ saving }: { saving: boolean }) {
             id={`${id}-date`}
             name="date"
             value={graduated}
-            onChange={setGraduated}
+            onChange={(value) => {
+              markDirty()
+              setGraduated(value)
+            }}
             max={expected ? { year: thisMonth.year + EXPECTED_YEARS_AHEAD, month: 11 } : undefined}
             placeholder="Pick a month"
             disabled={saving}
@@ -381,6 +402,8 @@ function SchoolFields({ saving }: { saving: boolean }) {
           </Field>
         </div>
       </fieldset>
+
+      <CustomFieldsInput disabled={saving} placeholder={{ label: "Thesis", value: "Faster graph queries on GPUs" }} />
     </>
   )
 }

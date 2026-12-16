@@ -1,8 +1,8 @@
 import { useState } from "react"
 import { Form, useNavigation } from "react-router"
-import { IconAlertTriangle, IconBulb, IconCircleCheck, IconMessageCircle, IconRefresh, IconX } from "@tabler/icons-react"
+import { IconAlertTriangle, IconBulb, IconCircleCheck, IconMessageChatbot, IconRefresh, IconX } from "@tabler/icons-react"
 
-import { FloatingClaudeChat, useClaudeChatAvailable } from "~/components/app-shell/claude-chat"
+import { FloatingAgentChat, useAgentChatAvailable } from "~/components/app-shell/agent-chat"
 import { Alert, AlertDescription, AlertTitle } from "~/components/ui/alert"
 import { Button } from "~/components/ui/button"
 import { countsText, isIssue } from "~/components/section-findings"
@@ -29,11 +29,11 @@ export function findingsIn(findings: Finding[], section: FindingSection) {
 
 /**
  * The banner at the top of the Resume page: the resume as it stands has issues, with a short
- * suggestion of where to start. The details are in each section's alert. "Fix with Claude" opens a
+ * suggestion of where to start. The details are in each section's alert. "Fix with AI" opens a
  * chat window next to it; while it's open the banner stays, even once nothing is left to fix.
  */
 export function ResumeFindingsBanner({ findings }: { findings: Finding[] }) {
-  const chat = useClaudeChatAvailable()
+  const chat = useAgentChatAvailable()
   const [chatting, setChatting] = useState(false)
   if (findings.length === 0 && !chatting) return null
   const hasIssues = findings.some(isIssue)
@@ -62,15 +62,15 @@ export function ResumeFindingsBanner({ findings }: { findings: Finding[] }) {
         </p>
         <div className="flex flex-wrap gap-2">
           {chat && (
-            <FloatingClaudeChat
+            <FloatingAgentChat
               message={IMPROVE_MESSAGE}
-              title="Fix your resume with Claude"
+              title="Fix your resume with AI"
               open={chatting}
               onOpenChange={setChatting}
               trigger={
                 <Button variant="outline" size="sm">
-                  {chatting ? <IconX /> : <IconMessageCircle />}
-                  {chatting ? "Close chat" : "Fix with Claude"}
+                  {chatting ? <IconX /> : <IconMessageChatbot />}
+                  {chatting ? "Close chat" : "Fix with AI"}
                 </Button>
               }
             />

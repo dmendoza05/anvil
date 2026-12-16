@@ -21,7 +21,7 @@ import {
   suggestCoverLetterHintsPrompt,
   tailorResumePrompt,
   writeCoverLetterPrompt,
-} from "~/lib/claude-prompts";
+} from "~/lib/agent-prompts";
 import { getCurrentUser } from "~/lib/current-user.server";
 import { getAllowEstimates, getLanguage } from "~/lib/db/index.server";
 import { DEFAULT_LANGUAGE, LANGUAGE_INFO } from "~/lib/i18n/languages";

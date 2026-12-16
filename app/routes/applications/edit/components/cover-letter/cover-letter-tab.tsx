@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import { Link, useFetcher } from "react-router"
 
 import { aboutIsEmpty, AboutYouFields, EMPTY_ABOUT_YOU } from "~/components/about-you-form"
-import { useCanRunAgent } from "~/components/claude-run"
+import { useCanRunAgent } from "~/components/agent-run"
 import { Button } from "~/components/ui/button"
 import { EMPTY_ANSWERS, type AboutYou, type CoverLetter, type CoverLetterAnswers, type DrawOn, type JobBaseLetter, type BaseDraftState, pickedStory, secondStory } from "~/lib/cover-letter"
 import type { CoverLetterHints } from "~/lib/cover-letter-hints"

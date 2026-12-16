@@ -20,7 +20,7 @@ import {
 } from "@tabler/icons-react"
 import { cn } from "cn"
 
-import { agentName, useAgentChoice, useCanRunAgent } from "~/components/claude-run"
+import { agentName, useAgentChoice, useCanRunAgent } from "~/components/agent-run"
 import { Button } from "~/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "~/components/ui/dropdown-menu"
 import { Input } from "~/components/ui/input"

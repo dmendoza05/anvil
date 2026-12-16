@@ -3,7 +3,7 @@ import { useFetcher, useRouteLoaderData } from "react-router"
 import { IconNotes, IconPencil, IconPlus, IconSparkles } from "@tabler/icons-react"
 import { cn } from "cn"
 
-import { openClaudeChat, useClaudeChatAvailable } from "~/components/app-shell/claude-chat"
+import { openAgentChat, useAgentChatAvailable } from "~/components/app-shell/agent-chat"
 import { DragHandle, dragRowClass, dropTargetProps, pendingOrder, useDragReorder, type DragReorder } from "~/components/drag-reorder"
 import { ConfirmRemove, ItemMenu } from "~/components/item-menu"
 import { entryKeys } from "~/components/resume-section/entry-card"
@@ -11,7 +11,7 @@ import { Button } from "~/components/ui/button"
 import { Input } from "~/components/ui/input"
 import { Table, TableBody, TableCell, TableRow } from "~/components/ui/table"
 import { Textarea } from "~/components/ui/textarea"
-import { writeBulletPrompt } from "~/lib/claude-prompts"
+import { writeBulletPrompt } from "~/lib/agent-prompts"
 import { MAX_BULLET, MAX_BULLET_NOTE } from "~/lib/resume-limits"
 import type { Finding } from "~/lib/resume-check"
 import type { SectionAction } from "~/lib/resume-section-action.server"
@@ -123,7 +123,7 @@ function BulletRow({
   last: boolean
   drag: DragReorder
 }) {
-  const chat = useClaudeChatAvailable()
+  const chat = useAgentChatAvailable()
   const allowEstimates = useRouteLoaderData<typeof rootLoader>("root")?.allowEstimates ?? false
   const [editing, setEditing] = useState(false)
   const [editingNote, setEditingNote] = useState(false)
@@ -223,9 +223,9 @@ function BulletRow({
             variant="ghost"
             size="icon-sm"
             className="text-primary"
-            title="Ask Claude to improve this bullet"
-            aria-label={`Ask Claude to improve ${label}`}
-            onClick={() => openClaudeChat(writeBulletPrompt(roleName, bullet.text, others, allowEstimates, bullet.note, findings.map((f) => f.message)))}
+            title="Ask AI to improve this bullet"
+            aria-label={`Ask AI to improve ${label}`}
+            onClick={() => openAgentChat(writeBulletPrompt(roleName, bullet.text, others, allowEstimates, bullet.note, findings.map((f) => f.message)))}
           >
             <IconSparkles />
           </Button>

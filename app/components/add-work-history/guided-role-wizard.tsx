@@ -5,6 +5,7 @@ import { cn } from "cn"
 
 import { PinnedDialogBody, PinnedDialogFooter, PinnedDialogHeader } from "~/components/pinned-dialog"
 import { RoleDatesFields } from "~/components/role-dates-fields"
+import { useCloseGuardBusy } from "~/components/close-guard"
 import { SkillSuggestionsInput } from "~/components/skill-suggestions-input"
 import { Button } from "~/components/ui/button"
 import { DialogDescription, DialogTitle } from "~/components/ui/dialog"
@@ -62,6 +63,7 @@ export function GuidedRoleWizard({
   const [saving, setSaving] = useState(false)
   const fetcher = useFetcher<SectionAction>()
   const busy = saving || fetcher.state !== "idle"
+  useCloseGuardBusy(busy)
   const error = fetcher.data?.ok === false ? fetcher.data.error : null
   const form = useRef<HTMLFormElement>(null)
   const stepRefs = useRef<(HTMLDivElement | null)[]>([])

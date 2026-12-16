@@ -1,0 +1,10 @@
+# Cloudflare reads this file (it's copied into dist/) to set response headers.
+
+# Vite puts a content hash in every file name under assets/, so they never change:
+# browsers can keep them for a year.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin

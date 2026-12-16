@@ -13,6 +13,24 @@ import { DEFAULT_CHAT_SETTINGS, isChatModel, isChatWriteTool, type ChatSettings 
 type Key = "timezone" | "timezone_detected" | "language" | "estimate_numbers" | "target_role" | "chat_buttons" | "chat_bubble" | "status_layout"
   | "chat_model" | "chat_short_answers" | "chat_minimal_actions" | "chat_auto_allow";
 
+/**
+ * The settings the user picks (Settings → General, the chat's options, the
+ * interface language): what Danger zone → Reset settings clears. Not the role
+ * picked in onboarding (that's data) or the detected timezone (Anvil's own).
+ */
+export const USER_SETTING_KEYS = [
+  "timezone",
+  "language",
+  "estimate_numbers",
+  "chat_buttons",
+  "chat_bubble",
+  "status_layout",
+  "chat_model",
+  "chat_short_answers",
+  "chat_minimal_actions",
+  "chat_auto_allow",
+] as const satisfies readonly Key[];
+
 function read(key: Key): string | null {
   const row = getDb().prepare("SELECT value FROM app_settings WHERE key = ?").get(key) as { value: string } | undefined;
   return row?.value ?? null;
@@ -81,7 +99,7 @@ export function setAllowEstimates(allow: boolean) {
   write("estimate_numbers", allow ? "1" : null);
 }
 
-/** Which "Chat with Claude" buttons show: the header one, the corner one, or both (the default). */
+/** Which "Chat with AI" buttons show: the header one, the corner one, or both (the default). */
 export function getChatButtons(): ChatButtons {
   const value = read("chat_buttons");
   return isChatButtons(value) ? value : DEFAULT_CHAT_BUTTONS;

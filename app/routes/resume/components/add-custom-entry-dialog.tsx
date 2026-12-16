@@ -3,6 +3,7 @@ import { Link, useFetcher } from "react-router"
 import { IconArrowRight, IconCheck, IconPlus } from "@tabler/icons-react"
 
 import { CustomEntryFields } from "~/components/resume-section/custom-entry-fields"
+import { CloseGuardProvider, useCloseGuard, useCloseGuardBusy, useCloseGuardSaved } from "~/components/close-guard"
 import {
   PinnedDialogBody,
   PinnedDialogContent,
@@ -31,14 +32,16 @@ export function AddCustomEntryDialog({ section }: { section: CustomSection }) {
   // Bumped each time the popup opens, so the form starts empty.
   const [round, setRound] = useState(0)
 
+  const guard = useCloseGuard({
+    open,
+    onOpenChange: (next: boolean) => {
+      if (next) setRound((n) => n + 1)
+      setOpen(next)
+    },
+  })
+
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(next) => {
-        if (next) setRound((n) => n + 1)
-        setOpen(next)
-      }}
-    >
+    <Dialog open={open} onOpenChange={guard.onOpenChange}>
       <DialogTrigger
         render={
           <Button variant="outline" size="sm">
@@ -62,8 +65,12 @@ export function AddCustomEntryDialog({ section }: { section: CustomSection }) {
             </Link>
           </>
         }
+        {...guard.contentProps}
       >
-        <EntryForm key={round} section={section} onDone={() => setOpen(false)} />
+        <CloseGuardProvider guard={guard}>
+          <EntryForm key={round} section={section} onDone={() => setOpen(false)} />
+        </CloseGuardProvider>
+        {guard.confirm}
       </PinnedDialogContent>
     </Dialog>
   )
@@ -80,6 +87,8 @@ function EntryForm({ section, onDone }: { section: CustomSection; onDone: () => 
   const [fields] = useState(() => fieldsForNewEntry(section.entries))
   const fetcher = useFetcher<SectionAction>()
   const saving = fetcher.state !== "idle"
+  useCloseGuardBusy(saving)
+  const markSaved = useCloseGuardSaved()
   const error = fetcher.data?.ok === false ? fetcher.data.error : null
   const action = `/sections/${section.id}`
   const hasEntries = section.entries.length > 0
@@ -89,6 +98,7 @@ function EntryForm({ section, onDone }: { section: CustomSection; onDone: () => 
     if (fetcher.state !== "idle" || !fetcher.data?.ok || pending === null) return
     setSaved((list) => [...list, pending])
     setPending(null)
+    markSaved()
     if (addAnother) setRound((n) => n + 1)
     else onDone()
   }, [fetcher.state, fetcher.data])

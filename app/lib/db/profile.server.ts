@@ -10,6 +10,9 @@ import {
 import {
   BUILT_IN_SECTIONS,
   MAX_BULLET_NOTE,
+  MAX_CUSTOM_FIELD_LABEL,
+  MAX_CUSTOM_FIELD_VALUE,
+  MAX_CUSTOM_FIELDS,
   MAX_CUSTOM_SECTIONS,
   MAX_PROJECT_DESCRIPTION,
   MAX_SECTION_TITLE,
@@ -17,6 +20,13 @@ import {
 } from "../resume-limits";
 
 export type SkillGroup = { label: string; items: string[] };
+/**
+ * A field the user named themselves, for something the form has no field
+ * for: { label: "Repository", value: "github.com/you/project" }. Printed on the
+ * resume as "Repository: github.com/you/project" (the contact details print
+ * the value alone, like the others in that line).
+ */
+export type CustomField = { label: string; value: string };
 export type Experience = {
   company: string;
   title: string;
@@ -36,8 +46,17 @@ export type Experience = {
   technologies?: string[];
   /** That line's heading, "Technologies" when unset (see skillsLabel in resume-limits.ts). */
   skillsLabel?: string;
+  /** Fields the user named themselves. Left out when there are none. */
+  customFields?: CustomField[];
 };
-export type Project = { name: string; description?: string; url?: string; technologies?: string[] };
+export type Project = {
+  name: string;
+  description?: string;
+  url?: string;
+  technologies?: string[];
+  /** Fields the user named themselves ("Repository"). Left out when there are none. */
+  customFields?: CustomField[];
+};
 /**
  * One entry of a section the user added (Certifications, Awards,
  * Volunteering...): a title, and optionally a subtitle (the issuer or
@@ -56,6 +75,8 @@ export type CustomEntry = {
   /** A link to it: a credential, a publication, a talk's recording. */
   url?: string;
   technologies?: string[];
+  /** Fields the user named themselves. Left out when there are none. */
+  customFields?: CustomField[];
 };
 /**
  * A section of the user's own, printed after Projects. `id` is made from its
@@ -83,6 +104,8 @@ export type Education = {
   minor?: string;
   /** Relevant courses, one per item. */
   coursework?: string[];
+  /** Fields the user named themselves. Left out when there are none. */
+  customFields?: CustomField[];
 };
 
 /** Your resume: everything Anvil tailors from. */
@@ -94,6 +117,8 @@ export type Profile = {
   website?: string;
   linkedin?: string;
   github?: string;
+  /** Contact details the user named themselves ("Phone", "Portfolio"). Left out when there are none. */
+  customFields?: CustomField[];
   summary?: string;
   skills: SkillGroup[];
   experience: Experience[];
@@ -188,6 +213,49 @@ export function carryBulletNotes(next: Profile, before: Profile | null): Profile
   };
 }
 
+/**
+ * Claude may send a profile without the custom fields get_profile gave it.
+ * Wherever `sent` (the input as Claude sent it) has no customFields key, the
+ * entry keeps the user's saved ones: the contact details', and each role's,
+ * project's, school's and custom entry's, matched by its name in the saved
+ * profile. An empty list Claude sends still clears them.
+ */
+export function carryCustomFields(sent: unknown, next: Profile, before: Profile | null): Profile {
+  if (!before || !isRecord(sent)) return next;
+  const has = (raw: unknown) => isRecord(raw) && raw.customFields !== undefined;
+  const key = (...parts: (string | undefined)[]) => parts.map((p) => (p ?? "").trim().toLowerCase()).join("|");
+  const carry = <T extends { customFields?: CustomField[] }>(
+    entries: T[] | undefined,
+    raws: unknown,
+    saved: T[] | undefined,
+    keyOf: (entry: T) => string,
+  ): T[] | undefined => {
+    if (!entries) return entries;
+    const old = new Map((saved ?? []).filter((e) => e.customFields).map((e) => [keyOf(e), e.customFields]));
+    return entries.map((entry, i) => {
+      if (has(Array.isArray(raws) ? raws[i] : undefined)) return entry;
+      const fields = old.get(keyOf(entry));
+      return fields ? { ...entry, customFields: fields } : entry;
+    });
+  };
+  const rawSections = Array.isArray(sent.customSections) ? sent.customSections : [];
+  return {
+    ...next,
+    ...(!has(sent) && before.customFields && { customFields: before.customFields }),
+    experience: carry(next.experience, sent.experience, before.experience, (e) => key(e.title, e.company)) ?? [],
+    projects: carry(next.projects, sent.projects, before.projects, (p) => key(p.name)) ?? [],
+    education: carry(next.education, sent.education, before.education, (e) => key(e.institution, e.degree)),
+    customSections: next.customSections?.map((section, i) => {
+      const saved = before.customSections?.find((s) => key(s.title) === key(section.title));
+      const raw = rawSections[i];
+      return {
+        ...section,
+        entries: carry(section.entries, isRecord(raw) ? raw.entries : undefined, saved?.entries, (e) => key(e.title)) ?? [],
+      };
+    }),
+  };
+}
+
 /** A custom section's heading: required, short, and not one the resume already has. */
 export function customSectionTitle(value: unknown, field = "Section name"): string {
   const title = requireString(value, field, MAX_SECTION_TITLE);
@@ -195,6 +263,47 @@ export function customSectionTitle(value: unknown, field = "Section name"): stri
     throw new ValidationError(`Your resume already has a ${title} section.`);
   }
   return title;
+}
+
+/** A custom field's label and value, checked: both required, short, on one line. */
+function customField(label: unknown, value: unknown, field: string): CustomField {
+  const name = requireString(oneLine(label), `${field} label`, MAX_CUSTOM_FIELD_LABEL);
+  return { label: name, value: requireString(oneLine(value), `${field} (${name})`, MAX_CUSTOM_FIELD_VALUE) };
+}
+
+function checkCount(fields: CustomField[]): CustomField[] | undefined {
+  if (fields.length > MAX_CUSTOM_FIELDS) throw new ValidationError(`You can add at most ${MAX_CUSTOM_FIELDS} custom fields to one entry.`);
+  return fields.length ? fields : undefined;
+}
+
+/** The custom fields of an entry from JSON (Claude's tools, a saved profile), or undefined when there are none. */
+export function parseCustomFields(value: unknown, field: string): CustomField[] | undefined {
+  return checkCount(
+    list(value, field, (item, f) => {
+      const c = record(item, f);
+      return customField(c.label, c.value, f);
+    }),
+  );
+}
+
+/**
+ * The custom fields an entry's form posts: customFieldLabel and
+ * customFieldValue, one of each per row, in order. Rows left blank are
+ * dropped; a row with only one of the two is an error.
+ */
+export function customFieldsFromForm(form: FormData): CustomField[] | undefined {
+  const labels = form.getAll("customFieldLabel").map((v) => String(v).trim());
+  const values = form.getAll("customFieldValue").map((v) => String(v).trim());
+  const fields: CustomField[] = [];
+  for (let i = 0; i < Math.max(labels.length, values.length); i++) {
+    const label = labels[i] ?? "";
+    const value = values[i] ?? "";
+    if (!label && !value) continue;
+    if (!label) throw new ValidationError(`Name the custom field that says "${value.slice(0, 40)}".`);
+    if (!value) throw new ValidationError(`Fill in ${label}, or remove that field.`);
+    fields.push(customField(label, value, "Custom field"));
+  }
+  return checkCount(fields);
 }
 
 /** One line: a description's line breaks become spaces. */
@@ -241,6 +350,7 @@ function customSections(value: unknown): CustomSection[] | undefined {
           location: opt(e.location, `${g}.location`, 200),
           url: opt(e.url, `${g}.url`, 2000),
           technologies: courseList(stringArray(e.technologies, `${g}.technologies`)),
+          customFields: parseCustomFields(e.customFields, `${g}.customFields`),
         };
       }),
       ...(s.hidden === true && { hidden: true }),
@@ -274,6 +384,7 @@ export function parseProfile(input: unknown): Profile {
     website: opt(p.website, "website"),
     linkedin: opt(p.linkedin, "linkedin"),
     github: opt(p.github, "github"),
+    customFields: parseCustomFields(p.customFields, "customFields"),
     summary: opt(p.summary, "summary", 5000),
     skills: list(p.skills, "skills", (item, f) => {
       const s = record(item, f);
@@ -291,6 +402,7 @@ export function parseProfile(input: unknown): Profile {
         bulletNotes: bulletNotes(e.bulletNotes, stringArray(e.bullets, `${f}.bullets`).length, `${f}.bulletNotes`),
         technologies: stringArray(e.technologies, `${f}.technologies`),
         skillsLabel: opt(e.skillsLabel, `${f}.skillsLabel`, MAX_SKILLS_LABEL),
+        customFields: parseCustomFields(e.customFields, `${f}.customFields`),
       };
     }),
     projects: list(p.projects, "projects", (item, f) => {
@@ -300,6 +412,7 @@ export function parseProfile(input: unknown): Profile {
         description: opt(pr.description, `${f}.description`, 2000),
         url: opt(pr.url, `${f}.url`, 2000),
         technologies: stringArray(pr.technologies, `${f}.technologies`),
+        customFields: parseCustomFields(pr.customFields, `${f}.customFields`),
       };
     }),
     education: list(p.education, "education", (item, f) => {
@@ -313,6 +426,7 @@ export function parseProfile(input: unknown): Profile {
         honors: opt(ed.honors, `${f}.honors`),
         minor: opt(ed.minor, `${f}.minor`),
         coursework: courseList(stringArray(ed.coursework, `${f}.coursework`)),
+        customFields: parseCustomFields(ed.customFields, `${f}.customFields`),
       };
     }),
     customSections: customSections(p.customSections),

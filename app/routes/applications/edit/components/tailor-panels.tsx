@@ -1,7 +1,7 @@
 import { useState } from "react"
 import { IconCheck, IconChevronDown, IconCopy } from "@tabler/icons-react"
 
-import { agentName, AskClaudeButton, useCanRunAgent } from "~/components/claude-run"
+import { agentName, AskAgentButton, useCanRunAgent } from "~/components/agent-run"
 import { PROVIDERS } from "~/lib/agents/providers"
 import { JobMatchBadge } from "~/routes/applications/components/job-match"
 import { Button } from "~/components/ui/button"
@@ -102,7 +102,7 @@ export function ClaudeCodeTailor({ applicationId, activeJobId }: { applicationId
           The agent rewrites bullets in the posting's terms, using only facts from your profile. Where it needs a number
           you haven't given, it leaves it out and tells you.
         </p>
-        <AskClaudeButton
+        <AskAgentButton
           task="tailor"
           applicationId={applicationId}
           activeJobId={activeJobId}

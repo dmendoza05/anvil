@@ -100,8 +100,38 @@ has a gap of its own. Use them in order: header, body, footer.
 - **Changing the component:** it's ours, not shadcn's, so edit it in place, and keep every
   popup that uses it working.
 
+## Closing a popup with work in it: `~/components/close-guard`
+
+A popup that takes input or runs a job (a save, an AI reply, a check) asks before it closes, in a
+nested confirmation, while that job is in flight or once the user has entered something. Every
+way of closing asks: Escape, a click outside, the X and the popup's own Cancel button. A popup
+that closes because it finished (its own `setOpen(false)` after a save) never asks.
+
+```tsx
+const guard = useCloseGuard({ open, busy: saving, onOpenChange: (next: boolean) => { …reset on open…; setOpen(next) } })
+
+<Dialog open={open} onOpenChange={guard.onOpenChange}>
+  <PinnedDialogContent {...guard.contentProps}>
+    …
+    {guard.confirm}
+  </PinnedDialogContent>
+</Dialog>
+```
+
+- `contentProps` counts any input or change event inside the popup as unsaved input. Pass
+  `dirty` when the popup knows better (a name filled by a suggestion button, a rename that's
+  unchanged), or `trackInput: false` when there's nothing to type.
+- A control that fires no input event (a `Select`, a month picker) calls `guard.markDirty()`, or
+  `useCloseGuardDirty()` from a component further down.
+- A form further down that holds the save: wrap it in `<CloseGuardProvider guard={guard}>` and
+  call `useCloseGuardBusy(saving)` in it, and `useCloseGuardSaved()` after a save that starts the
+  form over ("Add another").
+- Leave it out of popups that only confirm one click (a delete) and of the chat panel, which
+  keeps running when closed.
+
 ## Checking it
 
 Before calling a popup done, check it with content taller than the window (or a short window):
 the title, description and buttons stay visible, the body scrolls, and nothing is cut off at
-the bottom on a phone-sized screen.
+the bottom on a phone-sized screen. If it's guarded, check that closing it untouched doesn't ask,
+and that closing it with something typed does.

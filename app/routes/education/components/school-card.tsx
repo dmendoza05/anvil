@@ -1,3 +1,4 @@
+import { CustomFieldsInput } from "~/components/custom-fields"
 import { EntryCard, EntryForm, Field, type EntryIndex } from "~/components/resume-section/entry-card"
 import { Input } from "~/components/ui/input"
 import type { Education } from "~/lib/db/profile.server"
@@ -32,6 +33,11 @@ export function SchoolCard({ school, index, count }: { school: Education; index:
           {educationDetails(school).map((line) => (
             <span key={line} className="block text-sm text-muted-foreground">
               {line}
+            </span>
+          ))}
+          {school.customFields?.map((f, i) => (
+            <span key={i} className="block text-sm wrap-anywhere text-muted-foreground">
+              <span className="font-semibold">{f.label}:</span> {f.value}
             </span>
           ))}
         </>
@@ -89,6 +95,7 @@ export function SchoolForm({
           )}
         </Field>
       </div>
+      <CustomFieldsInput defaultValue={school?.customFields} placeholder={{ label: "Thesis", value: "Faster graph queries on GPUs" }} />
     </EntryForm>
   )
 }

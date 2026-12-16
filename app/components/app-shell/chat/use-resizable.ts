@@ -14,7 +14,8 @@ export type ResizeAxis = "x" | "y" | "both"
  * away from its anchor (or with the arrow keys while a handle has focus; double-click puts it
  * back to its own size). The popup's edge against the anchor stays put, so on side "bottom" the
  * handles are its bottom edge, its end edge and the corner between, and on side "top" its top
- * edge, end edge and that corner: read `data-side` to place them. The size goes in inline `width`
+ * edge, end edge and that corner: read `data-side` to place them. Lined up on its end edge
+ * (`data-align` "end"), the start edge is the free one, so the side handles go there. The size goes in inline `width`
  * and `height`, never past the room the positioner leaves on its side (`--available-height`) or
  * the window, so the positioner never flips it while it grows.
  */
@@ -27,8 +28,10 @@ export function useResizable(popupRef: React.RefObject<HTMLElement | null>) {
     const popup = popupRef.current
     const up = popup?.dataset.side === "top"
     const rtl = popup ? getComputedStyle(popup).direction === "rtl" : false
+    // Lined up on its end edge (align "end"), it grows toward its start: the handles are on that side.
+    const towardStart = rtl !== (popup?.dataset.align === "end")
     return {
-      width: axis === "y" ? from.width : Math.max(MIN.width, from.width + (rtl ? -dx : dx)),
+      width: axis === "y" ? from.width : Math.max(MIN.width, from.width + (towardStart ? -dx : dx)),
       height: axis === "x" ? from.height : Math.max(MIN.height, from.height + (up ? -dy : dy)),
     }
   }

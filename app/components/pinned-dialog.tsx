@@ -88,9 +88,16 @@ export function PinnedAlertDialogContent({
 /**
  * Capped at the window, padding moved onto the parts; the scroll area inside takes the overflow.
  * The stock close button is lifted above the pinned header, which would otherwise cover it.
+ *
+ * While a popup opened from this one is up (the close guard's "Discard your changes?"), a
+ * backdrop like the stock one covers this popup: Base UI leaves a nested popup's own backdrop
+ * out, so without it this popup would sit undimmed and clickable behind the new one.
  */
-const POPUP =
-  "flex max-h-[calc(100dvh-2rem)] flex-col gap-0 overflow-hidden p-0 [&>[data-slot=dialog-close]]:z-20"
+const POPUP = cn(
+  "flex max-h-[calc(100dvh-2rem)] flex-col gap-0 overflow-hidden p-0 [&>[data-slot=dialog-close]]:z-20",
+  "after:pointer-events-none after:absolute after:inset-0 after:z-30 after:bg-black/30 after:opacity-0 after:transition-opacity after:duration-100 supports-backdrop-filter:after:backdrop-blur-sm",
+  "data-nested-dialog-open:after:pointer-events-auto data-nested-dialog-open:after:opacity-100",
+)
 
 function Scroller({
   kind,

@@ -1,6 +1,7 @@
 import { data, redirect } from "react-router"
 import type { Route } from "./+types/route"
 
+import { AGENT_RUN_PARAM } from "~/lib/agent-run-param"
 import { ApplicationForm } from "~/components/application-form"
 import { AppShell } from "~/components/app-shell/app-shell"
 import { readJobPosting } from "~/lib/agents/job-details.server"
@@ -17,7 +18,7 @@ export function meta({}: Route.MetaArgs) {
  * / "text", which an AI agent reads first (readJobPosting). Then the
  * application's page opens, which scores the keyword match (intent=match, or
  * save). With intent=tailor, the agent also starts tailoring the resume for
- * it, and the page opens following that run (?claude=…).
+ * it, and the page opens following that run (?agent=…).
  */
 export async function action({ request }: Route.ActionArgs) {
   const form = await request.formData()
@@ -53,7 +54,7 @@ export async function action({ request }: Route.ActionArgs) {
     // Only a work in progress is tailored: one already applied to is kept for tracking.
     if (tailor && agent && getProfile() && fields.status === "wip") {
       const job = startAgentJob({ kind: "tailor", applicationId: id }, agent)
-      return redirect(`/applications/${id}/edit?claude=${job.id}`)
+      return redirect(`/applications/${id}/edit?${AGENT_RUN_PARAM}=${job.id}`)
     }
     // Open the new application's page, to start on its resume.
     return redirect(`/applications/${id}/edit`)

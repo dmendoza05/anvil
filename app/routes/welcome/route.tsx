@@ -2,6 +2,7 @@ import { data, redirect } from "react-router"
 import type { Route } from "./+types/route"
 
 import { cn } from "cn"
+import { AGENT_RUN_PARAM } from "~/lib/agent-run-param"
 import { AppLogo } from "~/components/app-logo"
 import {
   getTargetRole,
@@ -74,8 +75,8 @@ export async function action({ request }: Route.ActionArgs) {
           saveResumeImport({ source: "url", sourceName: url, text })
         }
         const job = startAgentJob({ kind: "import" }, agent)
-        // The dashboard shows the run's progress (?claude=<id>) and reloads with the resume when it's done.
-        throw redirect(`/dashboard?claude=${encodeURIComponent(job.id)}`)
+        // The dashboard shows the run's progress (?agent=<id>) and reloads with the resume when it's done.
+        throw redirect(`/dashboard?${AGENT_RUN_PARAM}=${encodeURIComponent(job.id)}`)
       }
 
       case "manual":

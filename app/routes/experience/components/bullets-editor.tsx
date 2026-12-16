@@ -2,11 +2,11 @@ import { useRef, useState } from "react"
 import { useRouteLoaderData } from "react-router"
 import { IconArrowDown, IconArrowUp, IconPlus, IconSparkles, IconTrash } from "@tabler/icons-react"
 
-import { openClaudeChat, useClaudeChatAvailable } from "~/components/app-shell/claude-chat"
+import { openAgentChat, useAgentChatAvailable } from "~/components/app-shell/agent-chat"
 import { Button } from "~/components/ui/button"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "~/components/ui/table"
 import { Textarea } from "~/components/ui/textarea"
-import { writeBulletPrompt } from "~/lib/claude-prompts"
+import { writeBulletPrompt } from "~/lib/agent-prompts"
 import type { loader as rootLoader } from "~/root"
 
 type Bullet = { id: number; text: string }
@@ -27,7 +27,7 @@ export function BulletsEditor({
   role: () => string
   maxLength: number
 }) {
-  const chat = useClaudeChatAvailable()
+  const chat = useAgentChatAvailable()
   const nextId = useRef(initial.length)
   const [bullets, setBullets] = useState<Bullet[]>(() =>
     (initial.length > 0 ? initial : [""]).map((text, id) => ({ id, text })),
@@ -50,8 +50,8 @@ export function BulletsEditor({
   }
 
   const allowEstimates = useRouteLoaderData<typeof rootLoader>("root")?.allowEstimates ?? false
-  const askClaude = (bullet: Bullet) =>
-    openClaudeChat(
+  const askAgent = (bullet: Bullet) =>
+    openAgentChat(
       writeBulletPrompt(
         role(),
         bullet.text.trim(),
@@ -76,7 +76,7 @@ export function BulletsEditor({
               <TableHead className="px-2">Bullet</TableHead>
               {chat && (
                 <TableHead className="w-0 px-1">
-                  <span className="sr-only">Ask Claude</span>
+                  <span className="sr-only">Ask AI</span>
                 </TableHead>
               )}
               <TableHead className="w-0 px-1">
@@ -141,9 +141,9 @@ export function BulletsEditor({
                       variant="ghost"
                       size="icon-sm"
                       className="text-primary"
-                      title={bullet.text.trim() ? "Ask Claude to improve this bullet" : "Ask Claude to help write this bullet"}
-                      aria-label={`Ask Claude to help with bullet ${i + 1}`}
-                      onClick={() => askClaude(bullet)}
+                      title={bullet.text.trim() ? "Ask AI to improve this bullet" : "Ask AI to help write this bullet"}
+                      aria-label={`Ask AI to help with bullet ${i + 1}`}
+                      onClick={() => askAgent(bullet)}
                     >
                       <IconSparkles />
                     </Button>

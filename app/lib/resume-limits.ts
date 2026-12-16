@@ -26,3 +26,12 @@ export const MAX_SECTION_TITLE = 50
 
 /** Headings the resume already has: a custom section can't take one. */
 export const BUILT_IN_SECTIONS = ["Summary", "Skills", "Work History", "Experience", "Projects", "Education"]
+
+/** How many fields of their own (a label the user names, and its value) an entry or the contact details can have. */
+export const MAX_CUSTOM_FIELDS = 10
+
+/** A custom field's label, e.g. "Repository". */
+export const MAX_CUSTOM_FIELD_LABEL = 50
+
+/** A custom field's value, e.g. "github.com/you/project". */
+export const MAX_CUSTOM_FIELD_VALUE = 500

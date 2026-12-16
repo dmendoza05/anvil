@@ -9,6 +9,7 @@ import {
 } from "react-router";
 
 import type { Route } from "./+types/root";
+import { AgentChatProvider } from "~/components/app-shell/agent-chat";
 import { getAgentSetup, getAvailableAgents } from "~/lib/agents/jobs.server";
 import { getCurrentUser } from "~/lib/current-user.server";
 import { APP_VERSION } from "~/lib/app-version.server";
@@ -51,7 +52,7 @@ export async function loader({ request }: Route.LoaderArgs) {
     timeZone: getTimeZoneSetting(),
     /** Whether agents may estimate numbers the user hasn't given (Settings → General). */
     allowEstimates: getAllowEstimates(),
-    /** Which "Chat with Claude" buttons show (Settings → General). */
+    /** Which "Chat with AI" buttons show (Settings → General). */
     chatButtons: getChatButtons(),
     /** When the corner chat button shows, if picked (Settings → General). */
     chatBubble: getChatBubble(),
@@ -121,7 +122,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
 export default function App() {
   return (
     <>
-      <Outlet />
+      {/* Above the pages, so the chat (panel, floating and mini chats) keeps its state between them. */}
+      <AgentChatProvider>
+        <Outlet />
+      </AgentChatProvider>
       <BootScreen />
     </>
   );

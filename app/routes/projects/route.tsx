@@ -35,7 +35,7 @@ export default function ProjectsPage({ loaderData }: Route.ComponentProps) {
   return (
     <SectionPage
       title="Projects"
-      description="Optional: side projects, open source and other work outside your roles, each with a one-line description. Click a description to edit it, or ask Claude to help write it; edit a project to change its details. Put the ones you'd most want a recruiter to see first."
+      description="Optional: side projects, open source and other work outside your roles, each with a one-line description. Click a description to edit it, or ask AI to help write it; edit a project to change its details. Put the ones you'd most want a recruiter to see first."
       meta={
         (projects.length > 0 || hidden) && (
           <span className="flex items-center gap-2">

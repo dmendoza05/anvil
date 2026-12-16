@@ -5,7 +5,7 @@ import { PREFERENCES_ACTION } from "~/components/app-shell/sidebar/sidebar-prefe
 import { Label } from "~/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "~/components/ui/select"
 import { Switch } from "~/components/ui/switch"
-import { useClaudeChatAvailable } from "~/components/app-shell/claude-chat"
+import { useAgentChatAvailable } from "~/components/app-shell/agent-chat"
 import { isListLayout, LIST_LAYOUTS, type ListLayout } from "~/lib/application-list"
 import { CHAT_BUBBLE, CHAT_BUTTONS, chatBubbleRule, DEFAULT_CHAT_BUTTONS, isChatBubble, isChatButtons } from "~/lib/chat-buttons"
 import { useT } from "~/lib/i18n"
@@ -125,7 +125,7 @@ function EstimatesCard({ allow }: { allow: boolean }) {
 }
 
 /**
- * Which "Chat with Claude" buttons show: the one in the header, the round one
+ * Which "Chat with AI" buttons show: the one in the header, the round one
  * in the bottom-right corner, or both; and, with both, when the corner one
  * shows (alone, it always does). Only with Claude Code available, as the buttons are.
  */
@@ -134,7 +134,7 @@ function ChatButtonsCard() {
   const buttonsId = useId()
   const bubbleId = useId()
   const fetcher = useFetcher()
-  const claude = useClaudeChatAvailable()
+  const claude = useAgentChatAvailable()
   const root = useRouteLoaderData<typeof rootLoader>("root")
   // Show a choice at once, before the server confirms it.
   const pendingButtons = fetcher.formData?.get("buttons")

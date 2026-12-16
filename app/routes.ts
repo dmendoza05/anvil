@@ -26,7 +26,7 @@ export default [
   route("sections/:id", "routes/sections/route.tsx"),
   route("settings", "routes/settings/route.tsx"),
   route("settings/backup", "routes/settings/backup/route.ts"),
-  route("api/claude", "routes/api/claude/route.ts"),
+  route("api/agent", "routes/api/agent/route.ts"),
   route("api/claude/status", "routes/api/claude/status/route.ts"),
   route("api/claude/login", "routes/api/claude/login/route.ts"),
   route("api/chat", "routes/api/chat/route.ts"),

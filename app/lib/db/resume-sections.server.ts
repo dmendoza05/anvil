@@ -1,5 +1,5 @@
 import { transaction } from "./client.server";
-import { carryRoleNotes, getProfile, notesOf, saveProfile, type Education, type Experience, type Profile, type Project } from "./profile.server";
+import { carryRoleNotes, customFieldsFromForm, getProfile, notesOf, saveProfile, type Education, type Experience, type Profile, type Project } from "./profile.server";
 import { optionalString, requireString, ValidationError } from "./validate.server";
 import { MAX_BULLET, MAX_BULLET_NOTE, MAX_PROJECT_DESCRIPTION, MAX_SKILLS_LABEL } from "../resume-limits";
 import { formatMonth, isPresent, monthIndex, parseMonth, PRESENT } from "../resume-dates";
@@ -60,12 +60,14 @@ const parsers: { [S in ResumeSection]: (form: FormData) => Entries[S] } = {
       .map((b, i) => requireString(b, `Bullet ${i + 1}`, MAX_BULLET)),
     technologies: commaList(form.get("technologies")),
     skillsLabel: opt(form.get("skillsLabel"), "Highlighted skill group name", MAX_SKILLS_LABEL),
+    customFields: customFieldsFromForm(form),
   }),
   projects: (form) => ({
     name: req(form.get("name"), "Name", 200),
     url: opt(form.get("url"), "Link", 2000),
     description: projectDescription(form.get("description")),
     technologies: commaList(form.get("technologies")),
+    customFields: customFieldsFromForm(form),
   }),
   education: (form) => ({
     institution: req(form.get("institution"), "School", 200),
@@ -79,6 +81,7 @@ const parsers: { [S in ResumeSection]: (form: FormData) => Entries[S] } = {
       const courses = commaList(form.get("coursework"));
       return courses.length ? courses.map((c, i) => requireString(c, `Course ${i + 1}`, 200)) : undefined;
     })(),
+    customFields: customFieldsFromForm(form),
   }),
 };
 

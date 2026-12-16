@@ -3,10 +3,11 @@ import { Link, useFetcher, useLocation, useRouteLoaderData } from "react-router"
 import { IconChevronDown, IconDeviceFloppy, IconLoader2, IconSparkles, IconTargetArrow } from "@tabler/icons-react"
 
 import { AlreadyAppliedFields, ApplicationFields } from "~/components/application-form"
-import { AgentPicker, agentName, useAgentChoice, useCanRunAgent } from "~/components/claude-run"
+import { AgentPicker, agentName, useAgentChoice, useCanRunAgent } from "~/components/agent-run"
 import { Button } from "~/components/ui/button"
 import { ButtonGroup } from "~/components/ui/button-group"
 import { Dialog, DialogClose, DialogDescription, DialogTitle, DialogTrigger } from "~/components/ui/dialog"
+import { useCloseGuard } from "~/components/close-guard"
 import {
   PinnedDialogBody,
   PinnedDialogContent,
@@ -127,25 +128,29 @@ export function AddApplicationDialog({
     </save.Form>
   )
 
+  // Closing with something typed, or while the posting is being read and saved, asks first.
+  const guard = useCloseGuard({
+    open,
+    busy,
+    onOpenChange: (next: boolean) => {
+      if (next) {
+        setOpening((n) => n + 1)
+        setApplied(status !== "wip")
+        setNext("tailor")
+        setTab(canUseAi ? "url" : "manual")
+      }
+      setOpen(next)
+    },
+  })
+
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(next) => {
-        if (next) {
-          setOpening((n) => n + 1)
-          setApplied(status !== "wip")
-          setNext("tailor")
-          setTab(canUseAi ? "url" : "manual")
-        }
-        setOpen(next)
-      }}
-    >
+    <Dialog open={open} onOpenChange={guard.onOpenChange}>
       <DialogTrigger render={trigger} />
       {/*
         A pinned popup: the header with the tab bar, and the buttons with their hint, stay put; only the tab's
         fields scroll, so a long pasted posting grows its text box without pushing the buttons away.
       */}
-      <PinnedDialogContent className="sm:max-w-2xl">
+      <PinnedDialogContent className="sm:max-w-2xl" {...guard.contentProps}>
         <Tabs value={tab} onValueChange={(value) => setTab(value as Tab)} className="flex-1 gap-0">
           <PinnedDialogHeader className="gap-4 pe-6">
             {/* pe-8 (with the header's pe-6) keeps the title clear of the close button; the tab bar runs full width. */}
@@ -310,6 +315,7 @@ export function AddApplicationDialog({
             )}
           </PinnedDialogFooter>
         </Tabs>
+        {guard.confirm}
       </PinnedDialogContent>
     </Dialog>
   )

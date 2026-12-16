@@ -6,3 +6,5 @@ packages:
 # with a build script; pnpm blocks build scripts unless they're listed here.
 allowBuilds:
   esbuild: true
+  # workerd (Cloudflare's runtime, used by wrangler in web/) checks its native binary after install.
+  workerd: true

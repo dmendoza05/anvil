@@ -32,7 +32,7 @@ function view(job: AgentJob) {
 
 export type AgentJobView = ReturnType<typeof view>;
 
-/** GET /api/claude?job=<id>: how a run is going. */
+/** GET /api/agent?job=<id>: how a run is going. */
 export function loader({ request }: Route.LoaderArgs) {
   if (!isLocalUser(request)) throw data("Not found", { status: 404 });
   const job = getAgentJob(new URL(request.url).searchParams.get("job") ?? "");

@@ -1,5 +1,6 @@
 import { transaction } from "./client.server";
 import {
+  customFieldsFromForm,
   customSectionTitle,
   getProfile,
   newSectionId,
@@ -69,6 +70,7 @@ function parseEntry(form: FormData): CustomEntry {
     location: opt(form.get("location"), "Location", 200),
     url: opt(form.get("url"), "Link", 2000),
     technologies: technologies.length ? technologies : undefined,
+    customFields: customFieldsFromForm(form),
   };
 }
 

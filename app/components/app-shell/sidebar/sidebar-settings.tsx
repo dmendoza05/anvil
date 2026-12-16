@@ -15,6 +15,7 @@ import {
   AlertDialogDescription,
   AlertDialogTitle,
 } from "~/components/ui/alert-dialog"
+import { useCloseGuard } from "~/components/close-guard"
 import { PinnedAlertDialogContent, PinnedDialogBody, PinnedDialogFooter, PinnedDialogHeader } from "~/components/pinned-dialog"
 import { Button } from "~/components/ui/button"
 import { Popover, PopoverContent, PopoverTrigger } from "~/components/ui/popover"
@@ -143,16 +144,21 @@ function SetupClaudeDialog({ open, local, onClose }: { open: boolean; local: boo
     }
   }
 
+  // Closing while the check runs asks first; there's nothing typed to lose.
+  const guard = useCloseGuard({
+    open,
+    busy: checking,
+    trackInput: false,
+    onOpenChange: (next: boolean) => {
+      if (!next) {
+        setResult(null)
+        onClose()
+      }
+    },
+  })
+
   return (
-    <AlertDialog
-      open={open}
-      onOpenChange={(next) => {
-        if (!next) {
-          setResult(null)
-          onClose()
-        }
-      }}
-    >
+    <AlertDialog open={open} onOpenChange={guard.onOpenChange}>
       <PinnedAlertDialogContent>
         <PinnedDialogHeader>
           <AlertDialogTitle>{t("claudeSetup.title")}</AlertDialogTitle>
@@ -200,6 +206,7 @@ function SetupClaudeDialog({ open, local, onClose }: { open: boolean; local: boo
             </Button>
           )}
         </PinnedDialogFooter>
+        {guard.confirm}
       </PinnedAlertDialogContent>
     </AlertDialog>
   )

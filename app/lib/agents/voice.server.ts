@@ -4,7 +4,7 @@
  * user edits before saving. Cover letters then follow the traits. Only traits a
  * letter can follow at any polish level: formality, hedging and questions are
  * decided by the polish setting and the template's confident tone instead
- * (TEMPLATE_AND_VOICE in claude-prompts.ts).
+ * (TEMPLATE_AND_VOICE in agent-prompts.ts).
  *
  * The model gets no tools and only the sample, so it can't read or change
  * anything in Anvil.

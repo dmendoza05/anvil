@@ -39,7 +39,7 @@ export default function ExperiencePage({ loaderData }: Route.ComponentProps) {
   return (
     <SectionPage
       title="Work History"
-      description="The positions in your work history, most recent first. Click a bullet to edit it, drag it to reorder, or ask Claude to help improve it. Add context to a bullet to tell Claude what's behind it; it never prints on your resume. Edit a position to change its details."
+      description="The positions in your work history, most recent first. Click a bullet to edit it, drag it to reorder, or ask AI to help improve it. Add context to a bullet to tell the AI what's behind it; it never prints on your resume. Edit a position to change its details."
       meta={roles.length > 0 && `${count(roles.length, "position")} · ${count(bullets, "bullet")}`}
       actions={roles.length > 0 && addButton}
       hasProfile={hasProfile}

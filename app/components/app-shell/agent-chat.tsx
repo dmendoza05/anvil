@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react"
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react"
 import { Popover as PopoverPrimitive } from "@base-ui/react/popover"
 import { useFetcher, useMatches, useRevalidator, useRouteLoaderData } from "react-router"
 import {
@@ -7,7 +7,7 @@ import {
   IconGripVertical,
   IconLoader2,
   IconLogin2,
-  IconMessageCircle,
+  IconMessageChatbot,
   IconPlayerStopFilled,
   IconPlus,
   IconSend2,
@@ -19,7 +19,7 @@ import { cn } from "cn"
 
 import { Button } from "~/components/ui/button"
 import { Input } from "~/components/ui/input"
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "~/components/ui/sheet"
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "~/components/ui/sheet"
 import { Tabs, TabsContent } from "~/components/ui/tabs"
 import { Textarea } from "~/components/ui/textarea"
 import { chatBubbleRule, DEFAULT_CHAT_BUTTONS } from "~/lib/chat-buttons"
@@ -32,7 +32,8 @@ import { ChatActionsMenu } from "./chat/chat-actions-menu"
 import { ChatNudge } from "./chat/chat-nudge"
 import { ChatSettingsTab } from "./chat/chat-settings-tab"
 import { ChatTabRail, type RailChat } from "./chat/chat-tab-rail"
-import { SETTINGS_TAB, useOpenChats, type ChatTab } from "./chat/use-open-chats"
+import { lastPanelChatId, SETTINGS_TAB, useOpenChats, type ChatTab } from "./chat/use-open-chats"
+import { usePanelWidth } from "./chat/use-panel-width"
 import { useResizable } from "./chat/use-resizable"
 import { floatingChatIds, focusFloatingChat, useFloatingChatIds, useRegisterFloatingChat } from "./chat/floating-chats"
 
@@ -58,7 +59,7 @@ const OPEN_EVENT = "anvil:open-chat"
 const FLOAT_EVENT = "anvil:float-chat"
 
 /** Whether the chat is available: Anvil is open on this computer with Claude Code installed and turned on. */
-export function useClaudeChatAvailable(): boolean {
+export function useAgentChatAvailable(): boolean {
   return useRouteLoaderData<typeof rootLoader>("root")?.agents.claude ?? false
 }
 
@@ -68,9 +69,9 @@ type OpenDetail = { draft?: string; chatId?: number }
  * Opens the chat panel from anywhere on the page, with `draft` typed into the
  * message box for the user to send or edit, on `chatId`'s tab if given (else the
  * page's latest chat). Does nothing when the chat isn't available (check with
- * useClaudeChatAvailable).
+ * useAgentChatAvailable).
  */
-export function openClaudeChat(draft?: string, chatId?: number) {
+export function openAgentChat(draft?: string, chatId?: number) {
   window.dispatchEvent(new CustomEvent<OpenDetail>(OPEN_EVENT, { detail: { draft, chatId } }))
 }
 
@@ -78,7 +79,7 @@ export function openClaudeChat(draft?: string, chatId?: number) {
  * Shows `chatId` in a floating window and closes the panel; the panel's chat menu calls it. If
  * the chat already floats, goes to that window instead of opening another.
  */
-function floatClaudeChat(chatId: number) {
+function floatAgentChat(chatId: number) {
   window.dispatchEvent(new CustomEvent<{ chatId: number }>(FLOAT_EVENT, { detail: { chatId } }))
 }
 
@@ -143,30 +144,62 @@ function useChatActivity(open: boolean) {
     if (open) setFinished(false)
   }, [open])
 
-  return { working: active.length > 0, finished, hasChat, onActivity }
+  return { working: active.length > 0, finished, hasChat, active, onActivity }
 }
 
+/** What the header button needs from the chat host (AgentChatProvider). */
+type ChatHost = {
+  /** The chat can be used: Claude Code installed and turned on, Anvil open on this computer. */
+  available: boolean
+  /** Settings → General shows the header button. */
+  showHeader: boolean
+  working: boolean
+  finished: boolean
+  panelOpen: boolean
+  openPanel: () => void
+  /** Called by each page's AppShell while it's mounted: the chat only shows on those pages. */
+  registerShell: () => () => void
+}
+
+const ChatHostContext = createContext<ChatHost | null>(null)
+
 /**
- * The header button that opens a chat with Claude Code. Shown only when
- * Anvil is open on this computer with Claude Code installed and turned on.
- * While Claude answers, a streak runs around its border; an answer that
- * ends while the panel is closed leaves a bouncing dot on it until it's opened.
- * With a conversation going and the panel closed, a round button in the
- * bottom-right corner opens it too (ChatBubble). Settings → General picks
- * which of the two show, and when the corner one does (chatBubbleRule).
+ * Holds the chat for the whole app, at the root, so navigating between pages
+ * keeps it as it is: the panel, a chat floated out of it, and the mini chat
+ * the corner button opens (open or not, moved and resized, mid-conversation).
+ * It only shows on pages with the app shell (AppShell registers them), not on
+ * the landing page or onboarding.
+ *
+ * Shown only when Anvil is open on this computer with Claude Code installed
+ * and turned on. While the AI answers, a streak runs around the header button
+ * (AgentChatButton); an answer that ends while the chat is closed leaves a
+ * bouncing dot on it until it's opened. With a conversation going and the
+ * panel closed, a round button in the bottom-right corner opens a mini chat
+ * beside it that can be moved and resized (ChatBubble, FloatingAgentChat).
+ * Settings → General picks which of the two buttons show, and when the corner
+ * one does (chatBubbleRule).
  */
-export function ClaudeChatButton() {
+export function AgentChatProvider({ children }: { children: React.ReactNode }) {
   const t = useT()
-  const claude = useClaudeChatAvailable()
+  const claude = useAgentChatAvailable()
   const [open, setOpen] = useState(false)
-  // A message another part of the page asked to start with, and the chat to show (openClaudeChat).
+  // A message another part of the page asked to start with, and the chat to show (openAgentChat).
   const [draft, setDraft] = useState<string>()
   const [startChatId, setStartChatId] = useState<number>()
-  // The chat shown in the floating window the panel's menu opens (floatClaudeChat).
+  // The chat shown in the floating window the panel's menu opens (floatAgentChat).
   const [floating, setFloating] = useState<{ chatId: number; open: boolean } | null>(null)
   // A floating window to go to once the panel has closed, instead of the panel's button.
   const focusAfterClose = useRef<number | null>(null)
-  const { working, finished, hasChat, onActivity } = useChatActivity(open)
+  // The panel's width, dragged from its inner edge and remembered in this browser.
+  const panelRef = useRef<HTMLDivElement>(null)
+  const panelWidth = usePanelWidth(panelRef)
+  // The movable mini chat the corner button opens: which chat it shows, picked when it opens.
+  const [mini, setMini] = useState<{ open: boolean; chatId?: number }>({ open: false })
+  const { working, finished, hasChat, active, onActivity } = useChatActivity(open || mini.open)
+  // The panel opening takes over from the mini chat.
+  useEffect(() => {
+    if (open) setMini((now) => (now.open ? { ...now, open: false } : now))
+  }, [open])
   const root = useRouteLoaderData<typeof rootLoader>("root")
   const buttons = root?.chatButtons ?? DEFAULT_CHAT_BUTTONS
   const bubble = chatBubbleRule(root?.chatBubble ?? null, buttons)
@@ -174,6 +207,14 @@ export function ClaudeChatButton() {
   const showCorner =
     buttons !== "header" &&
     (bubble === "always" || working || finished || (bubble === "chat" && hasChat))
+
+  // How many app shells are mounted: one while on a page that has one. Going from page to page the
+  // old shell unmounts and the new one mounts in the same commit, so the chat never blinks out.
+  const [shells, setShells] = useState(0)
+  const registerShell = useCallback(() => {
+    setShells((n) => n + 1)
+    return () => setShells((n) => n - 1)
+  }, [])
 
   useEffect(() => {
     const onOpen = (e: Event) => {
@@ -197,80 +238,152 @@ export function ClaudeChatButton() {
     }
   }, [])
 
-  if (!claude) return null
+  const openPanel = useCallback(() => setOpen(true), [])
+  const host = useMemo<ChatHost>(
+    () => ({ available: claude, showHeader, working, finished, panelOpen: open, openPanel, registerShell }),
+    [claude, showHeader, working, finished, open, openPanel, registerShell],
+  )
+
   return (
-    <>
-      <Sheet
-        open={open}
-        onOpenChange={(next) => {
-          setOpen(next)
-          if (!next) {
-            setDraft(undefined)
-            setStartChatId(undefined)
-          }
-        }}
-      >
-        {showHeader && (
-          <SheetTrigger render={<Button variant="outline" size="sm" className={cn("relative", working && "run-border")} />}>
-            <IconMessageCircle />
-            <span className="hidden sm:inline">{t("shell.chat")}</span>
-            <span className="sm:hidden">{t("shell.chatShort")}</span>
-            {working && <span className="sr-only">{t("shell.chatWorking")}</span>}
-            {finished && (
-              <>
-                <span
-                  aria-hidden
-                  className="absolute -top-1.5 -end-1.5 size-3.5 animate-bounce rounded-full bg-destructive ring-2 ring-background"
-                />
-                <span className="sr-only">{t("shell.chatFinished")}</span>
-              </>
-            )}
-          </SheetTrigger>
-        )}
-        <SheetContent
-          side="right"
-          className="w-full gap-0 data-[side=right]:sm:max-w-xl"
-          // Closed to go to a floating chat: focus goes there, not back to the panel's button.
-          finalFocus={() => {
-            const chatId = focusAfterClose.current
-            focusAfterClose.current = null
-            return chatId === null || !focusFloatingChat(chatId)
-          }}
-        >
-          {open && <ChatPanel initialDraft={draft} initialChatId={startChatId} onActivity={onActivity} />}
-        </SheetContent>
-      </Sheet>
-      {floating && (
-        <FloatingClaudeChat
-          key={floating.chatId}
-          chatId={floating.chatId}
-          open={floating.open}
-          onOpenChange={(next) => setFloating((now) => (now ? { ...now, open: next } : now))}
-        />
+    <ChatHostContext.Provider value={host}>
+      {children}
+      {claude && shells > 0 && (
+        <>
+          <Sheet
+            open={open}
+            onOpenChange={(next) => {
+              setOpen(next)
+              if (!next) {
+                setDraft(undefined)
+                setStartChatId(undefined)
+              }
+            }}
+          >
+            <SheetContent
+              ref={panelRef}
+              side="right"
+              // 36rem (max-w-xl) until the user drags it wider or narrower; always leaving some page beside it.
+              className="w-full gap-0 data-[side=right]:sm:w-[var(--chat-width,36rem)] data-[side=right]:sm:max-w-[calc(100vw-3rem)]"
+              style={panelWidth.style}
+              // Closed to go to a floating chat: focus goes there, not back to the header button.
+              finalFocus={() => {
+                const chatId = focusAfterClose.current
+                focusAfterClose.current = null
+                return chatId === null || !focusFloatingChat(chatId)
+              }}
+            >
+              {/* The inner edge: drag it (or use the arrow keys) to resize the panel. Not on a phone, where it fills the screen. */}
+              <div
+                {...panelWidth.handleProps}
+                role="separator"
+                aria-orientation="vertical"
+                aria-label={t("shell.resizeChat")}
+                aria-valuenow={panelWidth.width ?? undefined}
+                aria-valuemin={panelWidth.minWidth}
+                tabIndex={0}
+                title={t("shell.resizeChat")}
+                className={cn(
+                  "absolute inset-y-0 left-0 z-20 hidden w-3 -translate-x-1/2 cursor-ew-resize touch-none outline-none sm:block",
+                  // A line on the edge while hovered, dragged or focused.
+                  "after:absolute after:inset-y-0 after:left-1/2 after:w-0.5 after:-translate-x-1/2 after:bg-primary after:opacity-0 after:transition-opacity",
+                  "hover:after:opacity-60 focus-visible:after:opacity-100 active:after:opacity-100",
+                )}
+              />
+              {open && <ChatPanel initialDraft={draft} initialChatId={startChatId} onActivity={onActivity} />}
+            </SheetContent>
+          </Sheet>
+          {floating && (
+            <FloatingAgentChat
+              key={floating.chatId}
+              chatId={floating.chatId}
+              open={floating.open}
+              onOpenChange={(next) => setFloating((now) => (now ? { ...now, open: next } : now))}
+            />
+          )}
+          {/*
+            The corner button opens a mini chat beside it, which can be moved and resized: the chat being answered
+            in, else the one the panel last showed, else a new one. Kept while the mini chat is open, as its anchor.
+          */}
+          {!open && (showCorner || mini.open) && (
+            <FloatingAgentChat
+              key={mini.chatId ?? "new"}
+              chatId={mini.chatId}
+              side="top"
+              align="end"
+              open={mini.open}
+              onOpenChange={(next) =>
+                setMini((now) => (next ? { open: true, chatId: active[0] ?? lastPanelChatId() } : { ...now, open: false }))
+              }
+              trigger={<ChatBubble working={working} finished={finished} />}
+            />
+          )}
+        </>
       )}
-      {!open && showCorner && (
-        <ChatBubble working={working} finished={finished} onOpen={() => setOpen(true)} />
+    </ChatHostContext.Provider>
+  )
+}
+
+/** For AppShell: shows the chat while this page is mounted. */
+export function useRegisterChatShell() {
+  const registerShell = useContext(ChatHostContext)?.registerShell
+  useEffect(() => registerShell?.(), [registerShell])
+}
+
+/** The header button that opens the chat panel (the panel itself lives in AgentChatProvider). */
+export function AgentChatButton() {
+  const t = useT()
+  const host = useContext(ChatHostContext)
+  if (!host?.available || !host.showHeader) return null
+  const { working, finished } = host
+  return (
+    <Button
+      variant="outline"
+      size="sm"
+      className={cn("relative", working && "run-border")}
+      aria-haspopup="dialog"
+      aria-expanded={host.panelOpen}
+      onClick={host.openPanel}
+    >
+      <IconMessageChatbot />
+      <span className="hidden sm:inline">{t("shell.chat")}</span>
+      <span className="sm:hidden">{t("shell.chatShort")}</span>
+      {working && <span className="sr-only">{t("shell.chatWorking")}</span>}
+      {finished && (
+        <>
+          <span
+            aria-hidden
+            className="absolute -top-1.5 -end-1.5 size-3.5 animate-bounce rounded-full bg-destructive ring-2 ring-background"
+          />
+          <span className="sr-only">{t("shell.chatFinished")}</span>
+        </>
       )}
-    </>
+    </Button>
   )
 }
 
 /**
- * The round button in the bottom-right corner, back to the conversation.
+ * The round button in the bottom-right corner: it opens the mini chat (the
+ * popover's trigger, so Base UI gives it its click and aria props).
  * While Claude answers, the same streak as the header button runs around it
  * (just outside its edge, where it shows against the page); after, a bouncing
  * dot if the answer ended while the panel was closed.
  */
-function ChatBubble({ working, finished, onOpen }: { working: boolean; finished: boolean; onOpen: () => void }) {
+function ChatBubble({
+  working,
+  finished,
+  className,
+  ...props
+}: { working: boolean; finished: boolean } & React.ComponentProps<"button">) {
   const t = useT()
   const label = working ? t("shell.chatWorking") : finished ? t("shell.chatFinished") : t("shell.chat")
   return (
     <button
       type="button"
-      onClick={onOpen}
       aria-label={label}
       title={label}
+      {...props}
       className={cn(
+        className,
         "fixed end-6 bottom-6 z-40 flex size-14 items-center justify-center rounded-full outline-none",
         "animate-in fade-in-0 zoom-in-75 duration-200",
         "transition-transform hover:scale-105 active:scale-95 focus-visible:ring-3 focus-visible:ring-ring/40",
@@ -278,7 +391,7 @@ function ChatBubble({ working, finished, onOpen }: { working: boolean; finished:
         working && "run-border [--run-inset:-8px]",
       )}
     >
-      <IconMessageCircle className="size-6" />
+      <IconMessageChatbot className="size-6" />
       {finished && (
         <span
           aria-hidden
@@ -298,6 +411,7 @@ function ChatPanel({
   initialChatId?: number
   onActivity: OnActivity
 }) {
+  const t = useT()
   const context = useChatContext()
   const login = useFetcher<ClaudeLoginView>({ key: "claude-login" })
   const { load: loadLogin } = login
@@ -321,7 +435,7 @@ function ChatPanel({
   return (
     <>
       <SheetHeader className="border-b pe-14">
-        <SheetTitle>Chat with Claude</SheetTitle>
+        <SheetTitle>{t("shell.chat")}</SheetTitle>
         <SheetDescription className="truncate">{about}</SheetDescription>
       </SheetHeader>
       {!login.data ? (
@@ -546,12 +660,6 @@ function ChatTabs({
       onValueChange={(value) => select(value as ChatTab)}
       className="min-h-0 flex-1 gap-0"
     >
-      <ChatTabRail
-        chats={railChats}
-        unread={unread}
-        creating={creator.state !== "idle"}
-        onNewChat={() => newChatAbout(context.applicationId)}
-      />
       <TabsContent value={selected} className="flex min-h-0 min-w-0 flex-1 flex-col">
         {selected === SETTINGS_TAB ? (
           <ChatSettingsTab
@@ -576,6 +684,13 @@ function ChatTabs({
           />
         )}
       </TabsContent>
+      {/* On the right, after the conversation: the chat tabs, with Settings at the bottom. */}
+      <ChatTabRail
+        chats={railChats}
+        unread={unread}
+        creating={creator.state !== "idle"}
+        onNewChat={() => newChatAbout(context.applicationId)}
+      />
     </Tabs>
   )
 }
@@ -804,7 +919,7 @@ function Conversation({
             hasMessages={messages.length > 0}
             onReplyLength={(length) => post({ intent: "reply-length", chatId: String(chatId), length })}
             floating={floatingIds.has(chatId)}
-            onFloat={() => floatClaudeChat(chatId)}
+            onFloat={() => floatAgentChat(chatId)}
             onCopy={() => void navigator.clipboard?.writeText(transcript(messages))}
             onClear={() => post({ intent: "clear", chatId: String(chatId) })}
             onClose={onClose}
@@ -869,7 +984,7 @@ function Conversation({
               send()
             }
           }}
-          placeholder={running ? "Claude is answering…" : "Ask Claude about your resume…"}
+          placeholder={running ? "AI is answering…" : "Ask AI about your resume…"}
           aria-label="Message"
           className="max-h-48"
         />
@@ -1009,11 +1124,13 @@ function useMovable(popupRef: React.RefObject<HTMLElement | null>, open: boolean
  * its chat is listed as floating (floating-chats), so the panel's menu goes to this window instead
  * of opening another. Without a Claude sign-in it points to the panel, which signs in.
  */
-export function FloatingClaudeChat({
+export function FloatingAgentChat({
   message = "",
   chatId: initialChatId,
-  title = "Chat with Claude",
+  title = "Chat with AI",
   trigger,
+  side = "bottom",
+  align = "start",
   open,
   onOpenChange,
 }: {
@@ -1023,6 +1140,9 @@ export function FloatingClaudeChat({
   title?: string
   /** The button that opens and closes it, as an element to render the trigger as. Without one it opens under the header. */
   trigger?: React.ReactElement
+  /** Where it opens next to its button: below and lined up with its start (the default), or above and end-aligned (the corner button). */
+  side?: "top" | "bottom"
+  align?: "start" | "end"
   open: boolean
   onOpenChange: (open: boolean) => void
 }) {
@@ -1041,7 +1161,7 @@ export function FloatingClaudeChat({
   const [chatId, setChatId] = useState<number | null>(initialChatId ?? null)
   const toPanel = (draft?: string) => {
     close()
-    openClaudeChat(draft, chatId ?? undefined)
+    openAgentChat(draft, chatId ?? undefined)
   }
 
   // Brings it to the user: into the reply box, with a ring so it's easy to spot.
@@ -1080,8 +1200,8 @@ export function FloatingClaudeChat({
       <PopoverPrimitive.Portal keepMounted>
         <PopoverPrimitive.Positioner
           className="isolate z-50 outline-none"
-          side="bottom"
-          align="start"
+          side={trigger ? side : "bottom"}
+          align={trigger ? align : "start"}
           anchor={trigger ? undefined : corner}
           positionMethod={trigger ? undefined : "fixed"}
           sideOffset={8}
@@ -1105,7 +1225,8 @@ export function FloatingClaudeChat({
             {/* The header is the handle: drag it to move the window. */}
             <header
               {...move.handleProps}
-              className="flex shrink-0 cursor-grab touch-none items-center gap-2 border-b py-2 ps-2 pe-2 select-none active:cursor-grabbing"
+              // Above its button and lined up on its end edge, the resize grip takes the top-start corner: leave it room.
+              className="flex shrink-0 cursor-grab touch-none items-center gap-2 border-b py-2 ps-2 pe-2 select-none active:cursor-grabbing group-data-[side=top]/chat:group-data-[align=end]/chat:ps-6"
             >
               <button
                 type="button"
@@ -1117,7 +1238,7 @@ export function FloatingClaudeChat({
               >
                 <IconGripVertical className="size-4" aria-hidden />
               </button>
-              <IconMessageCircle className="size-4 shrink-0 text-primary" aria-hidden />
+              <IconMessageChatbot className="size-4 shrink-0 text-primary" aria-hidden />
               <PopoverPrimitive.Title className="min-w-0 flex-1 truncate font-medium">{title}</PopoverPrimitive.Title>
               {login.data?.auth?.loggedIn && (
                 <Button
@@ -1145,7 +1266,7 @@ export function FloatingClaudeChat({
                   Claude Code on this computer isn't signed in. Sign in from the chat panel, then try again.
                 </p>
                 <Button variant="outline" size="sm" onClick={() => toPanel(message)}>
-                  <IconMessageCircle />
+                  <IconMessageChatbot />
                   Open the chat panel
                 </Button>
               </div>
@@ -1177,7 +1298,7 @@ function ResizeHandles({ handleProps }: { handleProps: ReturnType<typeof useResi
       <div
         {...handleProps("x")}
         aria-hidden
-        className="absolute inset-y-4 end-0 z-10 w-1.5 cursor-ew-resize touch-none"
+        className="absolute inset-y-4 end-0 z-10 w-1.5 cursor-ew-resize touch-none group-data-[align=end]/chat:start-0 group-data-[align=end]/chat:end-auto"
       />
       {/* Clear of the rounded corner, and of the close button when it's the top corner. */}
       <button
@@ -1189,11 +1310,14 @@ function ResizeHandles({ handleProps }: { handleProps: ReturnType<typeof useResi
           "absolute end-0.5 z-20 flex size-4 touch-none items-center justify-center rounded-sm text-muted-foreground/60 outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50",
           "bottom-0.5 cursor-nwse-resize rtl:cursor-nesw-resize",
           "group-data-[side=top]/chat:top-0.5 group-data-[side=top]/chat:bottom-auto group-data-[side=top]/chat:cursor-nesw-resize group-data-[side=top]/chat:rtl:cursor-nwse-resize",
+          // Lined up on its end edge (the corner button's mini chat): the free corner is on the start side.
+          "group-data-[align=end]/chat:start-0.5 group-data-[align=end]/chat:end-auto group-data-[align=end]/chat:cursor-nesw-resize",
+          "group-data-[side=top]/chat:group-data-[align=end]/chat:cursor-nwse-resize",
         )}
       >
         <svg
           viewBox="0 0 10 10"
-          className="size-2.5 rtl:-scale-x-100 group-data-[side=top]/chat:-scale-y-100"
+          className="size-2.5 rtl:-scale-x-100 group-data-[side=top]/chat:-scale-y-100 group-data-[align=end]/chat:-scale-x-100"
           fill="none"
           stroke="currentColor"
           strokeWidth="1.25"
@@ -1263,8 +1387,8 @@ function FloatingConversation({
             {sending
               ? "Starting the chat…"
               : message
-                ? "Send the message below as it is, or change it first. Claude can read your resume; before it changes anything, it asks you here."
-                : "Ask Claude anything. It can read your Anvil data; before it changes anything, it asks you here."}
+                ? "Send the message below as it is, or change it first. The AI can read your resume; before it changes anything, it asks you here."
+                : "Ask AI anything. It can read your Anvil data; before it changes anything, it asks you here."}
           </p>
         ) : (
           messages.map((m) =>
@@ -1354,7 +1478,7 @@ function EmptyState({ context, onPick }: { context: ChatContext; onPick: (text: 
   return (
     <div className="flex flex-1 flex-col justify-end gap-3">
       <p className="text-muted-foreground">
-        Ask Claude anything about {context.applicationId === null ? "your resume" : "this application"}. It can read
+        Ask AI anything about {context.applicationId === null ? "your resume" : "this application"}. It can read
         your Anvil data; before it changes anything, it asks you here.
       </p>
       <div className="flex flex-col gap-2">

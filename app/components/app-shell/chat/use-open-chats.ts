@@ -36,6 +36,15 @@ function readStored(): Stored {
 }
 
 /**
+ * The chat the panel would show: its selected chat tab, else the last chat
+ * open as a tab, else none. Read when the corner button opens the mini chat.
+ */
+export function lastPanelChatId(): number | undefined {
+  const { ids, selected } = readStored()
+  return typeof selected === "number" ? selected : ids.at(-1)
+}
+
+/**
  * The chats open as tabs in the chat panel, and the tab selected: kept in the
  * browser so they're still there when the panel or the page opens again.
  * Closing a tab only hides it: the chat and its messages stay, and the recent

@@ -13,6 +13,17 @@ export const es: Messages = {
     save: "Guardar",
   },
 
+  closeGuard: {
+    discardTitle: "¿Descartar los cambios?",
+    discardDescription: "Se perderá lo que has escrito aquí.",
+    keepEditing: "Seguir editando",
+    discard: "Descartar",
+    busyTitle: "¿Cerrar mientras sigue trabajando?",
+    busyDescription: "Anvil aún está guardando o esperando una respuesta. Si cierras ahora, podría perderse.",
+    keepWaiting: "Seguir esperando",
+    closeAnyway: "Cerrar de todos modos",
+  },
+
   nav: {
     coverLetter: "Carta de presentación",
     dashboard: "Panel",
@@ -35,10 +46,11 @@ export const es: Messages = {
   shell: {
     github: "Anvil en GitHub",
     darkMode: "Modo oscuro",
-    chat: "Chatear con Claude",
+    chat: "Chatear con la IA",
     chatShort: "Chat",
-    chatWorking: "Claude está respondiendo",
-    chatFinished: "Claude terminó de responder",
+    chatWorking: "La IA está respondiendo",
+    chatFinished: "La IA terminó de responder",
+    resizeChat: "Cambiar el tamaño del panel del chat (teclas de flecha, doble clic para restablecer)",
   },
 
   menu: {
@@ -103,6 +115,9 @@ export const es: Messages = {
     database: "Base de datos",
     cleanup: "Limpieza",
     browser: "Este navegador",
+    dangerZone: "Zona de peligro",
+    resetSettings: "Restablecer ajustes",
+    deleteKeys: "Eliminar claves de API",
     deleteAll: "Eliminar todos los datos",
   },
 
@@ -122,8 +137,8 @@ export const es: Messages = {
   },
 
   chatButtons: {
-    title: "Botones de chat con Claude",
-    description: "Dónde se muestran los botones que abren el chat con Claude.",
+    title: "Botones del chat con IA",
+    description: "Dónde se muestran los botones que abren el chat con IA.",
     both: "Ambos botones",
     header: "Solo el botón de arriba",
     corner: "Solo el botón de abajo",
@@ -131,10 +146,10 @@ export const es: Messages = {
       title: "Cuándo se muestra el botón de abajo",
       always: "Siempre",
       chat: "Cuando hay una conversación",
-      activity: "Solo mientras Claude trabaja o tiene una respuesta nueva",
+      activity: "Solo mientras la IA trabaja o tiene una respuesta nueva",
       alwaysHint: "Se muestra siempre que el chat está cerrado.",
       chatHint: "Se muestra cuando ya has chateado, para volver a la conversación.",
-      activityHint: "Se muestra mientras Claude responde y hasta que leas su respuesta. Después se oculta.",
+      activityHint: "Se muestra mientras la IA responde y hasta que leas su respuesta. Después se oculta.",
     },
   },
 
@@ -336,12 +351,15 @@ export const es: Messages = {
     noImport: "No había ninguna importación pendiente.",
     typeDelete: "Escribe DELETE para confirmar.",
     busyDelete: "Espera a que Claude termine antes de eliminarlo todo.",
+    keysDeleted: { one: "Se eliminaron los ajustes guardados de {count} proveedor.", other: "Se eliminaron los ajustes guardados de {count} proveedores." },
+    busyDeleteKeys: "Espera a que termine la tarea de IA en curso antes de eliminar las claves.",
+    settingsReset: { one: "Se restableció {count} ajuste.", other: "Se restablecieron {count} ajustes." },
   },
 
   storage: {
     title: "Almacenamiento",
     description:
-      "Todo lo que sabe Anvil está en un único archivo SQLite en este equipo. Haz una copia de seguridad, ordénalo o borra lo que ya no necesites.",
+      "Todo lo que sabe Anvil está en un único archivo SQLite en este equipo. Haz aquí una copia de seguridad u ordénalo; para eliminar, ve a la Zona de peligro.",
   },
 
   database: {
@@ -405,6 +423,33 @@ export const es: Messages = {
     reset: "Restablecer preferencias",
     note: "El tema, las elecciones de agente y modelo, los diálogos de «no volver a mostrar» y los interruptores de los agentes se guardan en este navegador, no en la base de datos. Restablecerlos no afecta a tus datos.",
     done: "Preferencias restablecidas en este navegador.",
+    confirmTitle: "¿Restablecer las preferencias de este navegador?",
+    confirm: "El tema, el agente y el modelo elegidos, las confirmaciones ocultas y los interruptores de los agentes vuelven a sus valores por defecto en este navegador. Tus datos no cambian.",
+  },
+
+  dangerZone: {
+    title: "Zona de peligro",
+    description: "Eliminar y restablecer. Nada de esto se puede deshacer: descarga antes una copia de seguridad si podrías querer recuperar algo.",
+  },
+
+  resetSettings: {
+    title: "Ajustes",
+    description: "La zona horaria, los números estimados, los botones del chat, el diseño de las páginas de estado, las opciones del chat y el idioma de la interfaz vuelven a sus valores por defecto, en todos los perfiles. Tus datos, claves de API y las preferencias de este navegador se mantienen.",
+    changed: { one: "{count} ajuste cambiado respecto al valor por defecto.", other: "{count} ajustes cambiados respecto a sus valores por defecto." },
+    none: "Todos los ajustes están en su valor por defecto.",
+    button: "Restablecer ajustes",
+    confirmTitle: "¿Restablecer todos los ajustes?",
+    confirm: "Todos los ajustes que cambiaste, en todos los perfiles, vuelven a su valor por defecto. Tus datos, claves de API y las preferencias de este navegador no cambian.",
+  },
+
+  deleteKeys: {
+    title: "Claves de API",
+    description: "La clave, el modelo y la dirección de cada proveedor guardados en el archivo .env de Anvil. Las claves definidas como variables de entorno fuera de Anvil se mantienen.",
+    saved: "Guardadas para {list}.",
+    none: "No hay claves guardadas.",
+    button: "Eliminar claves",
+    confirmTitle: "¿Eliminar todas las claves de API?",
+    confirm: "Anvil olvida la clave, el modelo y la dirección de cada proveedor. Los agentes que los usan dejan de funcionar hasta que añadas una clave de nuevo. Las claves siguen siendo válidas en cada proveedor: revócalas allí si lo necesitas.",
   },
 
   deleteAll: {
@@ -416,6 +461,13 @@ export const es: Messages = {
     confirm:
       "Se eliminan todos los perfiles salvo el primero, y este se vacía: currículum, notas de habilidades, tus respuestas de Sobre ti, tu carta base, todas las candidaturas con sus currículums adaptados y cartas de presentación, y todos los chats. No se puede deshacer: descarga antes una copia de seguridad de cada perfil si podrías necesitarla. Las claves de API y las preferencias del navegador se mantienen.",
     typeToConfirm: "Escribe <b>DELETE</b> para confirmar",
+  },
+
+  farewell: {
+    title: "Todos tus datos se han eliminado",
+    description: "Gracias por usar Anvil. ¡Hasta pronto!",
+    deleted: "Se han eliminado todos los perfiles, con su currículum, habilidades, candidaturas, currículums adaptados, cartas de presentación y chats. Anvil vuelve a estar como cuando lo instalaste.",
+    kept: "Se han conservado tus claves de API y las preferencias de este navegador.",
   },
 
   aboutYou: {

@@ -10,12 +10,12 @@
 import { z } from "zod";
 
 import { APPLICATION_STATUSES } from "./application-status";
-import { COVER_LETTER_SKILL } from "./claude-prompts";
+import { COVER_LETTER_SKILL } from "./agent-prompts";
 import * as db from "./db/index.server";
 import { matchJob } from "./job-match";
 import { SKILL_RATING_LABELS } from "./skill-ratings";
 import { checkResume } from "./resume-check";
-import { numbersRule } from "./claude-prompts";
+import { numbersRule } from "./agent-prompts";
 import { analyzeJob } from "./job-analysis";
 import { jobPostingText } from "./job-posting";
 import { resumeLinesOf } from "./cover-letter-copy-check";
@@ -51,6 +51,10 @@ function postingInput(nullable: boolean) {
   };
 }
 
+/** What Claude is told about an entry's custom fields. */
+const CUSTOM_FIELDS_HELP =
+  'Fields the user named themselves for what the entry has no field for, e.g. { label: "Repository", value: "github.com/name/project" }. Printed on the resume as "Label: value". Keep them as get_profile gives them: label and value are the user\'s own words. Leave one out only when it doesn\'t help for the job';
+
 export const profileSchema = z.object({
   name: z.string().describe("Full name"),
   headline: z.string().optional().describe('Short title, e.g. "Senior Software Engineer | TypeScript"'),
@@ -59,6 +63,10 @@ export const profileSchema = z.object({
   website: z.string().optional().describe('Plain, without https:// or www., e.g. "example.com"'),
   linkedin: z.string().optional().describe('e.g. "linkedin.com/in/name"'),
   github: z.string().optional().describe('e.g. "github.com/name"'),
+  customFields: z
+    .array(z.object({ label: z.string(), value: z.string() }))
+    .optional()
+    .describe("Contact details the user named themselves, e.g. { label: \"Phone\", value: \"(555) 123-4567\" }. The resume prints the value alone, with the other contact details. Keep them as get_profile gives them"),
   summary: z.string().optional().describe("2-4 sentence professional summary"),
   skills: z
     .array(z.object({ label: z.string(), items: z.array(z.string()) }))
@@ -81,6 +89,10 @@ export const profileSchema = z.object({
           .string()
           .optional()
           .describe('Heading the resume prints before this role\'s highlighted skills, e.g. "Tools". Omitted means "Technologies". Keep the user\'s own'),
+        customFields: z
+          .array(z.object({ label: z.string(), value: z.string() }))
+          .optional()
+          .describe(CUSTOM_FIELDS_HELP),
       }),
     )
     .describe("Reverse chronological: most recent first"),
@@ -90,6 +102,10 @@ export const profileSchema = z.object({
       description: z.string().optional(),
       url: z.string().optional(),
       technologies: z.array(z.string()).optional(),
+      customFields: z
+        .array(z.object({ label: z.string(), value: z.string() }))
+        .optional()
+        .describe(CUSTOM_FIELDS_HELP),
     }),
   ),
   education: z
@@ -103,6 +119,10 @@ export const profileSchema = z.object({
         honors: z.string().optional().describe('e.g. "Magna cum laude, Dean\'s List"'),
         minor: z.string().optional().describe('The minor\'s field alone, e.g. "Mathematics"'),
         coursework: z.array(z.string()).optional().describe("Relevant courses, one per item"),
+        customFields: z
+          .array(z.object({ label: z.string(), value: z.string() }))
+          .optional()
+          .describe(CUSTOM_FIELDS_HELP),
       }),
     )
     .optional(),
@@ -120,6 +140,10 @@ export const profileSchema = z.object({
             location: z.string().optional(),
             url: z.string().optional().describe("A link to it: a credential, a publication, a recording"),
             technologies: z.array(z.string()).optional().describe("Tools or skills it used, one per item"),
+            customFields: z
+              .array(z.object({ label: z.string(), value: z.string() }))
+              .optional()
+              .describe(CUSTOM_FIELDS_HELP),
           }),
         ),
         hidden: z.boolean().optional().describe("The user hid it from their resume: keep it as it is, and leave it out of what you write"),
@@ -320,8 +344,10 @@ export const ANVIL_TOOLS = {
     run: ({ profile: sent, newNumbers }) => {
       const profile = withCustomSections(sent);
       const estimated = guardNumbers(profile, newNumbers);
-      // The schema has no bulletNotes: keep the user's on the bullets Claude kept or reworded.
-      const saved = db.saveProfile(db.carryBulletNotes(db.parseProfile(profile), db.getProfile()));
+      // The schema has no bulletNotes: keep the user's on the bullets Claude kept or reworded,
+      // and the custom fields of entries Claude sent without them.
+      const before = db.getProfile();
+      const saved = db.saveProfile(db.carryCustomFields(profile, db.carryBulletNotes(db.parseProfile(profile), before), before));
       return estimated.length ? { ...saved, estimatedNumbers: estimated, note: "Tell the user which numbers you estimated, so they can check them." } : saved;
     },
   }),

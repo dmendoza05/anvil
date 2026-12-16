@@ -3,7 +3,8 @@ import { useFetcher } from "react-router"
 import { IconArrowUp, IconCheck, IconLoader2, IconPlus, IconRefresh, IconSparkles } from "@tabler/icons-react"
 import { cn } from "cn"
 
-import { agentName, useAgentChoice, useCanRunAgent } from "~/components/claude-run"
+import { useCloseGuardBusy } from "~/components/close-guard"
+import { agentName, useAgentChoice, useCanRunAgent } from "~/components/agent-run"
 import { Button } from "~/components/ui/button"
 import { Textarea } from "~/components/ui/textarea"
 import type { RoleChatResult } from "~/routes/api/role-chat/route"
@@ -43,6 +44,8 @@ export function RoleChat({
   const who = agent === "claude" ? "Claude" : choice.model || agentName(agent)
   const fetcher = useFetcher<RoleChatResult>()
   const thinking = fetcher.state !== "idle"
+  // Closing the popup while a reply is on its way asks first.
+  useCloseGuardBusy(thinking)
   const [messages, setMessages] = useState<Message[]>([GREETING])
   const [draft, setDraft] = useState("")
   // Set while a reply is on its way, so an answer from an earlier, abandoned conversation isn't added.

@@ -5,6 +5,7 @@ import { IconLoader2, IconPencil, IconPlus, IconSelector } from "@tabler/icons-r
 import { AppLogo } from "~/components/app-logo"
 import { Button } from "~/components/ui/button"
 import { Dialog, DialogClose, DialogDescription, DialogTitle } from "~/components/ui/dialog"
+import { useCloseGuard } from "~/components/close-guard"
 import {
   PinnedDialogBody,
   PinnedDialogContent,
@@ -188,10 +189,19 @@ function ProfileNameDialog({
   }, [submitted, fetcher.state, fetcher.data, onClose])
 
   const error = fetcher.state === "idle" ? fetcher.data?.error : undefined
+  const guard = useCloseGuard({
+    open: mode !== null,
+    busy,
+    dirty:
+      mode === "create"
+        ? Boolean(role.trim() || fullName.trim())
+        : mode === "rename" && (name !== currentName || label !== currentLabel),
+    onOpenChange: (open: boolean) => !open && onClose(),
+  })
   const canSubmit = mode === "create" ? Boolean(role.trim() || fullName.trim()) : Boolean(name.trim())
 
   return (
-    <Dialog open={mode !== null} onOpenChange={(open) => !open && onClose()}>
+    <Dialog open={mode !== null} onOpenChange={guard.onOpenChange}>
       <PinnedDialogContent className="sm:max-w-md">
         <fetcher.Form
           method="post"
@@ -269,6 +279,7 @@ function ProfileNameDialog({
             </Button>
           </PinnedDialogFooter>
         </fetcher.Form>
+        {guard.confirm}
       </PinnedDialogContent>
     </Dialog>
   )

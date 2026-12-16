@@ -2,6 +2,7 @@ import { useEffect } from "react"
 import { data, redirect } from "react-router"
 import type { Route } from "./+types/route"
 
+import { FAREWELL_PARAM } from "~/lib/farewell"
 import { AppShell } from "~/components/app-shell/app-shell"
 import { getClaudeInstall } from "~/lib/agents/claude-code.server"
 import { isAnyChatRunning } from "~/lib/agents/claude-chat.server"
@@ -9,9 +10,11 @@ import { getAgentSetup, isAnyAgentJobRunning, isLocalUser, isSameOrigin } from "
 import { isModelId, isProviderId, PROVIDER_IDS, PROVIDERS, type ProviderId } from "~/lib/agents/providers"
 import {
   checkProvider,
+  deleteSavedProviderSettings,
   getProviderConfig,
   getProviderSources,
   isBaseUrl,
+  providersWithSavedSettings,
   type CheckResult,
   type KeyInfo,
 } from "~/lib/agents/providers.server"
@@ -26,16 +29,18 @@ import {
   getLanguage,
   getStorageStats,
   getTimeZoneSetting,
+  resetUserSettings,
 } from "~/lib/db/index.server"
 import { isSafeEnvValue, writeEnvFile } from "~/lib/env-file.server"
 import { formatBytes } from "~/lib/format-bytes"
 import { createTranslator, useT, type Translator } from "~/lib/i18n"
-import { useClaudeChatAvailable } from "~/components/app-shell/claude-chat"
+import { useAgentChatAvailable } from "~/components/app-shell/agent-chat"
 import { AgentsSection } from "./components/agents-section"
 import { GeneralSection } from "./components/general-section"
 import { ApiKeysSection } from "./components/api-keys-section"
 import { useAddingProvider, useRevealAdding } from "./components/add-provider"
 import { SettingsNav, settingsNav } from "./components/settings-nav"
+import { DangerZoneSection } from "./components/danger-zone-section"
 import { StorageSection } from "./components/storage-section"
 
 export function meta({}: Route.MetaArgs) {
@@ -51,6 +56,8 @@ export async function loader({ request }: Route.LoaderArgs) {
     claude: local ? await getClaudeInstall() : null,
     /** Where each provider's settings come from. Never a key itself. Local user only. */
     providers: local ? PROVIDER_IDS.map((id) => ({ id, ...getProviderSources(id) })) : [],
+    /** The providers with a key, model or address saved in .env, for Danger zone → Delete API keys. Local user only. */
+    savedKeys: local ? providersWithSavedSettings() : [],
     timeZone: getTimeZoneSetting(),
     allowEstimates: getAllowEstimates(),
     statusLayout: getStatusLayout(),
@@ -67,7 +74,15 @@ export type SettingsAction = {
   keyInfo?: KeyInfo
 }
 
-const AGENT_INTENTS = new Set(["save-key", "remove-key", "save-model", "test-key", "save-connection", "remove-connection"])
+const AGENT_INTENTS = new Set([
+  "save-key",
+  "remove-key",
+  "save-model",
+  "test-key",
+  "save-connection",
+  "remove-connection",
+  "delete-keys",
+])
 
 /** A failed provider check, worded in the interface language. */
 function checkMessage(t: Translator, id: ProviderId, check: Extract<CheckResult, { ok: false }>): string {
@@ -198,13 +213,26 @@ export async function action({ request }: Route.ActionArgs): Promise<SettingsAct
     case "discard-import":
       return reply(true, clearResumeImport() ? t("messages.importDiscarded") : t("messages.noImport"))
 
+    // Danger zone: every provider's key, model and address saved in .env.
+    case "delete-keys": {
+      // A running provider task would lose its key halfway.
+      if (isAnyAgentJobRunning()) return reply(false, t("messages.busyDeleteKeys"))
+      const count = providersWithSavedSettings().length
+      deleteSavedProviderSettings()
+      return reply(true, t("messages.keysDeleted", { count }))
+    }
+
+    // Danger zone: Settings → General, the chat's options and the language, back to the defaults.
+    case "reset-settings":
+      return reply(true, t("messages.settingsReset", { count: resetUserSettings() }))
+
     case "delete-everything":
       if (form.get("confirm") !== "DELETE") return reply(false, t("messages.typeDelete"))
       // Claude's work writes to the profile it started in, which may be one this deletes.
       if (isAnyChatRunning() || isAnyAgentJobRunning()) return reply(false, t("messages.busyDelete"))
       deleteAllData()
-      // Anvil is a fresh install again: start over from the home page.
-      throw redirect("/")
+      // Anvil is a fresh install again: start over from the home page, which says goodbye (FarewellDialog).
+      throw redirect(`/?${FAREWELL_PARAM}`)
 
     default:
       throw data("Unknown intent", { status: 400 })
@@ -213,7 +241,7 @@ export async function action({ request }: Route.ActionArgs): Promise<SettingsAct
 
 export default function SettingsPage({ loaderData }: Route.ComponentProps) {
   const t = useT()
-  const { local, setup, claude, providers, storage, timeZone, allowEstimates, statusLayout } = loaderData
+  const { local, setup, claude, providers, savedKeys, storage, timeZone, allowEstimates, statusLayout } = loaderData
   const { adding, start, cancel } = useAddingProvider()
   // Only the providers set up, and the one being added, are on the page. "Add provider" offers the rest.
   const shown = PROVIDER_IDS.filter((id) => setup.providers[id].ready || id === adding)
@@ -224,7 +252,7 @@ export default function SettingsPage({ loaderData }: Route.ComponentProps) {
     if (addingReady) cancel()
   }, [addingReady])
   const adder = { shown, adding, onAdd: start, onCancel: cancel }
-  const chatAvailable = useClaudeChatAvailable()
+  const chatAvailable = useAgentChatAvailable()
 
   return (
     <AppShell crumbs={[{ label: t("settings.title") }]}>
@@ -239,6 +267,7 @@ export default function SettingsPage({ loaderData }: Route.ComponentProps) {
           <AgentsSection local={local} setup={setup} claude={claude} providers={providers} adder={adder} />
           <ApiKeysSection local={local} providers={providers} setup={setup} adder={adder} />
           <StorageSection local={local} storage={storage} />
+          <DangerZoneSection local={local} storage={storage} savedKeys={savedKeys} />
         </div>
       </div>
     </AppShell>

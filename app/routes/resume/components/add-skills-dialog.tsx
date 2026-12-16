@@ -6,6 +6,7 @@ import { cn } from "cn"
 import { Button } from "~/components/ui/button"
 import { Checkbox } from "~/components/ui/checkbox"
 import { Dialog, DialogClose, DialogDescription, DialogTitle, DialogTrigger } from "~/components/ui/dialog"
+import { useCloseGuard } from "~/components/close-guard"
 import {
   PinnedDialogBody,
   PinnedDialogContent,
@@ -60,6 +61,7 @@ export function AddSkillsDialog({ groups }: { groups: string[] }) {
     if (fetcher.state !== "idle" || !ours || fetcher.data!.error !== null || !pending) return
     setSaved(pending)
     setPending(null)
+    guard.markClean()
     if (addAnother) restart(pending.kind === "group" ? pending.name : pending.group)
     else setOpen(false)
   }, [fetcher.state, fetcher.data])
@@ -73,18 +75,21 @@ export function AddSkillsDialog({ groups }: { groups: string[] }) {
     setStep(next)
   }
 
+  const guard = useCloseGuard({
+    open,
+    busy: saving,
+    onOpenChange: (next: boolean) => {
+      if (next) {
+        restart()
+        setSaved(null)
+        setAddAnother(false)
+      }
+      setOpen(next)
+    },
+  })
+
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(next) => {
-        if (next) {
-          restart()
-          setSaved(null)
-          setAddAnother(false)
-        }
-        setOpen(next)
-      }}
-    >
+    <Dialog open={open} onOpenChange={guard.onOpenChange}>
       <DialogTrigger
         render={
           <Button variant="outline" size="sm">
@@ -95,6 +100,7 @@ export function AddSkillsDialog({ groups }: { groups: string[] }) {
       />
       <PinnedDialogContent
         className="sm:max-w-md"
+        {...guard.contentProps}
         note={
           <>
             <span>Rate your skills and add context about them on the Skills page.</span>
@@ -229,7 +235,10 @@ export function AddSkillsDialog({ groups }: { groups: string[] }) {
                     <Select
                       name="group"
                       value={selectedGroup}
-                      onValueChange={(value) => setGroup(String(value))}
+                      onValueChange={(value) => {
+                        guard.markDirty()
+                        setGroup(String(value))
+                      }}
                       disabled={saving}
                     >
                       <SelectTrigger aria-labelledby={groupId} className="w-full">
@@ -284,6 +293,7 @@ export function AddSkillsDialog({ groups }: { groups: string[] }) {
             </PinnedDialogFooter>
           </fetcher.Form>
         )}
+        {guard.confirm}
       </PinnedDialogContent>
     </Dialog>
   )

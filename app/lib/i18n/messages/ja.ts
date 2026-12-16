@@ -13,6 +13,17 @@ export const ja: Messages = {
     save: "保存",
   },
 
+  closeGuard: {
+    discardTitle: "変更を破棄しますか？",
+    discardDescription: "ここに入力した内容は失われます。",
+    keepEditing: "編集を続ける",
+    discard: "破棄",
+    busyTitle: "処理中に閉じますか？",
+    busyDescription: "Anvil はまだ保存中か、応答を待っています。今閉じると失われる可能性があります。",
+    keepWaiting: "待ち続ける",
+    closeAnyway: "閉じる",
+  },
+
   nav: {
     coverLetter: "カバーレター",
     dashboard: "ダッシュボード",
@@ -35,10 +46,11 @@ export const ja: Messages = {
   shell: {
     github: "GitHub の Anvil",
     darkMode: "ダークモード",
-    chat: "Claude とチャット",
+    chat: "AI とチャット",
     chatShort: "チャット",
-    chatWorking: "Claude が回答中です",
-    chatFinished: "Claude の回答が完了しました",
+    chatWorking: "AI が回答中です",
+    chatFinished: "AI の回答が完了しました",
+    resizeChat: "チャットパネルのサイズを変更（矢印キー、ダブルクリックで元に戻す）",
   },
 
   menu: {
@@ -103,6 +115,9 @@ export const ja: Messages = {
     database: "データベース",
     cleanup: "クリーンアップ",
     browser: "このブラウザー",
+    dangerZone: "危険ゾーン",
+    resetSettings: "設定をリセット",
+    deleteKeys: "API キーを削除",
     deleteAll: "すべてのデータを削除",
   },
 
@@ -121,8 +136,8 @@ export const ja: Messages = {
   },
 
   chatButtons: {
-    title: "Claude とのチャットボタン",
-    description: "Claude とのチャットを開くボタンの表示場所。",
+    title: "AI チャットボタン",
+    description: "AI チャットを開くボタンの表示場所。",
     both: "両方のボタン",
     header: "上のボタンのみ",
     corner: "下のボタンのみ",
@@ -130,10 +145,10 @@ export const ja: Messages = {
       title: "下のボタンを表示するタイミング",
       always: "常に表示",
       chat: "会話があるとき",
-      activity: "Claude の作業中または新しい返信があるときのみ",
+      activity: "AI の作業中または新しい返信があるときのみ",
       alwaysHint: "チャットを閉じているときは常に表示します。",
       chatHint: "一度チャットすると表示され、会話に戻れます。",
-      activityHint: "Claude の回答中と、その返信を読むまで表示し、その後は非表示になります。",
+      activityHint: "AI の回答中と、その返信を読むまで表示し、その後は非表示になります。",
     },
   },
 
@@ -331,12 +346,15 @@ export const ja: Messages = {
     noImport: "保留中のインポートはありませんでした。",
     typeDelete: "確認のため DELETE と入力してください。",
     busyDelete: "すべて削除する前に、Claude の作業が終わるまでお待ちください。",
+    keysDeleted: { one: "{count} 件のプロバイダーの保存済み設定を削除しました。", other: "{count} 件のプロバイダーの保存済み設定を削除しました。" },
+    busyDeleteKeys: "キーを削除する前に、実行中の AI タスクが終わるまでお待ちください。",
+    settingsReset: { one: "{count} 件の設定をリセットしました。", other: "{count} 件の設定をリセットしました。" },
   },
 
   storage: {
     title: "ストレージ",
     description:
-      "Anvil が把握しているすべての情報は、このマシン上の 1 つの SQLite ファイルにあります。バックアップや整理、不要なデータの削除ができます。",
+      "Anvil のデータはすべて、このマシン上の 1 つの SQLite ファイルにあります。ここではバックアップと整理ができます。削除は危険ゾーンにあります。",
   },
 
   database: {
@@ -399,6 +417,33 @@ export const ja: Messages = {
     reset: "設定をリセット",
     note: "テーマ、エージェントとモデルの選択、「今後表示しない」にしたダイアログ、エージェントのオン／オフは、データベースではなくこのブラウザーに保存されます。リセットしてもデータには影響しません。",
     done: "このブラウザーの設定をリセットしました。",
+    confirmTitle: "このブラウザーの設定をリセットしますか？",
+    confirm: "テーマ、エージェントとモデルの選択、非表示にした確認、エージェントのオン/オフが、このブラウザーで既定値に戻ります。データは変わりません。",
+  },
+
+  dangerZone: {
+    title: "危険ゾーン",
+    description: "削除とリセット。どれも元に戻せません。取り戻したくなる可能性があるものは、先にバックアップをダウンロードしてください。",
+  },
+
+  resetSettings: {
+    title: "設定",
+    description: "タイムゾーン、推定値、チャットボタン、ステータスページのレイアウト、チャットのオプション、表示言語が、すべてのプロフィールで既定値に戻ります。データ、API キー、このブラウザーの設定はそのままです。",
+    changed: { one: "{count} 件の設定が既定値から変更されています。", other: "{count} 件の設定が既定値から変更されています。" },
+    none: "すべての設定が既定値です。",
+    button: "設定をリセット",
+    confirmTitle: "すべての設定をリセットしますか？",
+    confirm: "すべてのプロフィールで、変更した設定がすべて既定値に戻ります。データ、API キー、このブラウザーの設定は変わりません。",
+  },
+
+  deleteKeys: {
+    title: "API キー",
+    description: "Anvil の .env ファイルに保存された、各プロバイダーのキー、モデル、アドレス。Anvil の外で環境変数として設定されたキーはそのままです。",
+    saved: "保存先: {list}。",
+    none: "保存されたキーはありません。",
+    button: "キーを削除",
+    confirmTitle: "すべての API キーを削除しますか？",
+    confirm: "Anvil は各プロバイダーのキー、モデル、アドレスを削除します。それらを使うエージェントは、キーを再度追加するまで動作しません。キー自体は各プロバイダーで有効なままです。必要なら各プロバイダーで無効化してください。",
   },
 
   deleteAll: {
@@ -409,6 +454,13 @@ export const ja: Messages = {
     confirm:
       "最初のプロフィール以外はすべて削除され、最初のプロフィールも空になります（履歴書、スキルのメモ、「自己紹介」の回答、ベースのカバーレター、すべての応募とその求人別の履歴書とカバーレター、すべてのチャット）。元に戻せません。必要になる可能性がある場合は、先に各プロフィールのバックアップをダウンロードしてください。API キーとブラウザーの設定は残ります。",
     typeToConfirm: "確認のため <b>DELETE</b> と入力してください",
+  },
+
+  farewell: {
+    title: "すべてのデータを削除しました",
+    description: "Anvil をご利用いただきありがとうございました。またお会いしましょう！",
+    deleted: "すべてのプロフィールと、その履歴書、スキル、応募、調整済み履歴書、カバーレター、チャットが削除されました。Anvil はインストール直後の状態に戻りました。",
+    kept: "API キーとこのブラウザの設定は残っています。",
   },
 
   aboutYou: {
