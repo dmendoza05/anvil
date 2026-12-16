@@ -2,6 +2,7 @@ import { useState } from "react"
 import { useFetcher } from "react-router"
 import { IconPlus } from "@tabler/icons-react"
 
+import { useCloseGuard } from "~/components/close-guard"
 import {
   PinnedDialogBody,
   PinnedDialogContent,
@@ -47,19 +48,23 @@ export function AddSectionDialog({
   // Shown only for this round's tries: the popup starts clean each time it opens.
   const error = fetcher.state === "idle" && fetcher.data?.intent === "add-section" ? fetcher.data.error : null
   const reason = full ? `You can add at most ${MAX_CUSTOM_SECTIONS} sections of your own.` : undefined
+  const guard = useCloseGuard({
+    open,
+    busy: saving,
+    // A picked suggestion fills the name without typing, so the name itself says whether there's input.
+    dirty: title.trim() !== "",
+    onOpenChange: (next: boolean) => {
+      if (next) {
+        setTitle("")
+        fetcher.reset()
+      }
+      setOpen(next)
+    },
+  })
   const suggestions = [...(projectsRemoved ? ["Projects"] : []), ...SUGGESTIONS].filter((s) => !taken.some((t) => t.toLowerCase() === s.toLowerCase()))
 
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(next) => {
-        if (next) {
-          setTitle("")
-          fetcher.reset()
-        }
-        setOpen(next)
-      }}
-    >
+    <Dialog open={open} onOpenChange={guard.onOpenChange}>
       <DialogTrigger
         render={
           trigger ? (
@@ -135,6 +140,7 @@ export function AddSectionDialog({
             </Button>
           </PinnedDialogFooter>
         </fetcher.Form>
+        {guard.confirm}
       </PinnedDialogContent>
     </Dialog>
   )

@@ -3,6 +3,7 @@ import { Link } from "react-router"
 import { IconArrowRight, IconForms, IconPlus, IconWand } from "@tabler/icons-react"
 import { cn } from "cn"
 
+import { CloseGuardProvider, useCloseGuard } from "~/components/close-guard"
 import {
   PinnedDialogBody,
   PinnedDialogContent,
@@ -39,20 +40,26 @@ export function AddWorkHistoryDialog({
   const [view, setView] = useState<View>("choose")
   // Bumped each time the popup opens, so the views start empty.
   const [round, setRound] = useState(0)
-  const back = () => setView("choose")
+  // Closing with something entered, a save in flight or the AI answering (the forms report it) asks first.
+  const guard = useCloseGuard({
+    open,
+    onOpenChange: (next: boolean) => {
+      if (next) {
+        setView("choose")
+        setRound((n) => n + 1)
+      }
+      setOpen(next)
+    },
+  })
+  // Back to the choice leaves the form behind, so nothing entered is left to lose.
+  const back = () => {
+    setView("choose")
+    guard.markClean()
+  }
   const done = () => setOpen(false)
 
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(next) => {
-        if (next) {
-          setView("choose")
-          setRound((n) => n + 1)
-        }
-        setOpen(next)
-      }}
-    >
+    <Dialog open={open} onOpenChange={guard.onOpenChange}>
       <DialogTrigger
         render={
           <Button variant="outline" size="sm">
@@ -78,37 +85,41 @@ export function AddWorkHistoryDialog({
           </>
           )
         }
+        {...guard.contentProps}
       >
-        {view === "guided" ? (
-          <GuidedRoleWizard key={round} skills={skills} onBack={back} onDone={done} />
-        ) : view === "manual" ? (
-          <ManualRoleForm key={round} hasRoles={hasRoles} skills={skills} onBack={back} onDone={done} />
-        ) : (
-          <>
-            <PinnedDialogHeader>
-              <DialogTitle>Add work history</DialogTitle>
-              <DialogDescription>Choose how you'd like to add it.</DialogDescription>
-            </PinnedDialogHeader>
-            <PinnedDialogBody className="gap-2">
-              <ChoiceButton
-                icon={<IconWand />}
-                title="Guided"
-                description="Answer a few questions, step by step, with help writing what you did."
-                onClick={() => setView("guided")}
-                autoFocus
-              />
-              <ChoiceButton
-                icon={<IconForms />}
-                title="Manual"
-                description="Fill in the whole form yourself, all at once."
-                onClick={() => setView("manual")}
-              />
-            </PinnedDialogBody>
-            <PinnedDialogFooter>
-              <DialogClose render={<Button type="button" variant="ghost" />}>Cancel</DialogClose>
-            </PinnedDialogFooter>
-          </>
-        )}
+        <CloseGuardProvider guard={guard}>
+          {view === "guided" ? (
+            <GuidedRoleWizard key={round} skills={skills} onBack={back} onDone={done} />
+          ) : view === "manual" ? (
+            <ManualRoleForm key={round} hasRoles={hasRoles} skills={skills} onBack={back} onDone={done} />
+          ) : (
+            <>
+              <PinnedDialogHeader>
+                <DialogTitle>Add work history</DialogTitle>
+                <DialogDescription>Choose how you'd like to add it.</DialogDescription>
+              </PinnedDialogHeader>
+              <PinnedDialogBody className="gap-2">
+                <ChoiceButton
+                  icon={<IconWand />}
+                  title="Guided"
+                  description="Answer a few questions, step by step, with help writing what you did."
+                  onClick={() => setView("guided")}
+                  autoFocus
+                />
+                <ChoiceButton
+                  icon={<IconForms />}
+                  title="Manual"
+                  description="Fill in the whole form yourself, all at once."
+                  onClick={() => setView("manual")}
+                />
+              </PinnedDialogBody>
+              <PinnedDialogFooter>
+                <DialogClose render={<Button type="button" variant="ghost" />}>Cancel</DialogClose>
+              </PinnedDialogFooter>
+            </>
+          )}
+        </CloseGuardProvider>
+        {guard.confirm}
       </PinnedDialogContent>
     </Dialog>
   )

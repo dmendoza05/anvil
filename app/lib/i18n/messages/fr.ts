@@ -13,6 +13,17 @@ export const fr: Messages = {
     save: "Enregistrer",
   },
 
+  closeGuard: {
+    discardTitle: "Abandonner vos modifications ?",
+    discardDescription: "Ce que vous avez saisi ici sera perdu.",
+    keepEditing: "Continuer à modifier",
+    discard: "Abandonner",
+    busyTitle: "Fermer pendant le traitement ?",
+    busyDescription: "Anvil enregistre encore ou attend une réponse. Fermer maintenant peut la faire perdre.",
+    keepWaiting: "Continuer d'attendre",
+    closeAnyway: "Fermer quand même",
+  },
+
   nav: {
     coverLetter: "Lettre de motivation",
     dashboard: "Tableau de bord",

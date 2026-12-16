@@ -15,6 +15,17 @@ export const en = {
     save: "Save",
   },
 
+  closeGuard: {
+    discardTitle: "Discard your changes?",
+    discardDescription: "What you've entered here will be lost.",
+    keepEditing: "Keep editing",
+    discard: "Discard",
+    busyTitle: "Close while it's still working?",
+    busyDescription: "Anvil is still saving or waiting for a reply. Closing now may lose it.",
+    keepWaiting: "Keep waiting",
+    closeAnyway: "Close anyway",
+  },
+
   nav: {
     coverLetter: "Cover letter",
     dashboard: "Dashboard",

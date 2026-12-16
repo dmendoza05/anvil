@@ -13,6 +13,17 @@ export const es: Messages = {
     save: "Guardar",
   },
 
+  closeGuard: {
+    discardTitle: "¿Descartar los cambios?",
+    discardDescription: "Se perderá lo que has escrito aquí.",
+    keepEditing: "Seguir editando",
+    discard: "Descartar",
+    busyTitle: "¿Cerrar mientras sigue trabajando?",
+    busyDescription: "Anvil aún está guardando o esperando una respuesta. Si cierras ahora, podría perderse.",
+    keepWaiting: "Seguir esperando",
+    closeAnyway: "Cerrar de todos modos",
+  },
+
   nav: {
     coverLetter: "Carta de presentación",
     dashboard: "Panel",

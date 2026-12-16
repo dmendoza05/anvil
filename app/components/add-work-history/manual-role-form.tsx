@@ -8,6 +8,7 @@ import { Checkbox } from "~/components/ui/checkbox"
 import { DialogClose, DialogDescription, DialogTitle } from "~/components/ui/dialog"
 import { PinnedDialogBody, PinnedDialogFooter, PinnedDialogHeader } from "~/components/pinned-dialog"
 import { RoleDatesFields } from "~/components/role-dates-fields"
+import { useCloseGuardBusy, useCloseGuardSaved } from "~/components/close-guard"
 import { SkillSuggestionsInput } from "~/components/skill-suggestions-input"
 import { Input } from "~/components/ui/input"
 import { Label } from "~/components/ui/label"
@@ -45,6 +46,8 @@ export function ManualRoleForm({
   const [saved, setSaved] = useState<string[]>([])
   const fetcher = useFetcher<SectionAction>()
   const saving = fetcher.state !== "idle"
+  useCloseGuardBusy(saving)
+  const markSaved = useCloseGuardSaved()
   const error = fetcher.data?.ok === false ? fetcher.data.error : null
   const id = useId()
 
@@ -54,6 +57,7 @@ export function ManualRoleForm({
     if (fetcher.state !== "idle" || !fetcher.data?.ok || pending === null) return
     setSaved((list) => [...list, pending])
     setPending(null)
+    markSaved()
     if (addAnother) setRound((n) => n + 1)
     else onDone()
   }, [fetcher.state, fetcher.data])

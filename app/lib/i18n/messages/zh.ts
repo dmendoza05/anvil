@@ -13,6 +13,17 @@ export const zh: Messages = {
     save: "保存",
   },
 
+  closeGuard: {
+    discardTitle: "放弃更改？",
+    discardDescription: "你在这里输入的内容将会丢失。",
+    keepEditing: "继续编辑",
+    discard: "放弃",
+    busyTitle: "仍在处理中，确定关闭？",
+    busyDescription: "Anvil 仍在保存或等待回复。现在关闭可能会丢失。",
+    keepWaiting: "继续等待",
+    closeAnyway: "仍然关闭",
+  },
+
   nav: {
     coverLetter: "求职信",
     dashboard: "仪表板",

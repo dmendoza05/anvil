@@ -13,6 +13,17 @@ export const ja: Messages = {
     save: "保存",
   },
 
+  closeGuard: {
+    discardTitle: "変更を破棄しますか？",
+    discardDescription: "ここに入力した内容は失われます。",
+    keepEditing: "編集を続ける",
+    discard: "破棄",
+    busyTitle: "処理中に閉じますか？",
+    busyDescription: "Anvil はまだ保存中か、応答を待っています。今閉じると失われる可能性があります。",
+    keepWaiting: "待ち続ける",
+    closeAnyway: "閉じる",
+  },
+
   nav: {
     coverLetter: "カバーレター",
     dashboard: "ダッシュボード",
