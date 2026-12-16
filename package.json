@@ -13,7 +13,8 @@
     "typecheck": "react-router typegen && tsc",
     "mcp": "node mcp/start.mjs",
     "web:dev": "pnpm --filter anvil-web dev --port 5174",
-    "web:build": "pnpm --filter anvil-web build"
+    "web:build": "pnpm --filter anvil-web build",
+    "web:deploy": "pnpm --filter anvil-web run deploy"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

@@ -1,0 +1,14 @@
+// Publishes the showcase to Cloudflare as a static site (Workers static assets: no
+// Worker code, only the files in dist/). Deploy with `pnpm web:deploy` from the repo
+// root. See web/README.md.
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  // The site's name in Cloudflare, and its address: anvil.<your-subdomain>.workers.dev.
+  "name": "anvil",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    // A one-page site: an unknown path gets a plain 404, not the page.
+    "not_found_handling": "none"
+  }
+}
