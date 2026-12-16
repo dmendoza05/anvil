@@ -2,7 +2,7 @@ import { useState } from "react"
 import { Form, useNavigation } from "react-router"
 import { IconAlertTriangle, IconBulb, IconCircleCheck, IconMessageChatbot, IconRefresh, IconX } from "@tabler/icons-react"
 
-import { FloatingClaudeChat, useClaudeChatAvailable } from "~/components/app-shell/agent-chat"
+import { FloatingAgentChat, useAgentChatAvailable } from "~/components/app-shell/agent-chat"
 import { Alert, AlertDescription, AlertTitle } from "~/components/ui/alert"
 import { Button } from "~/components/ui/button"
 import { countsText, isIssue } from "~/components/section-findings"
@@ -33,7 +33,7 @@ export function findingsIn(findings: Finding[], section: FindingSection) {
  * chat window next to it; while it's open the banner stays, even once nothing is left to fix.
  */
 export function ResumeFindingsBanner({ findings }: { findings: Finding[] }) {
-  const chat = useClaudeChatAvailable()
+  const chat = useAgentChatAvailable()
   const [chatting, setChatting] = useState(false)
   if (findings.length === 0 && !chatting) return null
   const hasIssues = findings.some(isIssue)
@@ -62,7 +62,7 @@ export function ResumeFindingsBanner({ findings }: { findings: Finding[] }) {
         </p>
         <div className="flex flex-wrap gap-2">
           {chat && (
-            <FloatingClaudeChat
+            <FloatingAgentChat
               message={IMPROVE_MESSAGE}
               title="Fix your resume with AI"
               open={chatting}

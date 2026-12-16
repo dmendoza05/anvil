@@ -3,7 +3,7 @@ import { useFetcher, useRouteLoaderData } from "react-router"
 import { IconNotes, IconPencil, IconPlus, IconSparkles } from "@tabler/icons-react"
 import { cn } from "cn"
 
-import { openClaudeChat, useClaudeChatAvailable } from "~/components/app-shell/agent-chat"
+import { openAgentChat, useAgentChatAvailable } from "~/components/app-shell/agent-chat"
 import { DragHandle, dragRowClass, dropTargetProps, pendingOrder, useDragReorder, type DragReorder } from "~/components/drag-reorder"
 import { ConfirmRemove, ItemMenu } from "~/components/item-menu"
 import { entryKeys } from "~/components/resume-section/entry-card"
@@ -123,7 +123,7 @@ function BulletRow({
   last: boolean
   drag: DragReorder
 }) {
-  const chat = useClaudeChatAvailable()
+  const chat = useAgentChatAvailable()
   const allowEstimates = useRouteLoaderData<typeof rootLoader>("root")?.allowEstimates ?? false
   const [editing, setEditing] = useState(false)
   const [editingNote, setEditingNote] = useState(false)
@@ -225,7 +225,7 @@ function BulletRow({
             className="text-primary"
             title="Ask AI to improve this bullet"
             aria-label={`Ask AI to improve ${label}`}
-            onClick={() => openClaudeChat(writeBulletPrompt(roleName, bullet.text, others, allowEstimates, bullet.note, findings.map((f) => f.message)))}
+            onClick={() => openAgentChat(writeBulletPrompt(roleName, bullet.text, others, allowEstimates, bullet.note, findings.map((f) => f.message)))}
           >
             <IconSparkles />
           </Button>

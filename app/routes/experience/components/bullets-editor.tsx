@@ -2,7 +2,7 @@ import { useRef, useState } from "react"
 import { useRouteLoaderData } from "react-router"
 import { IconArrowDown, IconArrowUp, IconPlus, IconSparkles, IconTrash } from "@tabler/icons-react"
 
-import { openClaudeChat, useClaudeChatAvailable } from "~/components/app-shell/agent-chat"
+import { openAgentChat, useAgentChatAvailable } from "~/components/app-shell/agent-chat"
 import { Button } from "~/components/ui/button"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "~/components/ui/table"
 import { Textarea } from "~/components/ui/textarea"
@@ -27,7 +27,7 @@ export function BulletsEditor({
   role: () => string
   maxLength: number
 }) {
-  const chat = useClaudeChatAvailable()
+  const chat = useAgentChatAvailable()
   const nextId = useRef(initial.length)
   const [bullets, setBullets] = useState<Bullet[]>(() =>
     (initial.length > 0 ? initial : [""]).map((text, id) => ({ id, text })),
@@ -50,8 +50,8 @@ export function BulletsEditor({
   }
 
   const allowEstimates = useRouteLoaderData<typeof rootLoader>("root")?.allowEstimates ?? false
-  const askClaude = (bullet: Bullet) =>
-    openClaudeChat(
+  const askAgent = (bullet: Bullet) =>
+    openAgentChat(
       writeBulletPrompt(
         role(),
         bullet.text.trim(),
@@ -143,7 +143,7 @@ export function BulletsEditor({
                       className="text-primary"
                       title={bullet.text.trim() ? "Ask AI to improve this bullet" : "Ask AI to help write this bullet"}
                       aria-label={`Ask AI to help with bullet ${i + 1}`}
-                      onClick={() => askClaude(bullet)}
+                      onClick={() => askAgent(bullet)}
                     >
                       <IconSparkles />
                     </Button>

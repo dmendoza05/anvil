@@ -11,7 +11,7 @@ export const PREF_KEYS = {
   /** Mirrors the theme cookie, so the choice survives clearing cookies. */
   theme: "anvil:theme",
   /** "Don't show this again" on the dialog before a Claude run. */
-  skipClaudeConfirm: (task: string) => `anvil:skip-claude-confirm:${task}`,
+  skipAgentConfirm: (task: string) => `anvil:skip-claude-confirm:${task}`,
   /** Which agent runs tasks when more than one is available: "claude" or a provider id. */
   agent: "anvil:agent",
   /** The model to use with a provider, e.g. "anthropic/claude-sonnet-5.5" for OpenRouter. */
@@ -44,7 +44,7 @@ export type Preferences = {
   available: boolean
   theme: Theme | null
   /** Claude tasks whose confirmation dialog was turned off. */
-  skipClaudeConfirm: string[]
+  skipAgentConfirm: string[]
   agent: AgentName | null
   /** The model picked for each provider, where one was. */
   models: Partial<Record<ProviderId, string>>
@@ -55,11 +55,11 @@ export function loadPreferences(): Preferences {
   try {
     const keys = Object.keys(localStorage)
     const theme = localStorage.getItem(PREF_KEYS.theme)
-    const prefix = PREF_KEYS.skipClaudeConfirm("")
+    const prefix = PREF_KEYS.skipAgentConfirm("")
     return {
       available: true,
       theme: theme === "light" || theme === "dark" || theme === "system" ? theme : null,
-      skipClaudeConfirm: keys
+      skipAgentConfirm: keys
         .filter((k) => k.startsWith(prefix) && localStorage.getItem(k) === "1")
         .map((k) => k.slice(prefix.length)),
       agent: ((agent) => (isAgentName(agent) ? agent : null))(localStorage.getItem(PREF_KEYS.agent)),
@@ -72,6 +72,6 @@ export function loadPreferences(): Preferences {
       skipClaudeInstall: localStorage.getItem(PREF_KEYS.skipClaudeInstall) === "1",
     }
   } catch {
-    return { available: false, theme: null, skipClaudeConfirm: [], agent: null, models: {}, skipClaudeInstall: false }
+    return { available: false, theme: null, skipAgentConfirm: [], agent: null, models: {}, skipClaudeInstall: false }
   }
 }

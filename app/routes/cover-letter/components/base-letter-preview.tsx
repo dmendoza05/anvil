@@ -1,7 +1,7 @@
 import { useState } from "react"
 import { Link } from "react-router"
 
-import { AskClaudeButton, useCanRunAgent } from "~/components/agent-run"
+import { AskAgentButton, useCanRunAgent } from "~/components/agent-run"
 import { ExportButtons } from "~/components/cover-letter-export/export-buttons"
 import { baseDraftState, DRAFT_GREETING, DRAFT_NO_SECOND, letterFromDraft, storyLabel, storyText, type BaseLetter, type Story } from "~/lib/cover-letter"
 import type { BaseDraftView } from "~/lib/db/cover-letters.server"
@@ -187,7 +187,7 @@ export function BaseLetterPreview({
           {base.stories.length === 0 && (
             <p className="text-sm text-muted-foreground">{t("coverLetter.base.draft.needsStory")}</p>
           )}
-          <AskClaudeButton
+          <AskAgentButton
             task="cover-letter-base"
             activeJobId={draftJobId}
             disabled={base.stories.length === 0}

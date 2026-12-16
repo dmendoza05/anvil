@@ -154,7 +154,7 @@ export function BootScreen() {
       const theme = prefs.theme ?? "system"
       const parts = [`${theme[0].toUpperCase()}${theme.slice(1)} theme`]
       if (prefs.agent && prefs.agent !== "claude") parts.push(`${PROVIDERS[prefs.agent].name} agent`)
-      if (prefs.skipClaudeConfirm.length) parts.push("Claude confirmations off")
+      if (prefs.skipAgentConfirm.length) parts.push("Claude confirmations off")
       settle("preferences", "done", parts.join(" · "))
     }
 

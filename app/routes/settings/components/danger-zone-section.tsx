@@ -239,8 +239,8 @@ function BrowserCard() {
         ...Object.entries(prefs.models).map(([id, model]) =>
           t("browser.model", { name: PROVIDERS[id as ProviderId].name, model: model ?? "" }),
         ),
-        prefs.skipClaudeConfirm.length > 0 &&
-          t("browser.hiddenConfirmations", { count: prefs.skipClaudeConfirm.length }),
+        prefs.skipAgentConfirm.length > 0 &&
+          t("browser.hiddenConfirmations", { count: prefs.skipAgentConfirm.length }),
         prefs.skipClaudeInstall && t("browser.skippedInstall"),
       ].filter((x): x is string => Boolean(x))
     : []

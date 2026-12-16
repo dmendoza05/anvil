@@ -3,7 +3,7 @@ import { Popover as PopoverPrimitive } from "@base-ui/react/popover"
 import { IconCheck, IconCopy, IconSparkles } from "@tabler/icons-react"
 import { cn } from "cn"
 
-import { openClaudeChat, useClaudeChatAvailable } from "~/components/app-shell/agent-chat"
+import { openAgentChat, useAgentChatAvailable } from "~/components/app-shell/agent-chat"
 import { Popover, PopoverTrigger } from "~/components/ui/popover"
 
 /** Where the pointer was, relative to the text's top-left corner, so the menu stays put if the page scrolls. */
@@ -26,9 +26,9 @@ function pointerPosition(event: Event | undefined): { x: number; y: number } | n
  * request about this text, ready to send. Without the chat it's plain text.
  *
  * @example
- * <ClaudeText text={profile.summary} what="the summary on my resume" render={<p className="leading-relaxed" />} />
+ * <AgentText text={profile.summary} what="the summary on my resume" render={<p className="leading-relaxed" />} />
  */
-export function ClaudeText({
+export function AgentText({
   text,
   what,
   render = <span />,
@@ -41,7 +41,7 @@ export function ClaudeText({
   render?: React.ReactElement<{ className?: string; children?: React.ReactNode }>
   className?: string
 }) {
-  const chat = useClaudeChatAvailable()
+  const chat = useAgentChatAvailable()
   const [open, setOpen] = useState(false)
   const [copied, setCopied] = useState(false)
   const [point, setPoint] = useState<Point | null>(null)
@@ -72,7 +72,7 @@ export function ClaudeText({
 
   const rewrite = () => {
     setOpen(false)
-    openClaudeChat(
+    openAgentChat(
       `Help me rewrite ${what}. Here it is now:\n\n"${text}"\n\nBase it only on my profile, ask me for anything you need to know, give me a couple of options, and wait for my OK before you save.`,
     )
   }

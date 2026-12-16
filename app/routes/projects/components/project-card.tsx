@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react"
 import { useFetcher, useRouteLoaderData } from "react-router"
 import { IconPencil, IconSparkles } from "@tabler/icons-react"
 
-import { openClaudeChat, useClaudeChatAvailable } from "~/components/app-shell/agent-chat"
+import { openAgentChat, useAgentChatAvailable } from "~/components/app-shell/agent-chat"
 import { EntryCard, EntryForm, Field, type EntryIndex } from "~/components/resume-section/entry-card"
 import { SkillSuggestionsInput } from "~/components/skill-suggestions-input"
 import { Button } from "~/components/ui/button"
@@ -62,7 +62,7 @@ export function ProjectCard({
  * empty field to type one into.
  */
 function DescriptionLine({ project, index }: { project: Project; index: number }) {
-  const chat = useClaudeChatAvailable()
+  const chat = useAgentChatAvailable()
   const allowEstimates = useRouteLoaderData<typeof rootLoader>("root")?.allowEstimates ?? false
   const fetcher = useFetcher<SectionAction>()
   const saved = project.description ?? ""
@@ -157,7 +157,7 @@ function DescriptionLine({ project, index }: { project: Project; index: number }
             title="Ask AI to help write this description"
             aria-label={`Ask AI to help with ${label}`}
             onClick={() =>
-              openClaudeChat(
+              openAgentChat(
                 writeProjectDescriptionPrompt(project.name, editing ? text.trim() : saved, project.technologies ?? [], allowEstimates),
               )
             }

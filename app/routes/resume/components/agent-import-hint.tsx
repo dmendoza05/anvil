@@ -1,4 +1,4 @@
-import { agentName, AskClaudeButton, useCanRunAgent } from "~/components/agent-run"
+import { agentName, AskAgentButton, useCanRunAgent } from "~/components/agent-run"
 import { PROVIDERS } from "~/lib/agents/providers"
 
 const command = (
@@ -9,14 +9,14 @@ const command = (
  * How Claude Code can turn imported resume text into the profile: a button when
  * Anvil is open on this computer with Claude Code installed, the command otherwise.
  */
-export function ClaudeImportHint() {
+export function AgentImportHint() {
   if (useCanRunAgent()) {
     return (
       <div className="flex flex-col items-start gap-2">
         <p className="text-sm text-muted-foreground">
           Let an AI agent fill in everything from it. It only uses Anvil's tools and saves to your profile.
         </p>
-        <AskClaudeButton
+        <AskAgentButton
           task="import"
           label={(name) => `Fill in with ${name}`}
           confirm={(agent) =>

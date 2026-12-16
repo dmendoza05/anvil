@@ -9,6 +9,7 @@ import {
   AlertDialogDescription,
   AlertDialogTitle,
 } from "~/components/ui/alert-dialog"
+import { AGENT_RUN_PARAM } from "~/lib/agent-run-param"
 import { PinnedAlertDialogContent, PinnedDialogBody, PinnedDialogFooter, PinnedDialogHeader } from "~/components/pinned-dialog"
 import { Button } from "~/components/ui/button"
 import { Checkbox } from "~/components/ui/checkbox"
@@ -22,7 +23,7 @@ import type { loader as rootLoader } from "~/root"
 import type { AgentJobView } from "~/routes/api/agent/route"
 import type { loader as modelsLoader } from "~/routes/api/models/route"
 
-const PARAM = "claude"
+const PARAM = AGENT_RUN_PARAM
 const POLL_MS = 1500
 /** One fetcher, shared by the button and the status panel, holds the run's latest state. */
 const JOB_FETCHER = "claude-job"
@@ -113,15 +114,15 @@ function setJobParam(setSearchParams: ReturnType<typeof useSearchParams>[1], id:
 
 
 /**
- * Starts Claude Code on this computer. The run's id goes in the URL (?claude=…),
- * so ClaudeJobStatus can follow it, and still show the summary after the page
+ * Starts Claude Code on this computer. The run's id goes in the URL (?agent=…),
+ * so AgentJobStatus can follow it, and still show the summary after the page
  * reloads with Claude's changes.
  *
  * The button stays disabled while the run is going. Pass `activeJobId` (a run
  * already going when the page loaded, say in another tab) to follow that one.
  * With `confirm`, it first asks in a dialog that can be turned off for good.
  */
-export function AskClaudeButton({
+export function AskAgentButton({
   task,
   applicationId,
   activeJobId,
@@ -144,7 +145,7 @@ export function AskClaudeButton({
   const choice = useAgentChoice()
   const agent = choice.agent ?? "claude"
   const confirm = confirmFor?.(agent)
-  const skipKey = PREF_KEYS.skipClaudeConfirm(agent === "claude" ? task : `${task}:${agent}`)
+  const skipKey = PREF_KEYS.skipAgentConfirm(agent === "claude" ? task : `${task}:${agent}`)
   const start = useFetcher<{ job: AgentJobView }>()
   const tracked = useFetcher<JobData>({ key: JOB_FETCHER })
   const [searchParams, setSearchParams] = useSearchParams()
@@ -329,8 +330,8 @@ export function AgentPicker({ choice, disabled }: { choice: ReturnType<typeof us
   )
 }
 
-/** Follows the agent run named in ?claude=…: progress while it runs, then Claude's summary. */
-export function ClaudeJobStatus() {
+/** Follows the agent run named in ?agent=…: progress while it runs, then Claude's summary. */
+export function AgentJobStatus() {
   const [searchParams, setSearchParams] = useSearchParams()
   const jobId = searchParams.get(PARAM)
   const fetcher = useFetcher<JobData>({ key: JOB_FETCHER })

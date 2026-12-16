@@ -9,6 +9,7 @@ import {
 } from "react-router";
 
 import type { Route } from "./+types/root";
+import { AgentChatProvider } from "~/components/app-shell/agent-chat";
 import { getAgentSetup, getAvailableAgents } from "~/lib/agents/jobs.server";
 import { getCurrentUser } from "~/lib/current-user.server";
 import { APP_VERSION } from "~/lib/app-version.server";
@@ -121,7 +122,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
 export default function App() {
   return (
     <>
-      <Outlet />
+      {/* Above the pages, so the chat (panel, floating and mini chats) keeps its state between them. */}
+      <AgentChatProvider>
+        <Outlet />
+      </AgentChatProvider>
       <BootScreen />
     </>
   );

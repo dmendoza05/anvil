@@ -4,7 +4,7 @@ import type { Route } from "./+types/route"
 import { IconFileUpload, IconPencil, IconWorld } from "@tabler/icons-react"
 
 import { AppShell } from "~/components/app-shell/app-shell"
-import { ClaudeImportHint } from "~/routes/resume/components/agent-import-hint"
+import { AgentImportHint } from "~/routes/resume/components/agent-import-hint"
 import { SkillsTable } from "~/routes/resume/components/skills-table"
 import { SummarySection } from "~/routes/resume/components/summary-section"
 import { ContactForm, ContactSection } from "~/routes/resume/components/contact-section"
@@ -329,7 +329,7 @@ function PendingImport({ sourceName, text }: { sourceName: string; text: string 
         <p className="font-medium">
           Imported text from <span className="break-all">{sourceName}</span> is ready.
         </p>
-        <ClaudeImportHint />
+        <AgentImportHint />
       </div>
       <div className="flex gap-2">
         <Form method="post">

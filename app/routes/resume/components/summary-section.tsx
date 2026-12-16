@@ -2,7 +2,7 @@ import { useEffect, useState } from "react"
 import { useFetcher } from "react-router"
 import { IconPencil } from "@tabler/icons-react"
 
-import { ClaudeText } from "~/components/agent-text"
+import { AgentText } from "~/components/agent-text"
 import { Field } from "~/components/resume-section/entry-card"
 import { Button } from "~/components/ui/button"
 import { Textarea } from "~/components/ui/textarea"
@@ -31,7 +31,7 @@ export function SummarySection({ summary }: { summary: string | null | undefined
       {editing ? (
         <SummaryForm summary={summary ?? ""} onDone={() => setEditing(false)} />
       ) : summary ? (
-        <ClaudeText text={summary} what="the summary on my resume" render={<p className="leading-relaxed" />} />
+        <AgentText text={summary} what="the summary on my resume" render={<p className="leading-relaxed" />} />
       ) : (
         <p className="text-sm text-muted-foreground">Nothing here yet.</p>
       )}

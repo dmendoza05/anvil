@@ -118,7 +118,7 @@ and with no tools at all, to split the posting into the job's fields
 (`app/lib/agents/job-details.server.ts`). The page is untrusted, so the worst it can do is fill the
 fields with nonsense, which the user can fix on the application's page. Claude Code runs this from a
 temporary folder, with `--tools=` and a JSON schema. "Add & tailor resume" then starts an ordinary
-tailoring run for the new application and opens its page following that run (`?claude=…`).
+tailoring run for the new application and opens its page following that run (`?agent=…`).
 
 ## Chat with Claude Code
 

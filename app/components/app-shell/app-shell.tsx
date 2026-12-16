@@ -2,8 +2,8 @@ import { Fragment } from "react"
 import { Link, useRouteLoaderData } from "react-router"
 
 import { AppSidebar } from "~/components/app-shell/sidebar/app-sidebar"
-import { ClaudeChatButton } from "~/components/app-shell/agent-chat"
-import { ClaudeJobStatus } from "~/components/agent-run"
+import { AgentChatButton, useRegisterChatShell } from "~/components/app-shell/agent-chat"
+import { AgentJobStatus } from "~/components/agent-run"
 import { ModeToggle } from "~/components/app-shell/mode-toggle"
 import { useTimeZoneSync } from "~/components/app-shell/sidebar/sidebar-preferences"
 import { useT } from "~/lib/i18n"
@@ -40,6 +40,8 @@ export function AppShell({
   // Each page mounts its own shell, so start from the saved state. The root loader only runs on a
   // full page load; after that, the cookie the sidebar writes on every toggle is the current value.
   useTimeZoneSync()
+  // The chat lives at the root (AgentChatProvider) so it survives navigation; it shows while a shell is mounted.
+  useRegisterChatShell()
   const t = useT()
   const serverOpen = useRouteLoaderData<typeof rootLoader>("root")?.sidebarOpen ?? true
   const defaultOpen = typeof document === "undefined" ? serverOpen : sidebarOpenFromCookie(document.cookie)
@@ -80,7 +82,7 @@ export function AppShell({
             </Breadcrumb>
           </div>
           <div className="ml-auto flex shrink-0 items-center gap-2 px-3 sm:gap-3 sm:px-4">
-            <ClaudeChatButton />
+            <AgentChatButton />
             <ModeToggle />
             <Button
               variant="ghost"
@@ -97,7 +99,7 @@ export function AppShell({
         {/* A size container, so pages can fit a workspace to the visible height (100cqh). */}
         {/* --shell-pad is the padding, so a page can bleed to the edges with -mx-(--shell-pad). */}
         <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto p-(--shell-pad) [--shell-pad:0.75rem] [container-type:size] sm:[--shell-pad:1rem] lg:[--shell-pad:1.5rem]">
-          <ClaudeJobStatus />
+          <AgentJobStatus />
           {children}
         </div>
       </SidebarInset>
