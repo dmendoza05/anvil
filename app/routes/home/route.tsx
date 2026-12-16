@@ -5,6 +5,7 @@ import { AppLogo } from "~/components/app-logo";
 import { Button } from "~/components/ui/button";
 import { GITHUB_URL } from "~/lib/links";
 import { hasAnyUserData } from "~/lib/db/index.server";
+import { FarewellDialog } from "./components/farewell-dialog";
 
 export function meta({}: Route.MetaArgs) {
   return [
@@ -51,6 +52,8 @@ export default function Home({ loaderData }: Route.ComponentProps) {
           View on GitHub
         </a>
       </footer>
+      {/* After Settings → Delete all data: a goodbye, once. */}
+      <FarewellDialog />
     </main>
   );
 }

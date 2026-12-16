@@ -3,6 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { closeProfileDb, getDb, getDbPath, getProfileDb } from "./client.server";
 import { listProfiles, MAIN_PROFILE_ID, profileDbPath, resetProfiles } from "./profiles.server";
+import { USER_SETTING_KEYS } from "./app-settings.server";
 
 /**
  * What the Settings page's Storage section shows and does: how big the database
@@ -25,6 +26,8 @@ export type StorageStats = {
   };
   hasProfile: boolean;
   hasPendingImport: boolean;
+  /** How many settings differ from the defaults, across every profile (Reset settings). */
+  customSettings: number;
 };
 
 function fileSize(file: string): number {
@@ -56,7 +59,37 @@ export function getStorageStats(): StorageStats {
     },
     hasProfile: count("SELECT count(*) AS n FROM profile") > 0,
     hasPendingImport: count("SELECT count(*) AS n FROM resume_import") > 0,
+    customSettings: countUserSettings(),
   };
+}
+
+const SETTINGS_IN = `key IN (${USER_SETTING_KEYS.map(() => "?").join(", ")})`;
+
+/** The databases of the profiles that have one (it's made on first use: don't make one just to look). */
+function existingProfileDbs() {
+  return listProfiles()
+    .filter((p) => fs.existsSync(profileDbPath(p.id)))
+    .map((p) => getProfileDb(p.id));
+}
+
+/** How many settings the user changed from the defaults, in every profile. */
+function countUserSettings(): number {
+  return existingProfileDbs().reduce(
+    (sum, db) => sum + (db.prepare(`SELECT count(*) AS n FROM app_settings WHERE ${SETTINGS_IN}`).get(...USER_SETTING_KEYS) as { n: number }).n,
+    0,
+  );
+}
+
+/**
+ * Puts every setting the user picked (USER_SETTING_KEYS) back to its default,
+ * in every profile. Data, API keys and browser preferences stay. Returns how
+ * many it cleared.
+ */
+export function resetUserSettings(): number {
+  return existingProfileDbs().reduce(
+    (sum, db) => sum + Number(db.prepare(`DELETE FROM app_settings WHERE ${SETTINGS_IN}`).run(...USER_SETTING_KEYS).changes),
+    0,
+  );
 }
 
 /**

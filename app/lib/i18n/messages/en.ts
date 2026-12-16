@@ -105,6 +105,9 @@ export const en = {
     database: "Database",
     cleanup: "Clean up",
     browser: "This browser",
+    dangerZone: "Danger zone",
+    resetSettings: "Reset settings",
+    deleteKeys: "Delete API keys",
     deleteAll: "Delete all data",
   },
 
@@ -328,12 +331,15 @@ export const en = {
     noImport: "There was no pending import.",
     typeDelete: "Type DELETE to confirm.",
     busyDelete: "Wait until Claude finishes before deleting everything.",
+    keysDeleted: { one: "Deleted the saved settings of {count} provider.", other: "Deleted the saved settings of {count} providers." },
+    busyDeleteKeys: "Wait until the running AI task finishes before deleting keys.",
+    settingsReset: { one: "Reset {count} setting.", other: "Reset {count} settings." },
   },
 
   storage: {
     title: "Storage",
     description:
-      "Everything Anvil knows is in one SQLite file on this machine. Back it up, tidy it, or clear out what you no longer need.",
+      "Everything Anvil knows is in one SQLite file on this machine. Back it up or tidy it here; deleting is in the Danger zone.",
   },
 
   database: {
@@ -396,6 +402,33 @@ export const en = {
     reset: "Reset preferences",
     note: 'Theme, agent and model choices, "don\'t show again" dialogs and agent on/off switches are kept in this browser, not in the database. Resetting doesn\'t touch your data.',
     done: "Preferences reset on this browser.",
+    confirmTitle: "Reset this browser's preferences?",
+    confirm: "Theme, agent and model choices, hidden confirmations and agent on/off switches go back to the defaults on this browser. Your data doesn't change.",
+  },
+
+  dangerZone: {
+    title: "Danger zone",
+    description: "Deletes and resets. None of them can be undone: download a backup first if you might want something back.",
+  },
+
+  resetSettings: {
+    title: "Settings",
+    description: "Timezone, estimated numbers, chat buttons, status pages layout, the chat's options and the interface language go back to their defaults, in every profile. Your data, API keys and this browser's preferences stay.",
+    changed: { one: "{count} setting changed from its default.", other: "{count} settings changed from their defaults." },
+    none: "Every setting is at its default.",
+    button: "Reset settings",
+    confirmTitle: "Reset all settings?",
+    confirm: "Every setting you changed, in every profile, goes back to its default. Your data, API keys and this browser's preferences don't change.",
+  },
+
+  deleteKeys: {
+    title: "API keys",
+    description: "Every provider's key, model and address saved in Anvil's .env file. Keys set as environment variables outside Anvil stay.",
+    saved: "Saved for {list}.",
+    none: "No keys saved.",
+    button: "Delete keys",
+    confirmTitle: "Delete all API keys?",
+    confirm: "Anvil forgets every provider's key, model and address. Agents that use them stop working until you add a key again. The keys stay valid at each provider: revoke them there if you need to.",
   },
 
   deleteAll: {
@@ -407,6 +440,13 @@ export const en = {
     confirm:
       "This deletes every profile but the first, and empties that one: resume, skill notes, About you answers, base cover letter, every application with its tailored resume and cover letter, and all chats. It can't be undone: download a backup of each profile first if you might want it back. API keys and browser preferences stay.",
     typeToConfirm: "Type <b>DELETE</b> to confirm",
+  },
+
+  farewell: {
+    title: "All your data is deleted",
+    description: "Thanks for using Anvil. Goodbye for now!",
+    deleted: "Every profile is gone, along with its resume, skills, applications, tailored resumes, cover letters and chats. Anvil is back to how it was when you installed it.",
+    kept: "Your API keys and this browser's preferences were kept.",
   },
 
   aboutYou: {

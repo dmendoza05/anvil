@@ -23,7 +23,7 @@ import {
   type AnvilToolName,
 } from "~/lib/anvil-tools.server"
 import { SKILL } from "~/lib/claude-prompts"
-import { readEnvFile } from "~/lib/env-file.server"
+import { readEnvFile, writeEnvFile } from "~/lib/env-file.server"
 import type { AgentTask, JobReporter } from "./jobs.server"
 import { promptFor, skillFor, stepLabel, TOOLS } from "./jobs.server"
 import { isModelId, PROVIDERS, type ProviderId } from "./providers"
@@ -79,6 +79,29 @@ export type ProviderSources = {
   model: { source: Source; value: string | null }
   /** Only for a provider you host yourself. */
   baseUrl: { source: Source; value: string | null } | null
+}
+
+/** Every variable a provider reads: its key, model and (self-hosted) address. */
+function providerVarNames(): string[] {
+  return Object.values(PROVIDERS).flatMap((p) => [p.keyEnv, p.modelEnv, p.urlEnv].filter((n): n is string => Boolean(n)))
+}
+
+/**
+ * Which providers have something saved in .env by the Settings page (a key, a
+ * model, an address), for Danger zone → Delete API keys. Environment variables
+ * set outside Anvil don't count: Anvil can't remove them.
+ */
+export function providersWithSavedSettings(): ProviderId[] {
+  const file = readEnvFile()
+  return (Object.keys(PROVIDERS) as ProviderId[]).filter((id) => {
+    const p = PROVIDERS[id]
+    return [p.keyEnv, p.modelEnv, p.urlEnv].some((name) => name && file[name]?.trim())
+  })
+}
+
+/** Removes every provider's key, model and address from .env. Other lines in it stay. */
+export function deleteSavedProviderSettings() {
+  writeEnvFile(Object.fromEntries(providerVarNames().map((name) => [name, null])))
 }
 
 /** Where each setting comes from, for the Settings page. Never the key. */

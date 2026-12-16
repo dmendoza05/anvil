@@ -17,8 +17,11 @@ export const SETTINGS_IDS = {
   apiKeys: "settings-api-keys",
   storage: "settings-storage",
   database: "settings-database",
+  dangerZone: "settings-danger-zone",
   cleanup: "settings-cleanup",
   browser: "settings-browser",
+  resetSettings: "settings-reset-settings",
+  deleteKeys: "settings-delete-keys",
   deleteAll: "settings-delete-all",
 } as const
 
@@ -67,10 +70,16 @@ export function settingsNav(t: Translator, local: boolean, providers: ProviderId
     {
       id: SETTINGS_IDS.storage,
       label: t("settingsNav.storage"),
+      items: [{ id: SETTINGS_IDS.database, label: t("settingsNav.database") }],
+    },
+    {
+      id: SETTINGS_IDS.dangerZone,
+      label: t("settingsNav.dangerZone"),
       items: [
-        { id: SETTINGS_IDS.database, label: t("settingsNav.database") },
         { id: SETTINGS_IDS.cleanup, label: t("settingsNav.cleanup") },
         { id: SETTINGS_IDS.browser, label: t("settingsNav.browser") },
+        { id: SETTINGS_IDS.resetSettings, label: t("settingsNav.resetSettings") },
+        ...(local ? [{ id: SETTINGS_IDS.deleteKeys, label: t("settingsNav.deleteKeys") }] : []),
         { id: SETTINGS_IDS.deleteAll, label: t("settingsNav.deleteAll") },
       ],
     },

@@ -103,6 +103,9 @@ export const fr: Messages = {
     database: "Base de données",
     cleanup: "Nettoyage",
     browser: "Ce navigateur",
+    dangerZone: "Zone de danger",
+    resetSettings: "Réinitialiser les paramètres",
+    deleteKeys: "Supprimer les clés API",
     deleteAll: "Supprimer toutes les données",
   },
 
@@ -337,12 +340,15 @@ export const fr: Messages = {
     noImport: "Il n'y avait aucun import en attente.",
     typeDelete: "Tapez DELETE pour confirmer.",
     busyDelete: "Attendez que Claude ait terminé avant de tout supprimer.",
+    keysDeleted: { one: "Paramètres enregistrés de {count} fournisseur supprimés.", other: "Paramètres enregistrés de {count} fournisseurs supprimés." },
+    busyDeleteKeys: "Attendez la fin de la tâche d'IA en cours avant de supprimer les clés.",
+    settingsReset: { one: "{count} paramètre réinitialisé.", other: "{count} paramètres réinitialisés." },
   },
 
   storage: {
     title: "Stockage",
     description:
-      "Tout ce que sait Anvil tient dans un seul fichier SQLite sur cette machine. Sauvegardez-le, faites-y le ménage ou supprimez ce dont vous n'avez plus besoin.",
+      "Tout ce que sait Anvil tient dans un seul fichier SQLite sur cette machine. Sauvegardez-le ou rangez-le ici ; la suppression se trouve dans la Zone de danger.",
   },
 
   database: {
@@ -407,6 +413,33 @@ export const fr: Messages = {
     reset: "Réinitialiser les préférences",
     note: "Le thème, les choix d'agent et de modèle, les boîtes de dialogue « ne plus afficher » et les interrupteurs des agents sont conservés dans ce navigateur, pas dans la base de données. La réinitialisation ne touche pas à vos données.",
     done: "Préférences réinitialisées sur ce navigateur.",
+    confirmTitle: "Réinitialiser les préférences de ce navigateur ?",
+    confirm: "Le thème, l'agent et le modèle choisis, les confirmations masquées et les interrupteurs des agents reviennent à leurs valeurs par défaut sur ce navigateur. Vos données ne changent pas.",
+  },
+
+  dangerZone: {
+    title: "Zone de danger",
+    description: "Suppressions et réinitialisations. Aucune ne peut être annulée : téléchargez d'abord une sauvegarde si vous pourriez vouloir récupérer quelque chose.",
+  },
+
+  resetSettings: {
+    title: "Paramètres",
+    description: "Le fuseau horaire, les nombres estimés, les boutons du chat, la mise en page des pages de statut, les options du chat et la langue de l'interface reviennent à leurs valeurs par défaut, dans tous les profils. Vos données, clés API et les préférences de ce navigateur sont conservées.",
+    changed: { one: "{count} paramètre modifié par rapport à sa valeur par défaut.", other: "{count} paramètres modifiés par rapport à leurs valeurs par défaut." },
+    none: "Tous les paramètres sont à leur valeur par défaut.",
+    button: "Réinitialiser les paramètres",
+    confirmTitle: "Réinitialiser tous les paramètres ?",
+    confirm: "Chaque paramètre que vous avez modifié, dans tous les profils, revient à sa valeur par défaut. Vos données, clés API et les préférences de ce navigateur ne changent pas.",
+  },
+
+  deleteKeys: {
+    title: "Clés API",
+    description: "La clé, le modèle et l'adresse de chaque fournisseur enregistrés dans le fichier .env d'Anvil. Les clés définies comme variables d'environnement en dehors d'Anvil sont conservées.",
+    saved: "Enregistrées pour {list}.",
+    none: "Aucune clé enregistrée.",
+    button: "Supprimer les clés",
+    confirmTitle: "Supprimer toutes les clés API ?",
+    confirm: "Anvil oublie la clé, le modèle et l'adresse de chaque fournisseur. Les agents qui les utilisent cessent de fonctionner jusqu'à ce que vous ajoutiez une clé. Les clés restent valides chez chaque fournisseur : révoquez-les là-bas si besoin.",
   },
 
   deleteAll: {
@@ -418,6 +451,13 @@ export const fr: Messages = {
     confirm:
       "Cela supprime tous les profils sauf le premier, et vide celui-ci : CV, notes de compétences, réponses « À propos de vous », lettre de base, chaque candidature avec son CV adapté et sa lettre de motivation, et toutes les discussions. C'est irréversible : téléchargez d'abord une sauvegarde de chaque profil si vous pourriez en avoir besoin. Les clés d'API et les préférences du navigateur sont conservées.",
     typeToConfirm: "Tapez <b>DELETE</b> pour confirmer",
+  },
+
+  farewell: {
+    title: "Toutes vos données ont été supprimées",
+    description: "Merci d'avoir utilisé Anvil. À bientôt !",
+    deleted: "Tous les profils ont disparu, avec leur CV, compétences, candidatures, CV adaptés, lettres de motivation et conversations. Anvil est revenu à son état d'installation.",
+    kept: "Vos clés API et les préférences de ce navigateur ont été conservées.",
   },
 
   aboutYou: {
