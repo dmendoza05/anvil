@@ -8,16 +8,19 @@ import { AgentImportHint } from "~/routes/resume/components/agent-import-hint"
 import { SkillsTable } from "~/routes/resume/components/skills-table"
 import { SummarySection } from "~/routes/resume/components/summary-section"
 import { ContactForm, ContactSection } from "~/routes/resume/components/contact-section"
-import { CollapsibleSection } from "~/components/collapsible-section"
 import { ManageButton } from "~/routes/resume/components/manage-button"
 import { AddWorkHistoryDialog } from "~/components/add-work-history/add-work-history-dialog"
 import { AddSectionDialog } from "~/components/add-section-dialog"
 import { AddEducationDialog } from "~/routes/resume/components/add-education-dialog"
 import { AddCustomEntryDialog } from "~/routes/resume/components/add-custom-entry-dialog"
-import { entryContext } from "~/lib/custom-entry-fields"
-import { educationDetails } from "~/lib/education"
-import { HiddenBadge, HideSectionButton } from "~/components/resume-section/section-visibility"
-import { count as plural } from "~/components/resume-section/section-page"
+import { HideSectionButton } from "~/components/resume-section/section-visibility"
+import {
+  CustomEntryList,
+  EducationList,
+  ExperienceList,
+  OverviewSection as SharedSection,
+  ProjectList,
+} from "~/components/resume-section/resume-overview"
 import { SectionFindings } from "~/components/section-findings"
 import { findingsIn, ResumeFindingsBanner, type FindingSection } from "~/routes/resume/components/resume-findings"
 import { ResumePreviewPanel } from "~/components/resume-preview/resume-preview-panel"
@@ -44,7 +47,6 @@ import { extractTextFromFile, extractTextFromUrl } from "~/lib/import/extract.se
 import { checkResume, type Finding } from "~/lib/resume-check"
 import { detectBasics } from "~/lib/import/detect"
 import { ACCEPTED_FILE_TYPES, MAX_UPLOAD_BYTES } from "~/lib/import/limits"
-import { skillsLabel } from "~/lib/resume-limits"
 
 export function meta({}: Route.MetaArgs) {
   return [{ title: "Resume · Anvil" }]
@@ -402,33 +404,7 @@ function ProfileOverview({
             />
           }
         >
-          <ul className="flex flex-col gap-6">
-            {profile.experience.map((exp, i) => (
-              <li key={i}>
-                <div className="flex flex-wrap items-baseline justify-between gap-x-4">
-                  <p>
-                    <span className="font-medium">{exp.title}</span>, {exp.company}
-                    {exp.location && <span className="text-muted-foreground"> – {exp.location}</span>}
-                  </p>
-                  {(exp.start || exp.end) && (
-                    <p className="text-sm text-muted-foreground">{[exp.start, exp.end].filter(Boolean).join(" – ")}</p>
-                  )}
-                </div>
-                {exp.bullets.length > 0 && (
-                  <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">
-                    {exp.bullets.map((b, j) => (
-                      <li key={j}>{b}</li>
-                    ))}
-                  </ul>
-                )}
-                {exp.technologies && exp.technologies.length > 0 && (
-                  <p className="mt-1.5 text-xs text-muted-foreground italic">
-                    <span className="font-semibold">{skillsLabel(exp)}:</span> {exp.technologies.join(", ")}
-                  </p>
-                )}
-              </li>
-            ))}
-          </ul>
+          <ExperienceList experience={profile.experience} />
         </OverviewSection>
 
         {/* Removed: off this page and the sidebar until it's added back from Add section. */}
@@ -450,22 +426,7 @@ function ProfileOverview({
               />
             }
           >
-            <ul className="flex flex-col gap-3 text-sm">
-              {profile.projects.map((project, i) => (
-                <li key={i}>
-                  <p className="font-medium break-words">
-                    {project.name}
-                    {project.url && <span className="font-normal text-muted-foreground"> | {project.url}</span>}
-                  </p>
-                  {project.description && <p className="text-muted-foreground">{project.description}</p>}
-                  {project.technologies && project.technologies.length > 0 && (
-                    <p className="text-xs text-muted-foreground italic">
-                      <span className="font-semibold">Technologies:</span> {project.technologies.join(", ")}
-                    </p>
-                  )}
-                </li>
-              ))}
-            </ul>
+            <ProjectList projects={profile.projects} />
           </OverviewSection>
         )}
 
@@ -490,26 +451,7 @@ function ProfileOverview({
               />
             }
           >
-            <ul className="flex flex-col gap-3 text-sm">
-              {section.entries.map((entry, i) => (
-                <li key={i}>
-                  <div className="flex flex-wrap items-baseline justify-between gap-x-4">
-                    <p className="font-medium break-words">
-                      {entry.title}
-                      {entryContext(entry) && <span className="font-normal text-muted-foreground"> – {entryContext(entry)}</span>}
-                      {entry.url && <span className="font-normal text-muted-foreground"> | {entry.url}</span>}
-                    </p>
-                    {entry.date && <p className="text-muted-foreground">{entry.date}</p>}
-                  </div>
-                  {entry.description && <p className="text-muted-foreground">{entry.description}</p>}
-                  {entry.technologies && entry.technologies.length > 0 && (
-                    <p className="text-xs text-muted-foreground italic">
-                      <span className="font-semibold">Technologies:</span> {entry.technologies.join(", ")}
-                    </p>
-                  )}
-                </li>
-              ))}
-            </ul>
+            <CustomEntryList entries={section.entries} />
           </OverviewSection>
         ))}
 
@@ -521,25 +463,7 @@ function ProfileOverview({
           alert={alertFor("Education")}
           add={<AddEducationDialog hasSchools={education.length > 0} />}
         >
-          <ul className="flex flex-col gap-3 text-sm">
-            {education.map((ed, i) => (
-              <li key={i}>
-                <div className="flex flex-wrap items-baseline justify-between gap-x-4">
-                  <p>
-                    <span className="font-medium">{ed.degree ?? ed.institution}</span>
-                    {ed.degree && `, ${ed.institution}`}
-                    {ed.location && <span className="text-muted-foreground"> – {ed.location}</span>}
-                  </p>
-                  {ed.date && <p className="text-muted-foreground">{ed.date}</p>}
-                </div>
-                {educationDetails(ed).map((line) => (
-                  <p key={line} className="text-muted-foreground">
-                    {line}
-                  </p>
-                ))}
-              </li>
-            ))}
-          </ul>
+          <EducationList education={education} />
         </OverviewSection>
       </div>
 
@@ -552,74 +476,7 @@ function ProfileOverview({
   )
 }
 
-function OverviewSection({
-  id,
-  to = `/${id}`,
-  title,
-  count,
-  noun,
-  nouns,
-  add,
-  empty = "Nothing here yet.",
-  hidden = false,
-  visibility,
-  alert,
-  children,
-}: {
-  id: string
-  title: string
-  /** How many entries it has, shown next to the title as "3 roles". */
-  count: number
-  /** What one entry is called: "role". */
-  noun: string
-  /** What more than one are called, when it isn't `noun` + "s": "entries". */
-  nouns?: string
-  /** The page that edits the section, for its Manage button: `/${id}` unless given. */
-  to?: string
-  /** A button that adds an entry in place: shown in the heading, or in the section while it's empty. */
-  add?: React.ReactNode
-  /** What the section says while it's empty: "Nothing here yet." unless given. */
-  empty?: string
-  /** Left off the resume: marked, and its entries dimmed. */
-  hidden?: boolean
-  /** Its Hide / Show button, for the sections that can be hidden. */
-  visibility?: React.ReactNode
-  /** The resume check's findings for the section, at the top of its content. */
-  alert?: React.ReactNode
-  children: React.ReactNode
-}) {
-  return (
-    <CollapsibleSection
-      id={id}
-      title={title}
-      alert={alert}
-      meta={
-        (count > 0 || hidden) && (
-          <span className="inline-flex items-center gap-2">
-            {count > 0 && plural(count, noun, nouns)}
-            {hidden && <HiddenBadge />}
-          </span>
-        )
-      }
-      actions={
-        <>
-          {/* With no entries yet, the add button sits in the empty section instead. */}
-          {count > 0 && add}
-          {visibility}
-          <ManageButton to={to} section={title} />
-        </>
-      }
-    >
-      {count === 0 ? (
-        <div className="flex flex-col items-start gap-3">
-          <p className="text-sm text-muted-foreground">{empty}</p>
-          {add && <div className="flex flex-wrap gap-2">{add}</div>}
-        </div>
-      ) : hidden ? (
-        <div className="opacity-60">{children}</div>
-      ) : (
-        children
-      )}
-    </CollapsibleSection>
-  )
+/** A section of the overview, with its Manage button to the page that edits it: `/${id}` unless given. */
+function OverviewSection({ id, to = `/${id}`, title, ...props }: Omit<React.ComponentProps<typeof SharedSection>, "manage"> & { to?: string }) {
+  return <SharedSection id={id} title={title} manage={<ManageButton to={to} section={title} />} {...props} />
 }

@@ -14,6 +14,7 @@ import {
 import { APPLICATION_STATUSES, type ApplicationStatus } from "../application-status";
 import { localDayKey } from "../format-date";
 import { POSTING_FIELDS, type JobPostingParts } from "../job-posting";
+import { DEFAULT_RESUME_TEMPLATE, isResumeTemplate, RESUME_TEMPLATES, type ResumeTemplate } from "../resume-templates";
 
 export { APPLICATION_STATUSES, type ApplicationStatus };
 
@@ -26,6 +27,8 @@ export type Application = JobPostingParts & {
   status: ApplicationStatus;
   /** The resume tailored for this job, if one has been made. */
   resume: Profile | null;
+  /** The look its resume prints in, chosen on the Resume tab's Style sub-tab. */
+  resumeTemplate: ResumeTemplate;
   /** The cover letter and the wizard's answers, once the user has started one. */
   coverLetter: CoverLetter | null;
   createdAt: string;
@@ -59,6 +62,7 @@ type Row = {
   job_description: string | null;
   status: ApplicationStatus;
   resume: string | null;
+  resume_template: string | null;
   cover_letter: string | null;
   created_at: string;
   updated_at: string;
@@ -87,6 +91,7 @@ function fromRow(row: Row): Application {
     niceToHaves: row.nice_to_haves,
     status: row.status,
     resume: row.resume ? (JSON.parse(row.resume) as Profile) : null,
+    resumeTemplate: isResumeTemplate(row.resume_template) ? row.resume_template : DEFAULT_RESUME_TEMPLATE,
     coverLetter: row.cover_letter ? readCoverLetter(row.cover_letter) : null,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -279,6 +284,20 @@ export function saveTailoredResume(id: number, resume: unknown): boolean {
        WHERE id = ?`,
     )
     .run(JSON.stringify(parseProfile(resume)), id);
+  return Number(result.changes) > 0;
+}
+
+/** Choose the look the application's resume prints in. */
+export function setResumeTemplate(id: number, template: unknown): boolean {
+  if (!isResumeTemplate(template)) {
+    throw new ValidationError(`Template must be one of: ${RESUME_TEMPLATES.join(", ")}.`);
+  }
+  const result = getDb()
+    .prepare(
+      `UPDATE applications SET resume_template = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+       WHERE id = ?`,
+    )
+    .run(template, id);
   return Number(result.changes) > 0;
 }
 

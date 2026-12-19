@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { useFetcher } from "react-router"
 import { IconPlus } from "@tabler/icons-react"
 
@@ -23,11 +23,16 @@ const SUGGESTIONS = ["Languages", "Certifications", "Awards", "Volunteering", "P
  * The Forge: names a section of the user's own
  * (Certifications, Volunteering...). Saving adds it empty and opens its page,
  * where its entries are added. Every time the popup opens it starts empty.
+ * With `action`, it posts to that page instead (an application's tailored resume): when that
+ * page answers without moving on, the popup closes.
  */
 export function AddSectionDialog({
   taken,
   projectsRemoved = false,
   trigger,
+  action = "/resume",
+  afterAdd = "You'll add its entries on the next page.",
+  description = "A heading of your own, like Certifications or Volunteering. It prints on your resume.",
 }: {
   /** The headings the user's own sections already have. */
   taken: string[]
@@ -38,6 +43,11 @@ export function AddSectionDialog({
    * no more sections can be added, and why, to disable it.
    */
   trigger?: (limit: { full: boolean; reason?: string }) => React.ReactElement
+  /** The page whose action adds it (intent=add-section): the Resume page unless given. */
+  action?: string
+  /** The hint by the button: what happens once it's added. */
+  afterAdd?: string
+  description?: string
 }) {
   const fetcher = useFetcher<{ intent: string; error: string | null }>()
   const [open, setOpen] = useState(false)
@@ -61,6 +71,10 @@ export function AddSectionDialog({
       setOpen(next)
     },
   })
+  // Added without leaving the page (the Resume page moves on to the section's own page instead).
+  useEffect(() => {
+    if (fetcher.state === "idle" && fetcher.data?.intent === "add-section" && fetcher.data.error === null) setOpen(false)
+  }, [fetcher.state, fetcher.data])
   const suggestions = [...(projectsRemoved ? ["Projects"] : []), ...SUGGESTIONS].filter((s) => !taken.some((t) => t.toLowerCase() === s.toLowerCase()))
 
   return (
@@ -80,9 +94,9 @@ export function AddSectionDialog({
       <PinnedDialogContent className="sm:max-w-md">
         <PinnedDialogHeader>
           <DialogTitle>Add a section</DialogTitle>
-          <DialogDescription>A heading of your own, like Certifications or Volunteering. It prints on your resume.</DialogDescription>
+          <DialogDescription>{description}</DialogDescription>
         </PinnedDialogHeader>
-        <fetcher.Form method="post" action="/resume" className="flex flex-1 flex-col">
+        <fetcher.Form method="post" action={action} className="flex flex-1 flex-col">
           <input type="hidden" name="intent" value="add-section" />
           <PinnedDialogBody>
             <div className="flex flex-col gap-1.5">
@@ -129,7 +143,7 @@ export function AddSectionDialog({
                 <p className="text-xs text-muted-foreground">
                   {title.trim().toLowerCase() === "projects" && projectsRemoved
                     ? "Brings back your Projects section."
-                    : "You'll add its entries on the next page."}
+                    : afterAdd}
                 </p>
               )
             }

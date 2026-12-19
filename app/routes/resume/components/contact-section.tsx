@@ -5,25 +5,14 @@ import { IconPencil } from "@tabler/icons-react"
 import { CollapsibleSection } from "~/components/collapsible-section"
 import { CustomFieldsInput } from "~/components/custom-fields"
 import { Field } from "~/components/resume-section/entry-card"
+import { ContactDetails } from "~/components/resume-section/resume-overview"
 import { Button } from "~/components/ui/button"
 import { Input } from "~/components/ui/input"
 import type { Profile } from "~/lib/db/profile.server"
 
-const FIELDS = [
-  ["Location", "location"],
-  ["Email", "email"],
-  ["Website", "website"],
-  ["LinkedIn", "linkedin"],
-  ["GitHub", "github"],
-] as const
-
 /** The resume's name, headline and contact details, in a collapsible section, with an Edit button that edits them in place. */
 export function ContactSection({ profile, alert }: { profile: Profile; alert?: React.ReactNode }) {
   const [editing, setEditing] = useState(false)
-  const fields: { label: string; value: string }[] = [
-    ...FIELDS.flatMap(([label, key]) => (profile[key] ? [{ label, value: profile[key] }] : [])),
-    ...(profile.customFields ?? []),
-  ]
 
   return (
     <CollapsibleSection
@@ -42,22 +31,7 @@ export function ContactSection({ profile, alert }: { profile: Profile; alert?: R
       {editing ? (
         <ContactForm initial={profile} onDone={() => setEditing(false)} />
       ) : (
-        <div className="flex flex-col gap-3">
-          <div className="min-w-0">
-            <p className="text-2xl font-semibold">{profile.name}</p>
-            {profile.headline && <p className="text-muted-foreground">{profile.headline}</p>}
-          </div>
-          {fields.length > 0 && (
-            <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 text-sm">
-              {fields.map(({ label, value }, i) => (
-                <div key={i} className="contents">
-                  <dt className="text-muted-foreground">{label}</dt>
-                  <dd className="min-w-0 wrap-anywhere">{value}</dd>
-                </div>
-              ))}
-            </dl>
-          )}
-        </div>
+        <ContactDetails profile={profile} />
       )}
     </CollapsibleSection>
   )

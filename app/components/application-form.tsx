@@ -10,6 +10,7 @@ import { RadioGroup, RadioGroupItem } from "~/components/ui/radio-group"
 import { Textarea } from "~/components/ui/textarea"
 import { APPLICATION_STATUSES, STATUS_LABELS, type ApplicationStatus } from "~/lib/application-status"
 import { POSTING_FIELDS, type JobPostingParts } from "~/lib/job-posting"
+import { cn } from "~/lib/utils"
 
 export type ApplicationFormValues = JobPostingParts & {
   company: string
@@ -27,18 +28,21 @@ export function ApplicationForm({
   submitLabel,
   cancelTo,
   error,
+  className,
 }: {
   initial?: ApplicationFormValues
   submitLabel: string
   cancelTo: string
   error?: string | null
+  /** Overrides the form's width (capped at max-w-2xl by default). */
+  className?: string
 }) {
   const navigation = useNavigation()
   // Only this form's submission: the application page also holds the resume editor.
   const saving = navigation.state === "submitting" && navigation.formData?.has("company") === true
 
   return (
-    <Form method="post" className="flex max-w-2xl flex-col gap-5">
+    <Form method="post" className={cn("flex max-w-2xl flex-col gap-5", className)}>
       <ApplicationFields initial={initial} />
       {!initial && <AlreadyAppliedFields />}
 

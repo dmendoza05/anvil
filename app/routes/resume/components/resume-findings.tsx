@@ -32,7 +32,19 @@ export function findingsIn(findings: Finding[], section: FindingSection) {
  * suggestion of where to start. The details are in each section's alert. "Fix with AI" opens a
  * chat window next to it; while it's open the banner stays, even once nothing is left to fix.
  */
-export function ResumeFindingsBanner({ findings }: { findings: Finding[] }) {
+export function ResumeFindingsBanner({
+  findings,
+  subject = "Your resume",
+  chatMessage = IMPROVE_MESSAGE,
+  chatTitle = "Fix your resume with AI",
+}: {
+  findings: Finding[]
+  /** What was checked, to start its sentences: "Your resume", or an application's tailored copy. */
+  subject?: string
+  /** Typed into the chat that "Fix with AI" opens, for the user to send. */
+  chatMessage?: string
+  chatTitle?: string
+}) {
   const chat = useAgentChatAvailable()
   const [chatting, setChatting] = useState(false)
   if (findings.length === 0 && !chatting) return null
@@ -49,13 +61,13 @@ export function ResumeFindingsBanner({ findings }: { findings: Finding[] }) {
     <Alert role="status" className={tone.box}>
       <Icon className={tone.icon} />
       <AlertTitle>
-        {done ? "Nothing left to fix" : hasIssues ? "Your resume has issues to fix" : "Your resume could be stronger"}
+        {done ? "Nothing left to fix" : hasIssues ? `${subject} has issues to fix` : `${subject} could be stronger`}
         {!done && <span className="ms-2 font-normal text-muted-foreground tabular-nums">{countsText(findings)}</span>}
       </AlertTitle>
       <AlertDescription className="flex flex-col gap-3">
         <p>
           {done
-            ? "The check found nothing more on your resume."
+            ? `The check found nothing more on ${subject.toLowerCase()}.`
             : hasIssues
               ? "Start with the issues: they're mistakes recruiters notice. Each section below lists what it found there."
               : "A few recommendations, listed in each section below. Numbers and plain, past-tense verbs make the biggest difference."}
@@ -63,8 +75,8 @@ export function ResumeFindingsBanner({ findings }: { findings: Finding[] }) {
         <div className="flex flex-wrap gap-2">
           {chat && (
             <FloatingAgentChat
-              message={IMPROVE_MESSAGE}
-              title="Fix your resume with AI"
+              message={chatMessage}
+              title={chatTitle}
               open={chatting}
               onOpenChange={setChatting}
               trigger={

@@ -340,6 +340,15 @@ const migrations: Array<(db: DatabaseSync) => void> = [
         CHECK (cover_letter_hints IS NULL OR json_valid(cover_letter_hints));
     `);
   },
+
+  // 15: resume templates
+  (db) => {
+    db.exec(`
+      -- The look the application's resume prints in (resume-templates.ts).
+      -- NULL: the default, Classic.
+      ALTER TABLE applications ADD COLUMN resume_template TEXT;
+    `);
+  },
 ];
 
 
