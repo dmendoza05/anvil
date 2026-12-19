@@ -5,6 +5,7 @@ import { PaneHeading, usePaneToggle } from "~/components/collapsible-pane"
 import { ResumePreview } from "~/components/resume-preview/resume-preview"
 import { Button } from "~/components/ui/button"
 import type { Profile } from "~/lib/db/profile.server"
+import type { ResumeTemplate } from "~/lib/resume-templates"
 import { cn } from "~/lib/utils"
 
 /** "Jane Doe Resume - Acme.pdf", without characters file systems reject. */
@@ -13,8 +14,16 @@ function pdfFileName(name: string, company?: string) {
   return `${base.replace(/[\\/:*?"<>|]+/g, "").trim()}.pdf`
 }
 
-/** Saves the resume as a PDF. The PDF library loads on first click, not with the page. */
-export function DownloadPdfButton({ profile, company }: { profile: Profile; company?: string }) {
+/** Saves the resume as a PDF, in its template. The PDF library loads on first click, not with the page. */
+export function DownloadPdfButton({
+  profile,
+  company,
+  template,
+}: {
+  profile: Profile
+  company?: string
+  template?: ResumeTemplate
+}) {
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
 
@@ -29,7 +38,7 @@ export function DownloadPdfButton({ profile, company }: { profile: Profile; comp
         setFailed(false)
         try {
           const { saveResumePdf } = await import("~/components/resume-preview/resume-pdf")
-          await saveResumePdf(profile, pdfFileName(profile.name, company))
+          await saveResumePdf(profile, pdfFileName(profile.name, company), template)
         } catch (error) {
           console.error(error)
           setFailed(true)
@@ -55,6 +64,7 @@ export function ResumePreviewPanel({
   company,
   fill = false,
   collapsible = false,
+  template,
   className,
 }: {
   profile: Profile
@@ -65,6 +75,8 @@ export function ResumePreviewPanel({
   fill?: boolean
   /** While the page's columns are stacked (below xl), the title shows and hides the preview. */
   collapsible?: boolean
+  /** The look it's drawn and downloaded in; Classic when left out. */
+  template?: ResumeTemplate
   className?: string
 }) {
   const { open, toggle, id, bodyProps } = usePaneToggle()
@@ -87,14 +99,14 @@ export function ResumePreviewPanel({
           )}
           {note && <p className="text-xs text-muted-foreground">{note}</p>}
         </div>
-        <DownloadPdfButton profile={profile} company={company} />
+        <DownloadPdfButton profile={profile} company={company} template={template} />
       </div>
       {collapsible ? (
         <div {...bodyProps}>
-          <ResumePreview profile={profile} />
+          <ResumePreview profile={profile} template={template} />
         </div>
       ) : (
-        <ResumePreview profile={profile} />
+        <ResumePreview profile={profile} template={template} />
       )}
     </section>
   )

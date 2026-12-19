@@ -1,11 +1,104 @@
+import { createContext, useContext } from "react"
+
 import type { CustomField, CustomSection, Experience, Profile, Project } from "~/lib/db/profile.server"
+import { DEFAULT_RESUME_TEMPLATE, RESUME_TEMPLATE_INFO, type ResumeTemplate } from "~/lib/resume-templates"
 import { cn } from "~/lib/utils"
 import { skillsLabel } from "~/lib/resume-limits"
 import { educationDetails } from "~/lib/education"
 import { entryContext } from "~/lib/custom-entry-fields"
 
+/** Each template's classes for the parts of the page that change between them. Keep in step with resume-pdf.tsx. */
+/** The layout (one column or two) comes from RESUME_TEMPLATE_INFO. */
+type Theme = {
+  page: string
+  header: string
+  name: string
+  headline: string
+  contacts: string
+  /** One contact per line, instead of a row joined by bars. */
+  contactsStacked?: boolean
+  section: string
+  heading: string
+  roles: string
+  /** The narrow column, in the column layouts. */
+  aside?: string
+  /** The wide column, in the column layouts. */
+  main?: string
+}
+
+const THEMES: Record<ResumeTemplate, Theme> = {
+  classic: {
+    page: "font-sans sm:text-[13px]",
+    header: "text-center",
+    name: "text-2xl font-bold tracking-tight",
+    headline: "mt-0.5 text-sm text-neutral-700",
+    contacts: "mt-1 text-xs text-neutral-600",
+    section: "mt-5",
+    heading: "mb-1.5 border-b border-neutral-300 pb-0.5 text-xs font-bold tracking-widest text-neutral-800 uppercase",
+    roles: "space-y-4",
+  },
+  modern: {
+    page: "font-sans sm:text-[13px]",
+    header: "text-left",
+    name: "text-3xl font-semibold tracking-tight text-sky-800",
+    headline: "mt-1 text-base text-neutral-700",
+    contacts: "mt-1.5 text-xs text-neutral-600",
+    section: "mt-6",
+    heading: "mb-2 border-b-2 border-sky-800/25 pb-0.5 text-sm font-semibold text-sky-800",
+    roles: "space-y-5",
+  },
+  compact: {
+    page: "font-sans text-[13px] leading-snug sm:py-7 sm:text-xs",
+    header: "text-center",
+    name: "text-xl font-bold tracking-tight",
+    headline: "text-[13px] text-neutral-700",
+    contacts: "mt-0.5 text-[11px] text-neutral-600",
+    section: "mt-3",
+    heading: "mb-1 border-b border-neutral-300 text-[11px] font-bold tracking-widest text-neutral-800 uppercase",
+    roles: "space-y-2.5",
+  },
+  serif: {
+    page: "font-serif sm:text-[13.5px]",
+    header: "text-center",
+    name: "text-2xl font-bold",
+    headline: "mt-0.5 text-sm text-neutral-700 italic",
+    contacts: "mt-1 text-xs text-neutral-700",
+    section: "mt-5",
+    heading: "mb-1.5 border-b border-neutral-700 pb-0.5 text-sm font-bold tracking-wide text-neutral-900 uppercase",
+    roles: "space-y-4",
+  },
+  sidebar: {
+    page: "overflow-hidden p-0 font-sans sm:p-0 sm:text-[13px]",
+    header: "text-left",
+    name: "text-2xl leading-tight font-bold text-slate-900",
+    headline: "mt-1 text-sm text-teal-800",
+    contacts: "mt-3 space-y-0.5 text-xs text-slate-700",
+    contactsStacked: true,
+    section: "mt-6",
+    heading: "mb-2 text-xs font-bold tracking-widest text-teal-800 uppercase",
+    roles: "space-y-4",
+    aside: "bg-slate-100 px-4 py-8 sm:px-6 sm:py-10",
+    main: "px-4 py-8 sm:px-8 sm:py-10 [&>section:first-child]:mt-0",
+  },
+  columns: {
+    page: "font-sans sm:text-[13px]",
+    header: "border-b-4 border-violet-700 pb-4 text-left",
+    name: "text-3xl font-extrabold tracking-tight",
+    headline: "mt-1 text-base font-medium text-violet-700",
+    contacts: "mt-2 text-xs text-neutral-600",
+    section: "mt-5",
+    heading: "mb-2 text-sm font-bold tracking-wide text-violet-800 uppercase",
+    roles: "space-y-4",
+    main: "",
+    aside: "border-l border-neutral-200 pl-5",
+  },
+}
+
+const ThemeContext = createContext(THEMES[DEFAULT_RESUME_TEMPLATE])
+
 /**
- * A resume drawn as a page, the way recruiters see it.
+ * A resume drawn as a page, the way recruiters see it, in one of the templates
+ * (resume-templates.ts).
  *
  * With `compareTo`, it marks what differs from that other resume: on the "after"
  * side what was added or reworded (green), on the "before" side what was removed
@@ -16,13 +109,17 @@ export function ResumePreview({
   profile,
   compareTo,
   side = "after",
+  template = DEFAULT_RESUME_TEMPLATE,
   className,
 }: {
   profile: Profile
   compareTo?: Profile
   side?: "before" | "after"
+  template?: ResumeTemplate
   className?: string
 }) {
+  const theme = THEMES[template]
+  const { layout } = RESUME_TEMPLATE_INFO[template]
   const diff = compareTo ? makeDiff(compareTo, side) : null
   const contacts = [
     profile.location,
@@ -34,24 +131,29 @@ export function ResumePreview({
   ].filter(Boolean)
   const education = profile.education ?? []
 
-  return (
-    <article
-      className={cn(
-        // Paper stays white in dark mode: this is what the resume looks like.
-        "rounded-lg bg-white px-4 py-8 text-sm leading-relaxed break-words text-neutral-900 shadow-sm ring-1 ring-black/10 sm:px-10 sm:py-10 sm:text-[13px]",
-        className,
+  // Each part on its own, so a template can place it in either column.
+  const header = (
+    <header className={theme.header}>
+      <h2 className={theme.name}>{profile.name}</h2>
+      {profile.headline && (
+        <p className={theme.headline}>
+          <Diffed diff={diff} value={profile.headline} other={compareTo?.headline} />
+        </p>
       )}
-    >
-      <header className="text-center">
-        <h2 className="text-2xl font-bold tracking-tight">{profile.name}</h2>
-        {profile.headline && (
-          <p className="mt-0.5 text-sm text-neutral-700">
-            <Diffed diff={diff} value={profile.headline} other={compareTo?.headline} />
-          </p>
-        )}
-        {contacts.length > 0 && <p className="mt-1 text-xs text-neutral-600">{contacts.join("  |  ")}</p>}
-      </header>
-
+      {contacts.length > 0 &&
+        (theme.contactsStacked ? (
+          <ul className={theme.contacts}>
+            {contacts.map((c, i) => (
+              <li key={i}>{c}</li>
+            ))}
+          </ul>
+        ) : (
+          <p className={theme.contacts}>{contacts.join("  |  ")}</p>
+        ))}
+    </header>
+  )
+  const summary = (
+    <>
       {profile.summary && (
         <Section title="Summary">
           <p>
@@ -59,7 +161,10 @@ export function ResumePreview({
           </p>
         </Section>
       )}
-
+    </>
+  )
+  const skills = (
+    <>
       {profile.skills.length > 0 && (
         <Section title="Skills">
           <ul className="space-y-0.5">
@@ -79,10 +184,13 @@ export function ResumePreview({
           </ul>
         </Section>
       )}
-
+    </>
+  )
+  const experience = (
+    <>
       {profile.experience.length > 0 && (
         <Section title="Experience">
-          <div className="space-y-4">
+          <div className={theme.roles}>
             {profile.experience.map((exp, i) => {
               const role = diff?.role(exp)
               return (
@@ -125,7 +233,10 @@ export function ResumePreview({
           </div>
         </Section>
       )}
-
+    </>
+  )
+  const projects = (
+    <>
       {profile.projects.length > 0 && !profile.projectsSection && (
         <Section title="Projects">
           <div className="space-y-2">
@@ -162,7 +273,10 @@ export function ResumePreview({
           </div>
         </Section>
       )}
-
+    </>
+  )
+  const custom = (
+    <>
       {(profile.customSections ?? [])
         .filter((section) => section.entries.length > 0 && !section.hidden)
         .map((section) => {
@@ -199,7 +313,10 @@ export function ResumePreview({
             </Section>
           )
         })}
-
+    </>
+  )
+  const educationSection = (
+    <>
       {education.length > 0 && (
         <Section title="Education">
           <ul className="space-y-1">
@@ -230,7 +347,62 @@ export function ResumePreview({
           </ul>
         </Section>
       )}
-    </article>
+    </>
+  )
+
+  return (
+    <ThemeContext.Provider value={theme}>
+      <article
+        className={cn(
+          // Paper stays white in dark mode: this is what the resume looks like.
+          "rounded-lg bg-white px-4 py-8 text-sm leading-relaxed break-words text-neutral-900 shadow-sm ring-1 ring-black/10 sm:px-10 sm:py-10",
+          theme.page,
+          className,
+        )}
+      >
+        {layout === "sidebar" ? (
+          <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+            <aside className={theme.aside}>
+              {header}
+              {skills}
+              {educationSection}
+            </aside>
+            <div className={theme.main}>
+              {summary}
+              {experience}
+              {projects}
+              {custom}
+            </div>
+          </div>
+        ) : layout === "columns" ? (
+          <>
+            {header}
+            <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)] gap-5">
+              <div className={theme.main}>
+                {summary}
+                {experience}
+                {projects}
+              </div>
+              <aside className={theme.aside}>
+                {skills}
+                {educationSection}
+                {custom}
+              </aside>
+            </div>
+          </>
+        ) : (
+          <>
+            {header}
+            {summary}
+            {skills}
+            {experience}
+            {projects}
+            {custom}
+            {educationSection}
+          </>
+        )}
+      </article>
+    </ThemeContext.Provider>
   )
 }
 
@@ -265,11 +437,10 @@ function CustomFieldLines({ fields }: { fields?: CustomField[] }) {
 }
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  const theme = useContext(ThemeContext)
   return (
-    <section className="mt-5">
-      <h3 className="mb-1.5 border-b border-neutral-300 pb-0.5 text-xs font-bold tracking-widest text-neutral-800 uppercase">
-        {title}
-      </h3>
+    <section className={theme.section}>
+      <h3 className={theme.heading}>{title}</h3>
       {children}
     </section>
   )

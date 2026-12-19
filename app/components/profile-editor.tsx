@@ -1,5 +1,4 @@
-import { useEffect, useMemo, useState } from "react"
-import { Form, Link, useNavigation } from "react-router"
+import { useState } from "react"
 import { IconPlus, IconTrash } from "@tabler/icons-react"
 
 import { CustomFieldsInput } from "~/components/custom-fields"
@@ -188,253 +187,256 @@ export function friendlyProfileError(message: string) {
   ).replace(/^name is required/, "Your name is required")
 }
 
-export function ProfileEditor({
-  initial,
-  error,
-  cancelTo,
-  submitLabel = "Save profile",
-  onChange,
-}: {
-  initial: Partial<Profile>
-  error?: string
-  cancelTo: string
-  submitLabel?: string
-  /** Called with the resume as it stands after every edit. */
-  onChange?: (profile: Profile) => void
-}) {
+/** The parts of the resume the section popups edit, one at a time. */
+export type ProfileSection = "basics" | "summary" | "skills" | "experience" | "projects" | "education"
+
+/** The Profile fields each section owns. */
+const SECTION_KEYS: Record<ProfileSection, (keyof Profile)[]> = {
+  basics: ["name", "headline", "location", "email", "website", "linkedin", "github", "customFields"],
+  summary: ["summary"],
+  skills: ["skills"],
+  experience: ["experience"],
+  projects: ["projects"],
+  education: ["education"],
+}
+
+/**
+ * `resume` with `section` replaced by what `edited` has there; everything else (the other
+ * sections, the user's own sections, whether Projects shows) stays as `resume` has it.
+ */
+export function applySection(resume: Profile, section: ProfileSection, edited: Profile): Profile {
+  const next: Profile = { ...resume }
+  for (const key of SECTION_KEYS[section]) {
+    if (edited[key] === undefined) delete next[key]
+    else (next as Record<string, unknown>)[key] = edited[key]
+  }
+  return next
+}
+
+/**
+ * A resume being edited as a draft (see the top of this file): the section popups on an
+ * application's Resume tab hold one each. `profile()` turns it back into a Profile.
+ */
+export function useProfileDraft(initial: Partial<Profile>) {
   const [draft, setDraft] = useState(() => toDraft(initial))
-  // The form doesn't edit the user's own sections (Languages, Certifications...) or whether
-  // Projects shows: they stay as the resume has them.
-  const [kept] = useState(() => ({
-    ...(initial.customSections && { customSections: initial.customSections }),
-    ...(initial.projectsSection && { projectsSection: initial.projectsSection }),
-  }))
-  const profile = useMemo(() => ({ ...fromDraft(draft), ...kept }), [draft, kept])
-  useEffect(() => onChange?.(profile), [profile, onChange])
-  const navigation = useNavigation()
-  // Only this form's submission: a page can hold other forms (the application page does).
-  const saving = navigation.state === "submitting" && navigation.formData?.has("profile") === true
 
   const set = <K extends keyof Draft>(key: K, value: Draft[K]) => setDraft((d) => ({ ...d, [key]: value }))
 
-  function updateRow<K extends "experience" | "skills" | "projects" | "education">(
-    key: K,
-    index: number,
-    patch: Partial<Draft[K][number]>,
-  ) {
+  function updateRow<K extends RowKey>(key: K, index: number, patch: Partial<Draft[K][number]>) {
     setDraft((d) => ({
       ...d,
       [key]: (d[key] as Draft[K][number][]).map((row, i) => (i === index ? { ...row, ...patch } : row)),
     }))
   }
-  function addRow<K extends "experience" | "skills" | "projects" | "education">(key: K, row: Draft[K][number]) {
+  function addRow<K extends RowKey>(key: K, row: Draft[K][number]) {
     setDraft((d) => ({ ...d, [key]: [...(d[key] as Draft[K][number][]), row] }))
   }
-  function removeRow(key: "experience" | "skills" | "projects" | "education", index: number) {
+  function removeRow(key: RowKey, index: number) {
     setDraft((d) => ({ ...d, [key]: d[key].filter((_, i) => i !== index) }))
   }
 
-  return (
-    <Form method="post" className="flex max-w-3xl flex-col gap-8">
-      <input type="hidden" name="profile" value={JSON.stringify(profile)} />
+  return { draft, set, updateRow, addRow, removeRow, profile: () => fromDraft(draft) }
+}
 
-      <Section title="Basics" id="basics">
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Full name" required>
-            <Input value={draft.name} onChange={(e) => set("name", e.target.value)} required autoComplete="name" />
-          </Field>
-          <Field label="Headline" hint="e.g. Senior Software Engineer | TypeScript">
-            <Input value={draft.headline} onChange={(e) => set("headline", e.target.value)} />
-          </Field>
-          <Field label="Location">
-            <Input value={draft.location} onChange={(e) => set("location", e.target.value)} />
-          </Field>
-          <Field label="Email">
-            <Input type="email" value={draft.email} onChange={(e) => set("email", e.target.value)} autoComplete="email" />
-          </Field>
-          <Field label="Website">
-            <Input value={draft.website} onChange={(e) => set("website", e.target.value)} placeholder="example.com" />
-          </Field>
-          <Field label="LinkedIn">
-            <Input value={draft.linkedin} onChange={(e) => set("linkedin", e.target.value)} placeholder="linkedin.com/in/you" />
-          </Field>
-          <Field label="GitHub">
-            <Input value={draft.github} onChange={(e) => set("github", e.target.value)} placeholder="github.com/you" />
-          </Field>
-        </div>
-        <CustomFieldsInput
-          post={false}
-          value={draft.customFields}
-          onChange={(customFields) => set("customFields", customFields)}
-          hint="A phone number, portfolio or other contact detail. Printed with the others."
-          placeholder={{ label: "Phone", value: "(555) 123-4567" }}
-        />
-        <Field label="Summary" hint="2–4 sentences about what you do best">
-          <Textarea rows={4} value={draft.summary} onChange={(e) => set("summary", e.target.value)} />
+type RowKey = "experience" | "skills" | "projects" | "education"
+export type ProfileDraftEditor = ReturnType<typeof useProfileDraft>
+
+/** The fields of one section of the resume, editing `editor`'s draft. */
+export function ProfileSectionFields({ section, editor }: { section: ProfileSection; editor: ProfileDraftEditor }) {
+  const { draft, set, updateRow, addRow, removeRow } = editor
+
+  switch (section) {
+    case "basics":
+      return (
+        <>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Full name" required>
+              <Input value={draft.name} onChange={(e) => set("name", e.target.value)} required autoComplete="name" />
+            </Field>
+            <Field label="Headline" hint="e.g. Senior Software Engineer | TypeScript">
+              <Input value={draft.headline} onChange={(e) => set("headline", e.target.value)} />
+            </Field>
+            <Field label="Location">
+              <Input value={draft.location} onChange={(e) => set("location", e.target.value)} />
+            </Field>
+            <Field label="Email">
+              <Input type="email" value={draft.email} onChange={(e) => set("email", e.target.value)} autoComplete="email" />
+            </Field>
+            <Field label="Website">
+              <Input value={draft.website} onChange={(e) => set("website", e.target.value)} placeholder="example.com" />
+            </Field>
+            <Field label="LinkedIn">
+              <Input value={draft.linkedin} onChange={(e) => set("linkedin", e.target.value)} placeholder="linkedin.com/in/you" />
+            </Field>
+            <Field label="GitHub">
+              <Input value={draft.github} onChange={(e) => set("github", e.target.value)} placeholder="github.com/you" />
+            </Field>
+          </div>
+          <CustomFieldsInput
+            post={false}
+            value={draft.customFields}
+            onChange={(customFields) => set("customFields", customFields)}
+            hint="A phone number, portfolio or other contact detail. Printed with the others."
+            placeholder={{ label: "Phone", value: "(555) 123-4567" }}
+          />
+        </>
+      )
+
+    case "summary":
+      return (
+        <Field label="Summary" hint="2–4 sentences about what you do best. Leave it empty to leave it off.">
+          <Textarea rows={6} value={draft.summary} onChange={(e) => set("summary", e.target.value)} autoFocus />
         </Field>
-      </Section>
+      )
 
-      <Section title="Skills" id="skills">
-        <p className="-mt-2 text-sm text-muted-foreground">
-          Skills come first: recruiters scan them in the first few seconds. Name specific tools, e.g. "AWS (S3, Lambda)" rather than "AWS".
-        </p>
-        {draft.skills.map((skill, i) => (
-          <Row key={i} label={`Skill group ${i + 1}`} onRemove={() => removeRow("skills", i)}>
-            <div className="grid gap-4 sm:grid-cols-[1fr_2fr]">
-              <Field label="Group">
-                <Input value={skill.label} onChange={(e) => updateRow("skills", i, { label: e.target.value })} placeholder="Languages" />
-              </Field>
-              <Field label="Skills" hint="Separate with commas">
-                <Input value={skill.items} onChange={(e) => updateRow("skills", i, { items: e.target.value })} placeholder="TypeScript, React, SQL" />
-              </Field>
-            </div>
-          </Row>
-        ))}
-        <AddButton onClick={() => addRow("skills", emptySkill)}>Add skill group</AddButton>
-      </Section>
-
-      <Section title="Work History" id="experience">
-        <p className="-mt-2 text-sm text-muted-foreground">
-          Most recent first. Start each line with a past-tense verb, say what the business or system was, and add a number where you can, e.g. "Built a claims portal in React serving 40K+ policyholders". No periods at the end.
-        </p>
-        {draft.experience.map((exp, i) => (
-          <Row key={i} label={`Position ${i + 1}`} onRemove={() => removeRow("experience", i)}>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="Title">
-                <Input value={exp.title} onChange={(e) => updateRow("experience", i, { title: e.target.value })} />
-              </Field>
-              <Field label="Company">
-                <Input value={exp.company} onChange={(e) => updateRow("experience", i, { company: e.target.value })} />
-              </Field>
-              <Field label="Location">
-                <Input value={exp.location} onChange={(e) => updateRow("experience", i, { location: e.target.value })} placeholder="Los Angeles, CA (Remote)" />
-              </Field>
-              <div className="grid grid-cols-1 gap-4 min-[400px]:grid-cols-2">
-                <Field label="Start">
-                  <Input value={exp.start} onChange={(e) => updateRow("experience", i, { start: e.target.value })} placeholder="Mar 2021" />
+    case "skills":
+      return (
+        <>
+          <p className="text-sm text-muted-foreground">
+            Skills come first: recruiters scan them in the first few seconds. Name specific tools, e.g. "AWS (S3, Lambda)" rather than "AWS".
+          </p>
+          {draft.skills.map((skill, i) => (
+            <Row key={i} label={`Skill group ${i + 1}`} onRemove={() => removeRow("skills", i)}>
+              <div className="grid gap-4 sm:grid-cols-[1fr_2fr]">
+                <Field label="Group">
+                  <Input value={skill.label} onChange={(e) => updateRow("skills", i, { label: e.target.value })} placeholder="Languages" />
                 </Field>
-                <Field label="End">
-                  <Input value={exp.end} onChange={(e) => updateRow("experience", i, { end: e.target.value })} placeholder="Present" />
+                <Field label="Skills" hint="Separate with commas">
+                  <Input value={skill.items} onChange={(e) => updateRow("skills", i, { items: e.target.value })} placeholder="TypeScript, React, SQL" />
                 </Field>
               </div>
-            </div>
-            <Field label="What you did" hint="One accomplishment per line, most impressive first">
-              <Textarea rows={5} value={exp.bullets} onChange={(e) => updateRow("experience", i, { bullets: e.target.value })} />
-            </Field>
-            <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
-              <Field label="Highlighted skill group name" hint="The heading printed on the resume">
-                <Input value={exp.skillsLabel} onChange={(e) => updateRow("experience", i, { skillsLabel: e.target.value })} placeholder={DEFAULT_SKILLS_LABEL} maxLength={MAX_SKILLS_LABEL} />
-              </Field>
-              <Field label="Highlighted skills" hint="Separate with commas">
-                <Input value={exp.technologies} onChange={(e) => updateRow("experience", i, { technologies: e.target.value })} placeholder="React, Node.js, PostgreSQL" />
-              </Field>
-            </div>
-            <CustomFieldsInput
-              post={false}
-              value={exp.customFields}
-              onChange={(customFields) => updateRow("experience", i, { customFields })}
-              placeholder={{ label: "Team", value: "Platform Engineering" }}
-            />
-          </Row>
-        ))}
-        <AddButton onClick={() => addRow("experience", emptyExperience)}>Add position</AddButton>
-      </Section>
+            </Row>
+          ))}
+          <AddButton onClick={() => addRow("skills", emptySkill)}>Add skill group</AddButton>
+        </>
+      )
 
-      <Section title="Projects" id="projects">
-        {draft.projects.map((project, i) => (
-          <Row key={i} label={`Project ${i + 1}`} onRemove={() => removeRow("projects", i)}>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="Name">
-                <Input value={project.name} onChange={(e) => updateRow("projects", i, { name: e.target.value })} />
-              </Field>
-              <Field label="Link">
-                <Input value={project.url} onChange={(e) => updateRow("projects", i, { url: e.target.value })} placeholder="github.com/you/project" />
-              </Field>
-            </div>
-            <Field label="Description">
-              <Textarea rows={2} value={project.description} onChange={(e) => updateRow("projects", i, { description: e.target.value })} />
-            </Field>
-            <Field label="Technologies" hint="Separate with commas">
-              <Input value={project.technologies} onChange={(e) => updateRow("projects", i, { technologies: e.target.value })} />
-            </Field>
-            <CustomFieldsInput
-              post={false}
-              value={project.customFields}
-              onChange={(customFields) => updateRow("projects", i, { customFields })}
-            />
-          </Row>
-        ))}
-        <AddButton onClick={() => addRow("projects", emptyProject)}>Add project</AddButton>
-      </Section>
-
-      <Section title="Education" id="education">
-        {draft.education.map((ed, i) => (
-          <Row key={i} label={`School ${i + 1}`} onRemove={() => removeRow("education", i)}>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="School">
-                <Input value={ed.institution} onChange={(e) => updateRow("education", i, { institution: e.target.value })} />
-              </Field>
-              <Field label="Degree">
-                <Input value={ed.degree} onChange={(e) => updateRow("education", i, { degree: e.target.value })} placeholder="B.S. Computer Science" />
-              </Field>
-              <Field label="Location">
-                <Input value={ed.location} onChange={(e) => updateRow("education", i, { location: e.target.value })} />
-              </Field>
-              <Field label="Graduated" hint="Month and year only">
-                <Input value={ed.date} onChange={(e) => updateRow("education", i, { date: e.target.value })} placeholder="May 2015" />
-              </Field>
-              <Field label="Minor">
-                <Input value={ed.minor} onChange={(e) => updateRow("education", i, { minor: e.target.value })} placeholder="Mathematics" />
-              </Field>
-              <Field label="GPA">
-                <Input value={ed.gpa} onChange={(e) => updateRow("education", i, { gpa: e.target.value })} placeholder="3.8/4.0" />
-              </Field>
-              <Field label="Honors">
-                <Input value={ed.honors} onChange={(e) => updateRow("education", i, { honors: e.target.value })} placeholder="Magna cum laude" />
-              </Field>
-              <Field label="Relevant coursework" hint="Separated by commas">
-                <Input value={ed.coursework} onChange={(e) => updateRow("education", i, { coursework: e.target.value })} placeholder="Algorithms, Databases" />
-              </Field>
-            </div>
-            <CustomFieldsInput
-              post={false}
-              value={ed.customFields}
-              onChange={(customFields) => updateRow("education", i, { customFields })}
-              placeholder={{ label: "Thesis", value: "Faster graph queries on GPUs" }}
-            />
-          </Row>
-        ))}
-        <AddButton onClick={() => addRow("education", emptyEducation)}>Add school</AddButton>
-      </Section>
-
-      {/* The shadow covers the scroll area's bottom padding, so nothing shows below the bar. */}
-      <div className="sticky bottom-0 z-10 flex items-center gap-3 border-t bg-background py-4 shadow-[0_1rem_0_0_var(--background)]">
-        <Button type="submit" size="lg" disabled={saving}>
-          {saving ? "Saving…" : submitLabel}
-        </Button>
-        <Button variant="ghost" size="lg" nativeButton={false} render={<Link to={cancelTo} />}>
-          Cancel
-        </Button>
-        {error && (
-          <p role="alert" className="text-sm text-destructive">
-            {error}
+    case "experience":
+      return (
+        <>
+          <p className="text-sm text-muted-foreground">
+            Most recent first. Start each line with a past-tense verb, say what the business or system was, and add a number where you can, e.g. "Built a claims portal in React serving 40K+ policyholders". No periods at the end.
           </p>
-        )}
-      </div>
-    </Form>
-  )
+          {draft.experience.map((exp, i) => (
+            <Row key={i} label={`Position ${i + 1}`} onRemove={() => removeRow("experience", i)}>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field label="Title">
+                  <Input value={exp.title} onChange={(e) => updateRow("experience", i, { title: e.target.value })} />
+                </Field>
+                <Field label="Company">
+                  <Input value={exp.company} onChange={(e) => updateRow("experience", i, { company: e.target.value })} />
+                </Field>
+                <Field label="Location">
+                  <Input value={exp.location} onChange={(e) => updateRow("experience", i, { location: e.target.value })} placeholder="Los Angeles, CA (Remote)" />
+                </Field>
+                <div className="grid grid-cols-1 gap-4 min-[400px]:grid-cols-2">
+                  <Field label="Start">
+                    <Input value={exp.start} onChange={(e) => updateRow("experience", i, { start: e.target.value })} placeholder="Mar 2021" />
+                  </Field>
+                  <Field label="End">
+                    <Input value={exp.end} onChange={(e) => updateRow("experience", i, { end: e.target.value })} placeholder="Present" />
+                  </Field>
+                </div>
+              </div>
+              <Field label="What you did" hint="One accomplishment per line, most impressive first">
+                <Textarea rows={5} value={exp.bullets} onChange={(e) => updateRow("experience", i, { bullets: e.target.value })} />
+              </Field>
+              <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+                <Field label="Highlighted skill group name" hint="The heading printed on the resume">
+                  <Input value={exp.skillsLabel} onChange={(e) => updateRow("experience", i, { skillsLabel: e.target.value })} placeholder={DEFAULT_SKILLS_LABEL} maxLength={MAX_SKILLS_LABEL} />
+                </Field>
+                <Field label="Highlighted skills" hint="Separate with commas">
+                  <Input value={exp.technologies} onChange={(e) => updateRow("experience", i, { technologies: e.target.value })} placeholder="React, Node.js, PostgreSQL" />
+                </Field>
+              </div>
+              <CustomFieldsInput
+                post={false}
+                value={exp.customFields}
+                onChange={(customFields) => updateRow("experience", i, { customFields })}
+                placeholder={{ label: "Team", value: "Platform Engineering" }}
+              />
+            </Row>
+          ))}
+          <AddButton onClick={() => addRow("experience", emptyExperience)}>Add position</AddButton>
+        </>
+      )
+
+    case "projects":
+      return (
+        <>
+          {draft.projects.map((project, i) => (
+            <Row key={i} label={`Project ${i + 1}`} onRemove={() => removeRow("projects", i)}>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field label="Name">
+                  <Input value={project.name} onChange={(e) => updateRow("projects", i, { name: e.target.value })} />
+                </Field>
+                <Field label="Link">
+                  <Input value={project.url} onChange={(e) => updateRow("projects", i, { url: e.target.value })} placeholder="github.com/you/project" />
+                </Field>
+              </div>
+              <Field label="Description">
+                <Textarea rows={2} value={project.description} onChange={(e) => updateRow("projects", i, { description: e.target.value })} />
+              </Field>
+              <Field label="Technologies" hint="Separate with commas">
+                <Input value={project.technologies} onChange={(e) => updateRow("projects", i, { technologies: e.target.value })} />
+              </Field>
+              <CustomFieldsInput
+                post={false}
+                value={project.customFields}
+                onChange={(customFields) => updateRow("projects", i, { customFields })}
+              />
+            </Row>
+          ))}
+          <AddButton onClick={() => addRow("projects", emptyProject)}>Add project</AddButton>
+        </>
+      )
+
+    case "education":
+      return (
+        <>
+          {draft.education.map((ed, i) => (
+            <Row key={i} label={`School ${i + 1}`} onRemove={() => removeRow("education", i)}>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field label="School">
+                  <Input value={ed.institution} onChange={(e) => updateRow("education", i, { institution: e.target.value })} />
+                </Field>
+                <Field label="Degree">
+                  <Input value={ed.degree} onChange={(e) => updateRow("education", i, { degree: e.target.value })} placeholder="B.S. Computer Science" />
+                </Field>
+                <Field label="Location">
+                  <Input value={ed.location} onChange={(e) => updateRow("education", i, { location: e.target.value })} />
+                </Field>
+                <Field label="Graduated" hint="Month and year only">
+                  <Input value={ed.date} onChange={(e) => updateRow("education", i, { date: e.target.value })} placeholder="May 2015" />
+                </Field>
+                <Field label="Minor">
+                  <Input value={ed.minor} onChange={(e) => updateRow("education", i, { minor: e.target.value })} placeholder="Mathematics" />
+                </Field>
+                <Field label="GPA">
+                  <Input value={ed.gpa} onChange={(e) => updateRow("education", i, { gpa: e.target.value })} placeholder="3.8/4.0" />
+                </Field>
+                <Field label="Honors">
+                  <Input value={ed.honors} onChange={(e) => updateRow("education", i, { honors: e.target.value })} placeholder="Magna cum laude" />
+                </Field>
+                <Field label="Relevant coursework" hint="Separated by commas">
+                  <Input value={ed.coursework} onChange={(e) => updateRow("education", i, { coursework: e.target.value })} placeholder="Algorithms, Databases" />
+                </Field>
+              </div>
+              <CustomFieldsInput
+                post={false}
+                value={ed.customFields}
+                onChange={(customFields) => updateRow("education", i, { customFields })}
+                placeholder={{ label: "Thesis", value: "Faster graph queries on GPUs" }}
+              />
+            </Row>
+          ))}
+          <AddButton onClick={() => addRow("education", emptyEducation)}>Add school</AddButton>
+        </>
+      )
+  }
 }
 
-function Section({ title, id, children }: { title: string; id: string; children: React.ReactNode }) {
-  return (
-    <section id={id} className="flex scroll-mt-4 flex-col gap-4">
-      <h2 className="text-lg font-semibold">{title}</h2>
-      {children}
-    </section>
-  )
-}
-
-function Field({
+export function Field({
   label,
   hint,
   required,
@@ -457,7 +459,7 @@ function Field({
   )
 }
 
-function Row({ label, onRemove, children }: { label: string; onRemove: () => void; children: React.ReactNode }) {
+export function Row({ label, onRemove, children }: { label: string; onRemove: () => void; children: React.ReactNode }) {
   return (
     <fieldset className="flex flex-col gap-4 rounded-xl border p-4">
       <div className="flex items-center justify-between">
@@ -471,7 +473,7 @@ function Row({ label, onRemove, children }: { label: string; onRemove: () => voi
   )
 }
 
-function AddButton({ onClick, children }: { onClick: () => void; children: React.ReactNode }) {
+export function AddButton({ onClick, children }: { onClick: () => void; children: React.ReactNode }) {
   return (
     <Button type="button" variant="outline" className="self-start" onClick={onClick}>
       <IconPlus />
