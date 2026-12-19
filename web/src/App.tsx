@@ -22,6 +22,7 @@ import { CodeBlock } from "./components/code-block";
 import { ResumeCheckDemo } from "./components/resume-check-demo";
 import { MatchScoreDemo } from "./components/match-score-demo";
 import { ApplicationDemo } from "./components/application-demo";
+import { TemplateDemo } from "./components/template-demo";
 import { InstallCommand } from "./components/install-command";
 import { GITHUB_URL, INSTALL_COMMANDS } from "./lib";
 
@@ -203,7 +204,7 @@ function HowItWorks() {
     [
       <IconFileText />,
       "Tailor and download",
-      <>Open a copy of your resume for that job with the matching skills, bullets and projects moved up. Edit it next to a live preview and download the PDF.</>,
+      <>Open a copy of your resume for that job with the matching skills, bullets and projects moved up. Edit it next to a live preview, pick a template and download the PDF.</>,
     ],
   ];
   return (
@@ -267,6 +268,18 @@ function Features() {
             </>
           }
           demo={<MatchScoreDemo />}
+        />
+        <Feature
+          title="Choose a template for each resume"
+          body={
+            <>
+              Pick how each application's resume looks: Classic, Modern, Compact or Serif, all a single column of plain
+              text that applicant tracking systems read well. Or go stylized with Sidebar and Columns for a resume you
+              hand to a person; Anvil marks them as less ATS-friendly and tells you why. The preview and the PDF switch
+              as soon as you pick.
+            </>
+          }
+          demo={<TemplateDemo />}
         />
       </div>
     </Section>
