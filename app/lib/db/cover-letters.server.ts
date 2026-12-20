@@ -25,6 +25,7 @@ import { splitLetter } from "../cover-letter-check";
 import { jobPostingText } from "../job-posting";
 import { getApplication } from "./applications.server";
 import { getProfile, type Profile } from "./profile.server";
+import { recordApplicationEdit, recordApplicationEvent } from "./application-events.server";
 
 /**
  * Cover letters (one per application, in applications.cover_letter) and the
@@ -71,9 +72,15 @@ const EMPTY_LETTER: CoverLetter = {
 /**
  * Changes an application's cover letter in one transaction, so a save from the
  * app and one from an agent can't lose each other's changes. Returns the
- * result, or null when there's no such application.
+ * result, or null when there's no such application. `event` is what the
+ * application's history records for the change (the first save also records
+ * that the letter was started).
  */
-function updateCoverLetter(id: number, change: (current: CoverLetter) => CoverLetter): CoverLetter | null {
+function updateCoverLetter(
+  id: number,
+  change: (current: CoverLetter) => CoverLetter,
+  event?: "cover-letter-written" | "cover-letter-edited",
+): CoverLetter | null {
   return transaction((db) => {
     const row = db.prepare("SELECT cover_letter FROM applications WHERE id = ?").get(id) as
       | { cover_letter: string | null }
@@ -81,6 +88,9 @@ function updateCoverLetter(id: number, change: (current: CoverLetter) => CoverLe
     if (!row) return null;
     const next = change(row.cover_letter ? readCoverLetter(row.cover_letter) : EMPTY_LETTER);
     db.prepare(`UPDATE applications SET cover_letter = ?, updated_at = ${NOW} WHERE id = ?`).run(JSON.stringify(next), id);
+    if (!row.cover_letter) recordApplicationEvent(id, "cover-letter-started");
+    if (event === "cover-letter-written") recordApplicationEvent(id, event);
+    if (event === "cover-letter-edited") recordApplicationEdit(id, event);
     return next;
   });
 }
@@ -106,13 +116,13 @@ export function saveGeneratedCoverLetter(id: number, generated: unknown): CoverL
     aboutYou,
     generatedAt: now(),
     editedAt: null,
-  }));
+  }), "cover-letter-written");
 }
 
 /** Saves the user's own edits to the letter's text. */
 export function saveCoverLetterText(id: number, letter: unknown): CoverLetter | null {
   const text = parse(generatedLetterSchema.shape.letter, letter, "cover letter");
-  return updateCoverLetter(id, (current) => ({ ...current, letter: text, editedAt: now() }));
+  return updateCoverLetter(id, (current) => ({ ...current, letter: text, editedAt: now() }), "cover-letter-edited");
 }
 
 /**
@@ -132,15 +142,17 @@ export function reviseCoverLetterParagraph(id: number, paragraph: number, text: 
     paragraphs[paragraph] = next;
     const letter = [greeting, ...paragraphs, signOff].filter(Boolean).join("\n\n");
     return { ...current, letter, editedAt: now() };
-  });
+  }, "cover-letter-edited");
 }
 
 /** Deletes the application's cover letter and the wizard's answers, to start over. */
 export function clearCoverLetter(id: number): boolean {
   const result = getDb()
-    .prepare(`UPDATE applications SET cover_letter = NULL, updated_at = ${NOW} WHERE id = ?`)
+    .prepare(`UPDATE applications SET cover_letter = NULL, updated_at = ${NOW} WHERE id = ? AND cover_letter IS NOT NULL`)
     .run(id);
-  return Number(result.changes) > 0;
+  const cleared = Number(result.changes) > 0;
+  if (cleared) recordApplicationEvent(id, "cover-letter-cleared");
+  return cleared;
 }
 
 // ---------- About you ----------

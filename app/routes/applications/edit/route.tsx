@@ -4,14 +4,12 @@ import type { Route } from "./+types/route"
 import {
   IconAlertTriangle,
   IconArchive,
-  IconArchiveOff,
   IconArrowsDiff,
   IconChartBar,
   IconCircleCheck,
   IconInfoCircle,
   IconPalette,
   IconPencil,
-  IconTrash,
 } from "@tabler/icons-react"
 
 import { ApplicationForm } from "~/components/application-form"
@@ -21,19 +19,17 @@ import { DiffLegend, ResumePreview } from "~/components/resume-preview/resume-pr
 import { DownloadPdfButton, ResumePreviewPanel } from "~/components/resume-preview/resume-preview-panel"
 import { TailoredResume } from "~/routes/applications/edit/components/tailored-resume"
 import { ResumeStyle, useResumeTemplate } from "~/routes/applications/edit/components/resume-style"
+import {
+  ApplicationHistory,
+  type HistoryEntry,
+  type HistorySummary,
+} from "~/routes/applications/edit/components/application-history"
 import { ResumeFindingsBanner } from "~/routes/resume/components/resume-findings"
 import { CollapsiblePane } from "~/components/collapsible-pane"
 import { JobMatchComparison } from "~/routes/applications/components/job-match"
 import { KeywordMatchCard } from "~/routes/applications/edit/components/tailor-panels"
 import { CoverLetterTab } from "~/routes/applications/edit/components/cover-letter/cover-letter-tab"
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogDescription,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "~/components/ui/alert-dialog"
-import { PinnedAlertDialogContent, PinnedDialogFooter, PinnedDialogHeader } from "~/components/pinned-dialog"
+import { ApplicationActions } from "~/routes/applications/edit/components/application-actions"
 import { Button } from "~/components/ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "~/components/ui/tabs"
 import { findRevisionJob, findRunningJob, isLocalUser } from "~/lib/agents/jobs.server"
@@ -55,15 +51,17 @@ import {
   clearCoverLetter,
   saveTailoredResume,
   setApplicationArchived,
+  setApplicationStatus,
   updateApplication,
   ValidationError,
   getTimeZone,
+  listApplicationHistory,
   newSectionId,
   setResumeTemplate,
 } from "~/lib/db/index.server"
 import type { Profile } from "~/lib/db/profile.server"
 import { STATUS_LABELS } from "~/lib/application-status"
-import { formatDate } from "~/lib/format-date"
+import { formatDate, localDayKey } from "~/lib/format-date"
 import { checkResume } from "~/lib/resume-check"
 import { RESUME_TEMPLATE_INFO } from "~/lib/resume-templates"
 import { MAX_CUSTOM_SECTIONS, MAX_SECTION_TITLE } from "~/lib/resume-limits"
@@ -82,7 +80,7 @@ import { baseLetterForJob, drawOnFor } from "~/lib/cover-letter-draw-on"
  * /applications/:id/resume redirects here.
  */
 
-const TABS = ["details", "resume", "style", "insights", "compare", "cover-letter"] as const
+const TABS = ["details", "resume", "style", "insights", "compare", "cover-letter", "history"] as const
 type Tab = (typeof TABS)[number]
 
 function parseId(id: string): number {
@@ -105,6 +103,43 @@ function skillNotesByName() {
   )
 }
 
+/** Days from one "YYYY-MM-DD" to another. */
+const daysBetween = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000)
+
+/** "Dec 5, 2026, 3:42 PM" for a recorded moment; just the day for one worked out from a date. */
+function formatWhen(at: string, timeZone: string) {
+  if (at.length === 10) return formatDate(`${at}T00:00:00Z`, "UTC")
+  return new Date(at).toLocaleString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    timeZone,
+  })
+}
+
+/** The History tab's timeline and its summary of key dates. */
+function historyFor(app: NonNullable<ReturnType<typeof getApplication>>): {
+  history: HistoryEntry[]
+  historySummary: HistorySummary
+} {
+  const timeZone = getTimeZone()
+  const day = (key: string | null) => (key ? formatDate(`${key}T00:00:00Z`, "UTC") : null)
+  const today = localDayKey(new Date(), timeZone)
+  return {
+    history: listApplicationHistory(app.id).map((event) => ({ ...event, when: formatWhen(event.at, timeZone) })),
+    historySummary: {
+      added: formatDate(app.createdAt, timeZone),
+      sent: day(app.submittedOn),
+      heardBack: day(app.respondedOn),
+      daysToResponse: app.respondedOn ? daysBetween(app.submittedOn ?? app.startedOn, app.respondedOn) : null,
+      daysWaiting:
+        app.status === "pending" && app.submittedOn && !app.respondedOn ? daysBetween(app.submittedOn, today) : null,
+    },
+  }
+}
+
 export async function loader({ params, request }: Route.LoaderArgs) {
   const app = getApplication(parseId(params.id))
   if (!app) throw data("Not found", { status: 404 })
@@ -122,6 +157,7 @@ export async function loader({ params, request }: Route.LoaderArgs) {
 
   return {
     application,
+    ...historyFor(app),
     added: formatDate(app.createdAt, getTimeZone()),
     updated: formatDate(app.updatedAt, getTimeZone()),
     archived: app.archivedAt ? formatDate(app.archivedAt, getTimeZone()) : null,
@@ -194,10 +230,21 @@ export async function action({ params, request }: Route.ActionArgs) {
     case "reset":
       clearTailoredResume(id)
       return redirect(`/applications/${id}/edit`)
+    // The Actions menu: no redirect, so the page stays on the tab it was on.
     case "archive":
     case "unarchive":
       setApplicationArchived(id, form.get("intent") === "archive")
-      return redirect(`/applications/${id}/edit`)
+      return { intent: "archive", error: null }
+    // Picking a status in the Actions menu also brings an archived application back.
+    case "status":
+      try {
+        setApplicationStatus(id, form.get("status"))
+        setApplicationArchived(id, false)
+        return { intent: "status", error: null }
+      } catch (error) {
+        if (error instanceof ValidationError) return data({ intent: "status", error: error.message }, { status: 400 })
+        throw error
+      }
     case "delete":
       deleteApplication(id)
       return redirect("/applications")
@@ -360,7 +407,8 @@ function setTailoredSectionHidden(resume: Profile, section: FormDataEntryValue |
 }
 
 export default function ApplicationPage({ loaderData, actionData }: Route.ComponentProps) {
-  const { application, added, updated, archived, tailoring, coverLetter, fallbackPreview, hasProfile } = loaderData
+  const { application, added, updated, archived, tailoring, coverLetter, fallbackPreview, hasProfile, history, historySummary } =
+    loaderData
   const result = actionData as ActionResult | undefined
   const [searchParams, setSearchParams] = useSearchParams()
 
@@ -368,7 +416,7 @@ export default function ApplicationPage({ loaderData, actionData }: Route.Compon
   const tab: Tab =
     asked &&
     TABS.includes(asked) &&
-    (tailoring || asked === "details") &&
+    (tailoring || asked === "details" || asked === "history") &&
     (coverLetter || asked !== "cover-letter") &&
     // Before and after only once the resume has been tailored: until then there's nothing to compare.
     (tailoring?.saved || asked !== "compare")
@@ -412,7 +460,7 @@ export default function ApplicationPage({ loaderData, actionData }: Route.Compon
       */}
       <Tabs value={mainTab} onValueChange={(v) => setTab(v as Tab)} className="gap-3 xl:h-[100cqh] xl:min-h-0">
         {/* Narrow screens: a full-width band, its shadow covering the scroll area's top padding. */}
-        <div className="sticky top-0 z-10 -mx-(--shell-pad) shrink-0 bg-background px-(--shell-pad) pb-2 shadow-[0_calc(-1*var(--shell-pad))_0_0_var(--background)] xl:static xl:m-0 xl:p-0 xl:shadow-none">
+        <div className="sticky top-0 z-10 -mx-(--shell-pad) flex shrink-0 items-center justify-between gap-2 bg-background px-(--shell-pad) pb-2 shadow-[0_calc(-1*var(--shell-pad))_0_0_var(--background)] xl:static xl:m-0 xl:p-0 xl:shadow-none">
           <TabsList className="max-w-full overflow-x-auto overflow-y-hidden">
             <TabsTrigger value="details">Job details</TabsTrigger>
             <TabsTrigger value="resume">
@@ -427,7 +475,14 @@ export default function ApplicationPage({ loaderData, actionData }: Route.Compon
             <TabsTrigger value="cover-letter" disabled={!coverLetter}>
               Cover letter
             </TabsTrigger>
+            <TabsTrigger value="history">History</TabsTrigger>
           </TabsList>
+          <ApplicationActions
+            role={application.role}
+            company={application.company}
+            status={application.status}
+            archived={archived !== null}
+          />
         </div>
 
         {/* The title and the application's details show on the Job details tab only; the other tabs keep a hidden title for screen readers. */}
@@ -437,7 +492,6 @@ export default function ApplicationPage({ loaderData, actionData }: Route.Compon
               <h1 className="text-2xl font-semibold">
                 {application.role} <span className="font-normal text-muted-foreground">at {application.company}</span>
               </h1>
-              <ApplicationActions role={application.role} company={application.company} archived={archived !== null} />
             </div>
             <p className="text-sm text-muted-foreground">
               <span>{STATUS_LABELS[application.status]}</span> · Added {added}
@@ -636,6 +690,11 @@ export default function ApplicationPage({ loaderData, actionData }: Route.Compon
           )}
         </TabsContent>
 
+        {/* What happened to the application and when. Not kept mounted: it holds nothing unsaved. */}
+        <TabsContent value="history" className="xl:min-h-0">
+          <ApplicationHistory entries={history} summary={historySummary} />
+        </TabsContent>
+
         {/* Stays mounted like the others, so the wizard keeps its place and what you're typing. */}
         {coverLetter && (
           <TabsContent value="cover-letter" keepMounted className="xl:min-h-0 xl:overflow-y-auto">
@@ -684,47 +743,5 @@ export default function ApplicationPage({ loaderData, actionData }: Route.Compon
         </TabsContent>
       </Tabs>
     </AppShell>
-  )
-}
-
-/** Archive (or unarchive) and delete, at the top of the application's page. */
-function ApplicationActions({ role, company, archived }: { role: string; company: string; archived: boolean }) {
-  return (
-    <div className="flex shrink-0 items-center gap-2">
-      <Form method="post">
-        <input type="hidden" name="intent" value={archived ? "unarchive" : "archive"} />
-        <Button type="submit" variant="outline" size="sm">
-          {archived ? <IconArchiveOff /> : <IconArchive />}
-          {archived ? "Unarchive" : "Archive"}
-        </Button>
-      </Form>
-      <AlertDialog>
-        <AlertDialogTrigger render={<Button variant="ghost" size="sm" className="text-destructive hover:text-destructive" />}>
-          <IconTrash />
-          Delete
-        </AlertDialogTrigger>
-        <PinnedAlertDialogContent>
-          <PinnedDialogHeader>
-            <AlertDialogTitle>
-              Delete {role} at {company}?
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              This deletes the application, its job details and its tailored resume for good. Your resume stays
-              as it is.{!archived && " To hide it without losing anything, archive it instead."}
-            </AlertDialogDescription>
-          </PinnedDialogHeader>
-          <PinnedDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <Form method="post">
-              <input type="hidden" name="intent" value="delete" />
-              <Button type="submit" variant="destructive">
-                <IconTrash />
-                Delete application
-              </Button>
-            </Form>
-          </PinnedDialogFooter>
-        </PinnedAlertDialogContent>
-      </AlertDialog>
-    </div>
   )
 }

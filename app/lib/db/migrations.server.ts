@@ -349,6 +349,71 @@ const migrations: Array<(db: DatabaseSync) => void> = [
       ALTER TABLE applications ADD COLUMN resume_template TEXT;
     `);
   },
+
+  // 16: application history
+  (db) => {
+    db.exec(`
+      -- What happened to each application and when (application-events.server.ts):
+      -- added, status changed, archived, resume tailored... detail holds what
+      -- changed, as JSON (application-history.ts). at is a timestamp, or a day
+      -- ("2026-12-05") for an event worked out from a date the user gave.
+      CREATE TABLE application_events (
+        id             INTEGER PRIMARY KEY,
+        application_id INTEGER NOT NULL REFERENCES applications (id) ON DELETE CASCADE,
+        kind           TEXT    NOT NULL,
+        detail         TEXT    CHECK (detail IS NULL OR json_valid(detail)),
+        at             TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+        -- 1: worked out here, from the application's dates, not recorded as it happened.
+        inferred       INTEGER NOT NULL DEFAULT 0
+      );
+      CREATE INDEX application_events_application_idx ON application_events (application_id, at);
+      CREATE INDEX application_events_kind_idx ON application_events (kind, at);
+    `);
+
+    // The history so far, from what each application already records: when it was
+    // added, its sent and response dates (as the steps to its status), when it was
+    // archived, and when its cover letter was written.
+    const apps = db
+      .prepare(
+        "SELECT id, status, created_at, submitted_on, responded_on, archived_at, cover_letter FROM applications",
+      )
+      .all() as {
+      id: number;
+      status: "wip" | "pending" | "rejected";
+      created_at: string;
+      submitted_on: string | null;
+      responded_on: string | null;
+      archived_at: string | null;
+      cover_letter: string | null;
+    }[];
+    const insert = db.prepare(
+      "INSERT INTO application_events (application_id, kind, detail, at, inferred) VALUES (?, ?, ?, ?, ?)",
+    );
+    for (const app of apps) {
+      const addedDay = app.created_at.slice(0, 10);
+      // A day after the one it was added sorts after it; on the same day, the moment it was added stands in.
+      const after = (day: string) => (day > addedDay ? day : app.created_at);
+      const steps: { to: string; at: string }[] = [];
+      if (app.status !== "wip" && app.submitted_on && app.submitted_on > addedDay) {
+        steps.push({ to: "pending", at: app.submitted_on });
+      }
+      if (app.status === "rejected" && app.responded_on) steps.push({ to: "rejected", at: after(app.responded_on) });
+      const first: string = steps.length === 0 ? app.status : steps[0].to === "pending" ? "wip" : "pending";
+      insert.run(app.id, "created", JSON.stringify({ status: first }), app.created_at, steps.length > 0 ? 1 : 0);
+      let from = first;
+      for (const step of steps) {
+        insert.run(app.id, "status", JSON.stringify({ from, to: step.to }), step.at, 1);
+        from = step.to;
+      }
+      if (app.archived_at) insert.run(app.id, "archived", null, app.archived_at, 0);
+      try {
+        const generatedAt = app.cover_letter ? (JSON.parse(app.cover_letter).generatedAt as unknown) : null;
+        if (typeof generatedAt === "string") insert.run(app.id, "cover-letter-written", null, generatedAt, 0);
+      } catch {
+        // A letter that doesn't parse just has no history entry.
+      }
+    }
+  },
 ];
 
 

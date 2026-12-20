@@ -3,6 +3,8 @@ import { getDb } from "./client.server";
 import type { Profile } from "./profile.server";
 import { parseProfile } from "./profile.server";
 import { readCoverLetter } from "./cover-letters.server";
+import { recordApplicationEdit, recordApplicationEvent } from "./application-events.server";
+import { DETAIL_FIELD_LABELS, type DetailField } from "../application-history";
 import type { CoverLetter } from "../cover-letter";
 import {
   optionalString,
@@ -216,11 +218,13 @@ export function createApplication(input: Record<string, unknown>): Application {
       a.respondedOn ?? null,
       ...postingArgs(a),
     ) as Row;
+  recordApplicationEvent(row.id, "created", { status: row.status });
   return fromRow(row);
 }
 
 export function updateApplication(id: number, input: Record<string, unknown>): Application | null {
   const a = parseApplicationInput(input);
+  const before = getApplication(id);
   const row = getDb()
     .prepare(
       `UPDATE applications SET
@@ -244,7 +248,29 @@ export function updateApplication(id: number, input: Record<string, unknown>): A
     ) as
     | Row
     | undefined;
-  return row ? fromRow(row) : null;
+  if (!row) return null;
+  const after = fromRow(row);
+  if (before) recordUpdate(before, after);
+  return after;
+}
+
+/** The history entries for an edit of the job details: its status, and which other fields changed. */
+function recordUpdate(before: Application, after: Application) {
+  if (before.status !== after.status) {
+    recordApplicationEvent(after.id, "status", { from: before.status, to: after.status });
+  }
+  const fields = (Object.keys(DETAIL_FIELD_LABELS) as DetailField[]).filter(
+    (f) => (before[f] ?? null) !== (after[f] ?? null),
+  );
+  if (fields.length > 0) recordApplicationEvent(after.id, "details", { fields });
+}
+
+/** An application's status, or null when there's no such application. */
+function currentStatus(id: number): ApplicationStatus | null {
+  const row = getDb().prepare("SELECT status FROM applications WHERE id = ?").get(id) as
+    | { status: ApplicationStatus }
+    | undefined;
+  return row?.status ?? null;
 }
 
 /** The posting's parts besides the description, in the column order the statements above use. */
@@ -253,12 +279,15 @@ function postingArgs(a: ApplicationInput) {
 }
 
 export function setApplicationStatus(id: number, status: unknown): boolean {
+  const next = parseStatus(status);
+  const from = currentStatus(id);
   const result = getDb()
     .prepare(
       `UPDATE applications SET status = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
        WHERE id = ?`,
     )
-    .run(parseStatus(status), id);
+    .run(next, id);
+  if (from && from !== next) recordApplicationEvent(id, "status", { from, to: next });
   return Number(result.changes) > 0;
 }
 
@@ -274,17 +303,27 @@ export function markApplicationSent(id: number): boolean {
        WHERE id = ? AND status = 'wip'`,
     )
     .run(today(), id);
-  return Number(result.changes) > 0;
+  const sent = Number(result.changes) > 0;
+  if (sent) recordApplicationEvent(id, "status", { from: "wip", to: "pending" });
+  return sent;
 }
 
 export function saveTailoredResume(id: number, resume: unknown): boolean {
+  const had = getDb().prepare("SELECT resume IS NOT NULL AS had FROM applications WHERE id = ?").get(id) as
+    | { had: number }
+    | undefined;
   const result = getDb()
     .prepare(
       `UPDATE applications SET resume = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
        WHERE id = ?`,
     )
     .run(JSON.stringify(parseProfile(resume)), id);
-  return Number(result.changes) > 0;
+  const saved = Number(result.changes) > 0;
+  if (saved && had) {
+    if (had.had) recordApplicationEdit(id, "resume-edited");
+    else recordApplicationEvent(id, "resume-tailored");
+  }
+  return saved;
 }
 
 /** Choose the look the application's resume prints in. */
@@ -292,12 +331,14 @@ export function setResumeTemplate(id: number, template: unknown): boolean {
   if (!isResumeTemplate(template)) {
     throw new ValidationError(`Template must be one of: ${RESUME_TEMPLATES.join(", ")}.`);
   }
+  const before = getApplication(id)?.resumeTemplate;
   const result = getDb()
     .prepare(
       `UPDATE applications SET resume_template = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
        WHERE id = ?`,
     )
     .run(template, id);
+  if (before && before !== template) recordApplicationEvent(id, "template", { from: before, to: template });
   return Number(result.changes) > 0;
 }
 
@@ -306,10 +347,12 @@ export function clearTailoredResume(id: number): boolean {
   const result = getDb()
     .prepare(
       `UPDATE applications SET resume = NULL, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
-       WHERE id = ?`,
+       WHERE id = ? AND resume IS NOT NULL`,
     )
     .run(id);
-  return Number(result.changes) > 0;
+  const cleared = Number(result.changes) > 0;
+  if (cleared) recordApplicationEvent(id, "resume-reset");
+  return cleared;
 }
 
 /** Archive an application, or bring it back. Leaves its updated_at alone: archiving doesn't change it. */
@@ -318,10 +361,12 @@ export function setApplicationArchived(id: number, archived: boolean): boolean {
     .prepare(
       archived
         ? "UPDATE applications SET archived_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ? AND archived_at IS NULL"
-        : "UPDATE applications SET archived_at = NULL WHERE id = ?",
+        : "UPDATE applications SET archived_at = NULL WHERE id = ? AND archived_at IS NOT NULL",
     )
     .run(id);
-  return Number(result.changes) > 0;
+  const changed = Number(result.changes) > 0;
+  if (changed) recordApplicationEvent(id, archived ? "archived" : "unarchived");
+  return changed;
 }
 
 export function deleteApplication(id: number): boolean {
